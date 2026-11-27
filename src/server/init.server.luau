@@ -69,6 +69,10 @@ function handlers.DropClam(player: Player)
 	ClamService.drop(player)
 end
 
+function handlers.MiniGames(player: Player)
+	MiniGameService.goToIsland(player)
+end
+
 function handlers.Home(player: Player)
 	if ClamService.getCarry(player) and (ClamService.getCarry(player) :: any).chased then
 		Net.notify(player, "You can't teleport while being chased!", Color3.fromRGB(255, 90, 90))
@@ -149,7 +153,7 @@ function handlers.Debug(player: Player, what: any, arg: any)
 	elseif what == "world" then
 		WorldService.travel(player, tonumber(arg) or 1)
 	elseif what == "minigame" then
-		task.spawn(MiniGameService.run, if arg == "pearl" then "Keep the Pearl" else "Shark Dodge")
+		MiniGameService.debugStart(player, arg) -- arg = "Dodge" | "Pearl" | "Treasure" | "Tiles" | "Race"
 	elseif what == "tank" and type(arg) == "table" then
 		-- arg = { n, "fish", fishName } or { n, "clam", rarity }
 		local n = tonumber(arg[1]) or 1

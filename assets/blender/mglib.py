@@ -142,12 +142,29 @@ def vox(group, center, size, rgb, kind="plastic", shape="box", rot=(0, 0, 0), al
     return o
 
 
-def sprite(group, rows, palette, vox_size, depth, origin=(0, 0, 0), kind_of=None, y=0.0):
+def sprite(group, rows, palette, vox_size, depth, origin=(0, 0, 0), kind_of=None, y=0.0, flat=False):
     """Pixel-art rows (top row first) extruded along Y into voxels; horizontal runs of the same
     colour merge into one box. `palette` maps letters to rgb; '.' is empty. Row 0 is the top.
-    origin = where the bottom-left pixel's lower-left corner sits (x, z)."""
+    origin = where the bottom-left pixel's lower-left corner sits (x, z).
+    flat=True lays it on the ground instead (row 0 = front, -Y), `depth` thick, at height origin z."""
     h = len(rows)
     out = []
+    if flat:
+        for r, row in enumerate(rows):
+            yy = origin[1] + r * vox_size + vox_size / 2
+            c = 0
+            while c < len(row):
+                ch = row[c]
+                if ch in ". ":
+                    c += 1
+                    continue
+                start = c
+                while c < len(row) and row[c] == ch:
+                    c += 1
+                n = c - start
+                kind = (kind_of or {}).get(ch, "plastic")
+                out.append(vox(group, (origin[0] + (start + n / 2) * vox_size, yy, origin[2] + depth / 2), (n * vox_size, vox_size, depth), palette[ch], kind))
+        return out
     for r, row in enumerate(rows):
         z = origin[2] + (h - 1 - r) * vox_size + vox_size / 2
         c = 0
@@ -180,21 +197,59 @@ def ring(group, center, radius, thickness, height, rgb, kind="plastic", segments
 # ---------------------------------------------------------------------------
 # clips (props)
 # ---------------------------------------------------------------------------
-def key(obj, frame, loc=None, rot=None, scale=None):
-    """Key a group at `frame`; rot in degrees (XYZ). Unspecified channels keep their current value."""
-    if loc is not None:
-        obj.location = loc
-    if rot is not None:
-        obj.rotation_euler = Euler(tuple(math.radians(a) for a in rot), "XYZ")
-    if scale is not None:
-        obj.scale = (scale, scale, scale) if isinstance(scale, (int, float)) else scale
+def group(name, parent, loc=(0, 0, 0)):
+    """An animatable group (empty). Its rest pose is `loc`, no rotation, scale 1."""
+    g = empty(name, parent, loc, display=0.25)
+    g["rest_loc"] = list(loc)
+    return g
+
+
+def key(obj, frame, off=(0, 0, 0), rot=(0, 0, 0), scale=1.0):
+    """Key a group at `frame`: `off` = offset from its rest position, rot in degrees (XYZ),
+    scale a number or (x, y, z). Every channel is keyed, so unlisted channels go back to rest."""
+    r = obj.get("rest_loc", [0, 0, 0])
+    obj.location = (r[0] + off[0], r[1] + off[1], r[2] + off[2])
+    obj.rotation_euler = Euler(tuple(math.radians(a) for a in rot), "XYZ")
+    obj.scale = (scale, scale, scale) if isinstance(scale, (int, float)) else scale
     obj.keyframe_insert("location", frame=frame)
     obj.keyframe_insert("rotation_euler", frame=frame)
     obj.keyframe_insert("scale", frame=frame)
 
 
-def rest_key(obj):
-    key(obj, 0)
+def rest_key(*objs):
+    for o in objs:
+        key(o, 0)
+
+
+def _fcurves(obj):
+    ad = obj.animation_data
+    if ad is None or ad.action is None:
+        return []
+    act = ad.action
+    fcs = getattr(act, "fcurves", None)
+    if fcs is not None:
+        try:
+            return list(fcs)
+        except Exception:
+            pass
+    out = []
+    for layer in getattr(act, "layers", []):
+        for strip in layer.strips:
+            for cb in getattr(strip, "channelbags", []):
+                out.extend(cb.fcurves)
+    return out
+
+
+def linear(obj, start, end, path="rotation_euler"):
+    """Constant-speed interpolation for one channel between two frames (spins)."""
+    n = 0
+    for fc in _fcurves(obj):
+        if fc.data_path == path:
+            for kp in fc.keyframe_points:
+                if start <= kp.co.x <= end:
+                    kp.interpolation = "LINEAR"
+                    n += 1
+    return n
 
 
 def declare_clips(root, clips):
@@ -436,6 +491,7 @@ def build_r15(name="R15", colors=None):
         "RightUpperLeg": pants, "LeftUpperLeg": pants, "RightLowerLeg": pants, "LeftLowerLeg": pants, "RightFoot": (30, 30, 35), "LeftFoot": (30, 30, 35),
     }
     me = _unit_mesh("box")
+    bpy.context.view_layer.update()
     for part, (size, center) in R15_PARTS.items():
         if part == "HumanoidRootPart":
             continue

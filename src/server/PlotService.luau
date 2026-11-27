@@ -443,6 +443,16 @@ local function onTankPrompt(player: Player, plot: Model, n: number)
 		Net.notify(player, "Hatchery unlocked!", Color3.fromRGB(120, 255, 140))
 	elseif not entry then
 		local carry = ClamService.getCarry(player)
+		if not carry and profile.giftEggs and #profile.giftEggs > 0 then
+			-- a gift egg won in a mini-game is waiting for a free hatchery
+			local egg = table.remove(profile.giftEggs, 1)
+			profile.tankContent[key] = { kind = "clam", rarity = egg.rarity, variant = egg.variant, world = egg.world or 1, placedAt = os.time() }
+			player:SetAttribute("GiftEggs", #profile.giftEggs)
+			Net.notify(player, "Gift egg placed!", Color3.fromRGB(255, 220, 90))
+			PlotService.renderAll(player)
+			Net.dirty(player)
+			return
+		end
 		if not carry then
 			Net.notify(player, "Steal an egg from the ocean first!", Color3.fromRGB(255, 200, 80))
 			return

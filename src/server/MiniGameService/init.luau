@@ -1,0 +1,590 @@
+-- Mini-games on the Mini-Game Island (map: Map/MiniGameIsland, layout: shared/MGLayout).
+--   * Five zones, each with a queue pad. Stand on it: a countdown starts, everyone on the pad
+--     when it ends plays. Zones run independently, so several games can go at once.
+--   * In a game everyone runs at the same speed; power-ups (Powerups.luau) spawn in the arena.
+--   * Afterwards the top three stand on the podium, then everyone gets a random gift
+--     (Gifts.luau: cash, gems or an egg, tier from how well they did).
+--   * Every few minutes one zone is "featured": double gifts + an invite for everyone.
+-- Each game is a module in Games/ with run(round) -> results (best first).
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Layout = require(ReplicatedStorage.Shared.MGLayout)
+local Net = require(script.Parent.Net)
+local DataService = require(script.Parent.DataService)
+local PlotService = require(script.Parent.PlotService)
+local ClamService = require(script.Parent.ClamService)
+local SpeedService = require(script.Parent.SpeedService)
+local Island = require(script.Parent.Map.MiniGameIsland)
+local Powerups = require(script.Powerups)
+local Gifts = require(script.Gifts)
+
+local MG = Config.MiniGames
+local MiniGameService = {}
+
+local GAMES = {
+	Dodge = require(script.Games.Dodge),
+	Pearl = require(script.Games.Pearl),
+	Treasure = require(script.Games.Treasure),
+	Tiles = require(script.Games.Tiles),
+	Race = require(script.Games.Race),
+}
+
+local rng = Random.new()
+local hrpOf = Powerups.hrp
+
+-- build the island (also safe when the place already has it)
+local mapFolder = workspace:WaitForChild("Map")
+local island = Island.ensure(mapFolder)
+local runtime = workspace:FindFirstChild("MiniGameRuntime") or Instance.new("Folder")
+runtime.Name = "MiniGameRuntime"
+runtime.Parent = workspace
+
+do
+	local board = island:FindFirstChild("OddsBoard", true)
+	local text = board and board:FindFirstChild("OddsText", true) :: TextLabel?
+	if text then
+		text.Text = Gifts.oddsText()
+		text.TextXAlignment = Enum.TextXAlignment.Left
+	end
+end
+
+---------------------------------------------------------------------------
+-- zones
+---------------------------------------------------------------------------
+type ZoneState = {
+	id: string,
+	status: string, -- idle | countdown | running
+	countdownEnd: number,
+	featured: boolean,
+	label: TextLabel?,
+	round: any,
+}
+local zones: { [string]: ZoneState } = {}
+for _, id in Layout.order do
+	local lobby = island:FindFirstChild(id .. "Lobby")
+	local status = lobby and lobby:FindFirstChild("PadStatus")
+	local bb = status and status:FindFirstChild("Status")
+	zones[id] = { id = id, status = "idle", countdownEnd = 0, featured = false, label = bb and bb:FindFirstChild("Text") :: TextLabel?, round = nil }
+end
+
+function MiniGameService.inGame(p: Player): boolean
+	return p:GetAttribute("InMiniGame") ~= nil
+end
+
+local function teleport(p: Player, cf: CFrame, stream: boolean?)
+	local c = p.Character
+	local hrp = hrpOf(p)
+	if not c or not hrp then
+		return
+	end
+	if stream then
+		pcall(function()
+			p:RequestStreamAroundAsync(cf.Position, 3)
+		end)
+	end
+	c:PivotTo(cf)
+	hrp.AssemblyLinearVelocity = Vector3.zero
+end
+MiniGameService.teleport = teleport
+
+local function canEnter(p: Player): (boolean, string?)
+	local carry = ClamService.getCarry(p)
+	if carry then
+		return false, if (carry :: any).chased then "You can't leave while being chased!" else "Put your egg down first!"
+	end
+	return true, nil
+end
+
+function MiniGameService.goToIsland(p: Player)
+	if MiniGameService.inGame(p) then
+		return
+	end
+	local ok, why = canEnter(p)
+	if not ok then
+		Net.notify(p, why :: string, Color3.fromRGB(255, 200, 80))
+		return
+	end
+	task.spawn(function()
+		teleport(p, Layout.spawn * CFrame.new(rng:NextNumber(-6, 6), 0, rng:NextNumber(-3, 3)), true)
+		Net.notify(p, "MINI-GAME ISLAND", Color3.fromRGB(255, 230, 90), "banner")
+	end)
+end
+
+local function setLabel(z: ZoneState)
+	if not z.label then
+		return
+	end
+	local name = MG.games[z.id].name
+	local star = if z.featured then "\n2X GIFTS!" else ""
+	if z.status == "running" and z.round then
+		local left = math.max(0, math.ceil(z.round.duration - (os.clock() - z.round.t0)))
+		z.label.Text = string.format("%s\nIN PROGRESS  %ds", string.upper(name), left) .. star
+	elseif z.status == "countdown" then
+		z.label.Text = string.format("%s\nStarting in %ds", string.upper(name), math.max(0, math.ceil(z.countdownEnd - os.clock()))) .. star
+	else
+		z.label.Text = string.upper(name) .. "\nSTAND HERE TO PLAY" .. star
+	end
+end
+
+local function onPad(z: ZoneState): { Player }
+	local zone = Layout.zones[z.id]
+	local list = {}
+	for _, p in Players:GetPlayers() do
+		local hrp = hrpOf(p)
+		if hrp and not MiniGameService.inGame(p) then
+			local rel = zone.pad:PointToObjectSpace(hrp.Position)
+			if Vector2.new(rel.X, rel.Z).Magnitude <= zone.padRadius + 0.5 and rel.Y > -2 and rel.Y < 9 and not ClamService.getCarry(p) then
+				table.insert(list, p)
+				if #list >= MG.maxPlayers then
+					break
+				end
+			end
+		end
+	end
+	return list
+end
+
+---------------------------------------------------------------------------
+-- rounds
+---------------------------------------------------------------------------
+local Round = {}
+Round.__index = Round
+
+function Round:fire(kind: string, info: any)
+	for _, p in self.players do
+		if p.Parent then
+			Net.MiniGame:FireClient(p, kind, info)
+		end
+	end
+end
+
+-- Everyone near the arena (players + spectators in the lobby) sees world effects.
+function Round:fireNear(kind: string, info: any)
+	local centre = self.zone.arena.Position
+	for _, p in Players:GetPlayers() do
+		local hrp = hrpOf(p)
+		if hrp and (hrp.Position - centre).Magnitude < 700 then
+			Net.MiniGame:FireClient(p, kind, info)
+		end
+	end
+end
+
+function Round:timeLeft(): number
+	return self.duration - (os.clock() - self.t0)
+end
+
+function Round:activeCount(): number
+	local n = 0
+	for _, p in self.players do
+		if self.active[p] then
+			n += 1
+		end
+	end
+	return n
+end
+
+function Round:respawn(p: Player, cf: CFrame)
+	teleport(p, cf)
+end
+
+-- Out of this round (lost / fell): kept in the results, sent back to the lobby.
+function Round:eliminate(p: Player, text: string?)
+	if not self.active[p] then
+		return
+	end
+	self.active[p] = false
+	self.outAt[p] = os.clock() - self.t0
+	if text then
+		Net.notify(p, text, Color3.fromRGB(255, 120, 110), "big")
+	end
+	Net.MiniGame:FireClient(p, "out", {})
+	task.delay(1.2, function()
+		if p.Parent and not self.ended then
+			Powerups.emote(p, nil)
+			teleport(p, self.zone.exit * CFrame.new(rng:NextNumber(-8, 8), 0, rng:NextNumber(-3, 3)))
+			p:SetAttribute("Frozen", nil)
+			local h = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+			if h then
+				h.WalkSpeed = MG.walkSpeed
+			end
+		end
+	end)
+end
+
+-- Left the game (quit, reset, teleported away): no gift.
+function Round:leave(p: Player)
+	if self.left[p] then
+		return
+	end
+	self.left[p] = true
+	self.active[p] = false
+	self.outAt[p] = self.outAt[p] or (os.clock() - self.t0)
+	p:SetAttribute("InMiniGame", nil)
+	Powerups.clearPlayer(p)
+	Powerups.emote(p, nil)
+	if p.Parent then
+		Net.MiniGame:FireClient(p, "ended", {})
+		SpeedService.refresh(p)
+	end
+end
+
+-- A random point on the arena floor (radius fraction lo..hi of the arena).
+function Round:floorPoint(lo: number?, hi: number?): Vector3
+	local zone = self.zone
+	local r = zone.arenaRadius * math.sqrt(rng:NextNumber((lo or 0) ^ 2, (hi or 0.85) ^ 2))
+	local a = rng:NextNumber(0, math.pi * 2)
+	return zone.arena.Position + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+end
+
+-- Spawn spots in a ring facing the middle.
+function Round:ringSpot(i: number, n: number, r: number): CFrame
+	local c = self.zone.arena.Position
+	local a = (i / math.max(n, 1)) * math.pi * 2
+	local p = c + Vector3.new(math.cos(a) * r, 3, math.sin(a) * r)
+	return CFrame.lookAt(p, c + Vector3.new(0, 3, 0))
+end
+
+local function rankRows(results)
+	local rows = {}
+	for i, r in results do
+		table.insert(rows, { rank = i, name = r.player.DisplayName, value = r.text or tostring(r.value), tier = r.tier })
+	end
+	return rows
+end
+
+local function runRound(z: ZoneState, players: { Player })
+	local id = z.id
+	local def = MG.games[id]
+	local game_ = GAMES[id]
+	local folder = Instance.new("Folder")
+	folder.Name = id
+	folder.Parent = runtime
+	local round = setmetatable({
+		id = id,
+		def = def,
+		zone = Layout.zones[id],
+		players = players,
+		active = {},
+		left = {},
+		outAt = {},
+		folder = folder,
+		duration = def.duration,
+		t0 = os.clock() + 3,
+		ended = false,
+		featured = z.featured,
+	}, Round)
+	z.round = round
+	z.status = "running"
+	for _, p in players do
+		round.active[p] = true
+		p:SetAttribute("InMiniGame", id)
+		p:SetAttribute("Frozen", true)
+		Powerups.movement(p)
+	end
+	if game_.prepare then
+		game_.prepare(round)
+	end
+	for i, p in players do
+		teleport(p, game_.spawn(round, i, #players))
+	end
+	round:fire("start", { game = id, name = def.name, goal = def.goal, duration = def.duration, featured = z.featured, players = #players })
+	-- watchdog: leavers, movement, power-ups (runs alongside the game)
+	task.spawn(function()
+		while not round.ended do
+			for _, p in players do
+				if round.left[p] then
+					continue
+				end
+				local hrp = hrpOf(p)
+				local h = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+				-- players still in play must stay near the arena (the Home button counts as quitting)
+				local far = false
+				if hrp and round.active[p] then
+					if game_.inBounds then
+						far = not game_.inBounds(round, hrp.Position)
+					else
+						far = (hrp.Position - round.zone.arena.Position).Magnitude > round.zone.arenaRadius + 250
+					end
+				end
+				if not p.Parent or not hrp or not h or h.Health <= 0 or far then
+					round:leave(p)
+				end
+			end
+			if os.clock() >= round.t0 then
+				for _, p in players do
+					if p:GetAttribute("Frozen") and round.active[p] then
+						p:SetAttribute("Frozen", nil)
+					end
+				end
+			end
+			Powerups.tick(round)
+			task.wait(0.1)
+		end
+	end)
+	task.wait(3) -- countdown on the client
+	local ok, results = pcall(game_.run, round)
+	round.ended = true
+	if not ok then
+		warn("[MiniGame] " .. id .. " error:", results)
+		results = {}
+	end
+	-- anyone the game didn't rank gets bronze
+	local ranked = {}
+	for _, r in results do
+		ranked[r.player] = true
+	end
+	for _, p in players do
+		if not ranked[p] then
+			table.insert(results, { player = p, value = 0, text = "-", tier = "Bronze" })
+		end
+	end
+	local final = {}
+	for _, r in results do
+		if not round.left[r.player] and r.player.Parent then
+			table.insert(final, r)
+		end
+	end
+	folder:Destroy()
+	-- podium
+	local podium = Layout.zones[id].podium
+	round:fire("results", { game = id, name = def.name, rows = rankRows(final) })
+	for i, r in final do
+		local p = r.player
+		Powerups.clearPlayer(p)
+		if i <= 3 then
+			local spot = Layout.podiumSpots[i]
+			teleport(p, podium * CFrame.new(spot + Vector3.new(0, 3, 0)) * CFrame.Angles(0, math.pi, 0))
+			Powerups.emote(p, if i == 1 then "Victory" else "Cheer")
+		else
+			teleport(p, round.zone.exit * CFrame.new(rng:NextNumber(-8, 8), 0, rng:NextNumber(-3, 3)))
+			Powerups.emote(p, "Cheer", 3)
+		end
+		p:SetAttribute("Frozen", nil)
+		Powerups.movement(p)
+	end
+	if final[1] and #final >= 2 then
+		Net.notifyAll(final[1].player.DisplayName .. " won " .. def.name .. "!", Color3.fromRGB(255, 220, 90), "global")
+	end
+	task.wait(5)
+	for _, r in final do
+		local p = r.player
+		if not p.Parent then
+			continue
+		end
+		Powerups.emote(p, nil)
+		p:SetAttribute("InMiniGame", nil)
+		Powerups.clearPlayer(p)
+		SpeedService.refresh(p)
+		Net.MiniGame:FireClient(p, "ended", {})
+		local gifts = { Gifts.grant(p, r.tier) }
+		if round.featured then
+			table.insert(gifts, Gifts.grant(p, r.tier))
+		end
+		Net.MiniGame:FireClient(p, "gift", { gifts = gifts, tier = r.tier })
+	end
+	-- step the podium players down
+	for i, r in final do
+		if i <= 3 and r.player.Parent then
+			teleport(r.player, round.zone.exit * CFrame.new(-6 + i * 3, 0, 0))
+		end
+	end
+	z.round = nil
+	z.status = "idle"
+	z.featured = false
+end
+
+local function startZone(z: ZoneState, players: { Player })
+	if #players == 0 then
+		z.status = "idle"
+		z.featured = false
+		return
+	end
+	z.status = "running"
+	task.spawn(function()
+		local ok, err = pcall(runRound, z, players)
+		if not ok then
+			warn("[MiniGame] round failed:", err)
+			for _, p in players do
+				if p.Parent then
+					p:SetAttribute("InMiniGame", nil)
+					Powerups.clearPlayer(p)
+					SpeedService.refresh(p)
+					Net.MiniGame:FireClient(p, "ended", {})
+				end
+			end
+			z.status = "idle"
+			z.round = nil
+			z.featured = false
+		end
+	end)
+end
+
+-- queue pads
+task.spawn(function()
+	local lastHint: { [Player]: string } = {}
+	while true do
+		task.wait(0.25)
+		local now = os.clock()
+		for _, z in zones do
+			if z.status ~= "running" then
+				local list = onPad(z)
+				if z.status == "idle" and #list > 0 then
+					z.status = "countdown"
+					z.countdownEnd = now + MG.queueTime
+				elseif z.status == "countdown" and #list == 0 and not z.featured then
+					z.status = "idle"
+				elseif z.status == "countdown" and now >= z.countdownEnd then
+					startZone(z, list)
+				end
+				if z.status == "countdown" then
+					local secs = math.max(0, math.ceil(z.countdownEnd - now))
+					for _, p in list do
+						local key = z.id .. secs
+						if lastHint[p] ~= key then
+							lastHint[p] = key
+							Net.MiniGame:FireClient(p, "queue", { name = MG.games[z.id].name, seconds = secs, count = #list, featured = z.featured })
+						end
+					end
+				end
+			end
+			setLabel(z)
+		end
+	end
+end)
+
+-- featured game + invite
+Net.MiniGame.OnServerEvent:Connect(function(player, action, arg)
+	if action == "join" and type(arg) == "string" then
+		local z = zones[arg]
+		if not z or z.status ~= "countdown" or MiniGameService.inGame(player) then
+			return
+		end
+		local ok, why = canEnter(player)
+		if not ok then
+			Net.notify(player, why :: string, Color3.fromRGB(255, 200, 80))
+			return
+		end
+		local pad = Layout.zones[arg].pad
+		task.spawn(teleport, player, pad * CFrame.new(rng:NextNumber(-3, 3), 3, rng:NextNumber(-3, 3)), true)
+	elseif action == "emote" and arg == "Flip" then
+		local c = player.Character
+		local last = c and c:GetAttribute("EmoteAt")
+		if c and (not last or workspace:GetServerTimeNow() - last > 0.6) then
+			Powerups.emote(player, "Flip", 0.8)
+		end
+	end
+end)
+
+task.spawn(function()
+	while true do
+		task.wait(MG.featuredInterval)
+		if #Players:GetPlayers() == 0 then
+			continue
+		end
+		local idle = {}
+		for _, z in zones do
+			if z.status == "idle" then
+				table.insert(idle, z)
+			end
+		end
+		if #idle > 0 then
+			local z = idle[rng:NextInteger(1, #idle)]
+			z.featured = true
+			z.status = "countdown"
+			z.countdownEnd = os.clock() + MG.featuredWindow
+			Net.MiniGame:FireAllClients("invite", { zone = z.id, name = MG.games[z.id].name, seconds = MG.featuredWindow })
+		end
+	end
+end)
+
+---------------------------------------------------------------------------
+-- island upkeep: portal home, falling off, Studio debug
+---------------------------------------------------------------------------
+do
+	local core = island:FindFirstChild("HomePortalCore", true) :: BasePart?
+	local cooldown: { [Player]: number } = {}
+	if core then
+		core.Touched:Connect(function(hit)
+			local p = Players:GetPlayerFromCharacter(hit.Parent)
+			if not p or MiniGameService.inGame(p) then
+				return
+			end
+			local now = os.clock()
+			if now - (cooldown[p] or 0) < 2 then
+				return
+			end
+			cooldown[p] = now
+			PlotService.teleportHome(p)
+		end)
+	end
+end
+
+task.spawn(function()
+	local c = Layout.center
+	while true do
+		task.wait(0.5)
+		for _, p in Players:GetPlayers() do
+			local hrp = hrpOf(p)
+			if hrp and not MiniGameService.inGame(p) then
+				local pos = hrp.Position
+				local flat = Vector2.new(pos.X - c.X, pos.Z - c.Z).Magnitude
+				if pos.Y < Layout.killY and pos.Y > 150 and flat < 1200 then
+					teleport(p, Layout.spawn)
+				end
+			end
+		end
+	end
+end)
+
+-- Studio: start a zone's game right away with the asking player (and anyone on its pad).
+function MiniGameService.debugStart(player: Player, which: any)
+	if not RunService:IsStudio() then
+		return
+	end
+	local id = if type(which) == "string" and zones[which] then which elseif which == "pearl" then "Pearl" else "Dodge"
+	local z = zones[id]
+	if z.status == "running" or MiniGameService.inGame(player) then
+		return
+	end
+	local list = onPad(z)
+	if not table.find(list, player) then
+		table.insert(list, player)
+	end
+	startZone(z, list)
+end
+
+-- (older callers)
+function MiniGameService.run(gameName: string)
+	for id, def in MG.games do
+		if def.name == gameName then
+			local z = zones[id]
+			if z.status == "idle" then
+				z.status = "countdown"
+				z.countdownEnd = os.clock() + MG.featuredWindow
+				z.featured = true
+				Net.MiniGame:FireAllClients("invite", { zone = id, name = def.name, seconds = MG.featuredWindow })
+			end
+		end
+	end
+end
+
+Players.PlayerRemoving:Connect(function(p)
+	for _, z in zones do
+		if z.round and table.find(z.round.players, p) then
+			z.round:leave(p)
+		end
+	end
+end)
+
+DataService.onLoaded(function(player, profile)
+	if profile.giftEggs and #profile.giftEggs > 0 then
+		player:SetAttribute("GiftEggs", #profile.giftEggs)
+	end
+end)
+
+MiniGameService.Gifts = Gifts
+MiniGameService.zones = zones
+return MiniGameService

@@ -480,16 +480,44 @@ function Config.rebirthSpeedMult(rebirths: number): number
 end
 
 ---------------------------------------------------------------------------
--- Mini-games (a join invite pops up every few minutes)
+-- Mini-games on the Mini-Game Island (layout in shared/MGLayout). Stand on a game's queue pad to
+-- play; every few minutes one game is "featured" (double gifts) and everyone gets an invite.
 ---------------------------------------------------------------------------
 Config.MiniGames = {
-	interval = 240, -- seconds between mini-games
-	joinWindow = 15, -- seconds to accept the invite
-	duration = 60,
-	arena = Vector3.new(0, 400, 120),
-	dodgeReward = 60, -- gems for surviving Shark Dodge
-	pearlRewards = { 100, 60, 40 }, -- gems for 1st/2nd/3rd in Keep the Pearl
-	participationReward = 15,
+	walkSpeed = 26, -- everyone runs at the same speed inside a game (fair for new players)
+	jumpHeight = 7.2,
+	springJump = 26, -- with a Spring Shell
+	queueTime = 12, -- countdown once someone stands on a queue pad
+	maxPlayers = 12,
+	featuredInterval = 240,
+	featuredWindow = 25,
+	games = {
+		Dodge = { name = "Shark Dodge", duration = 60, goal = "Dodge the red circles! Survive with your hearts." },
+		Pearl = { name = "Keep the Pearl", duration = 60, goal = "Hold the pearl! Tag the holder or a crab to steal it." },
+		Treasure = { name = "Treasure Rush", duration = 60, goal = "Grab coins (1), gems (3) and chests (10)!" },
+		Tiles = { name = "Jelly Drop", duration = 90, goal = "Tiles fall when you step on them. Don't fall!" },
+		Race = { name = "Current Run", duration = 120, goal = "Race to the finish! Checkpoints save you." },
+	},
+	powerups = {
+		Turbo = { name = "Turbo Fin", duration = 8, prop = "TurboFin", color = rgb(70, 170, 255), desc = "Super speed" },
+		Spring = { name = "Spring Shell", duration = 10, prop = "SpringShell", color = rgb(90, 230, 160), desc = "Super jump" },
+		Shield = { name = "Bubble Shield", duration = 10, prop = "BubbleShield", color = rgb(140, 225, 255), desc = "Blocks one hit or steal" },
+		Magnet = { name = "Pearl Magnet", duration = 10, prop = "PearlMagnet", color = rgb(255, 80, 90), desc = "Pulls treasure to you" },
+		Ink = { name = "Ink Bomb", duration = 0, prop = "InkBomb", color = rgb(130, 70, 190), desc = "Dizzies everyone near you" },
+		Double = { name = "Double Points", duration = 10, prop = "StarDouble", color = rgb(255, 210, 40), desc = "x2 points" },
+	},
+	turboMult = 1.6,
+	inkDuration = 2.5,
+	inkRadius = 30,
+	-- Everyone gets a gift after a round; how well you did picks the tier, then the gift is
+	-- rolled: cash / gems / egg weights (shown on the odds board on the island).
+	gifts = {
+		Bronze = { cash = 45, gems = 35, egg = 20, cashSeconds = 60, minCash = 500, gemsMin = 10, gemsMax = 25, eggs = { Common = 60, Uncommon = 30, Rare = 10 }, color = rgb(220, 140, 80) },
+		Silver = { cash = 40, gems = 35, egg = 25, cashSeconds = 150, minCash = 2000, gemsMin = 25, gemsMax = 60, eggs = { Uncommon = 45, Rare = 40, Epic = 15 }, color = rgb(210, 220, 235) },
+		Gold = { cash = 35, gems = 35, egg = 30, cashSeconds = 300, minCash = 6000, gemsMin = 60, gemsMax = 150, eggs = { Rare = 45, Epic = 38, Legendary = 15, Mythic = 2 }, color = rgb(255, 205, 50) },
+	},
+	tierOrder = { "Bronze", "Silver", "Gold" },
+	arena = Vector3.new(0, 600, 150), -- the island plaza (older code read this)
 }
 
 return Config

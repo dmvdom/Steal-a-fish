@@ -21,6 +21,9 @@ function SpeedService.refresh(player: Player)
 	if not profile or not humanoid then
 		return
 	end
+	if player:GetAttribute("InMiniGame") then
+		return -- mini-games give everyone the same speed (MiniGameService/Powerups)
+	end
 	local ws = Config.walkSpeed(profile.speed)
 	if player:GetAttribute("Carrying") then
 		ws *= Config.CARRY_SLOW

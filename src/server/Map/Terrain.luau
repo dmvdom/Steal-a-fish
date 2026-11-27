@@ -204,17 +204,5 @@ return function(map: Folder)
 	end
 	P({ Name = "Wall", Size = Vector3.new(2 * HALF, 120, 4), Position = Vector3.new(0, 40, 268), Transparency = 1, Parent = bounds })
 
-	-- Mini-game sky arena
-	local arenaFolder = Util.folder("Arena", map)
-	local a = Config.MiniGames.arena
-	P({ Name = "ArenaFloor", Shape = Enum.PartType.Cylinder, Size = Vector3.new(4, 92, 92), CFrame = CFrame.new(a - Vector3.new(0, 2, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(230, 240, 250), Parent = arenaFolder })
-	P({ Name = "ArenaRim", Shape = Enum.PartType.Cylinder, Size = Vector3.new(3.6, 96, 96), CFrame = CFrame.new(a - Vector3.new(0, 2.4, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(80, 200, 255), Material = Enum.Material.Neon, Parent = arenaFolder })
-	for k = 0, 11 do
-		local ang = k * math.pi / 6
-		Util.D({ Name = "ArenaTile", Size = Vector3.new(8, 0.2, 8), Position = a + Vector3.new(math.cos(ang) * 30, 0.1, math.sin(ang) * 30), Color = if k % 2 == 0 then Color3.fromRGB(255, 200, 80) else Color3.fromRGB(120, 230, 255), Parent = arenaFolder })
-	end
-	for k = 1, 18 do
-		local s = rng:NextNumber(4, 12)
-		Util.D({ Name = "Cloud", Size = Vector3.new(s * 2, s * 0.6, s), Position = a + Vector3.new(rng:NextNumber(-90, 90), rng:NextNumber(-30, -10), rng:NextNumber(-90, 90)), Color = Color3.new(1, 1, 1), Transparency = 0.2, Parent = arenaFolder })
-	end
+	-- (The mini-games live on the Mini-Game Island: Map/MiniGameIsland.luau, built at runtime.)
 end
