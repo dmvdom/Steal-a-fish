@@ -1,0 +1,189 @@
+-- Steal a Fish server entry point: loads services and routes client requests.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+
+-- Build the map first (no-op if Workspace.Map was already built and saved in the place).
+require(script.Map).build()
+
+local DataService = require(script.DataService)
+local Net = require(script.Net)
+local ClamService = require(script.ClamService)
+local PlotService = require(script.PlotService)
+local SpeedService = require(script.SpeedService)
+local Format = require(ReplicatedStorage.Shared.Format)
+local WorldService = require(script.WorldService)
+local MiniGameService = require(script.MiniGameService)
+local RunService = game:GetService("RunService")
+
+local lastRequest: { [Player]: number } = {}
+
+local handlers = {}
+
+function handlers.Equip(player: Player, key: any)
+	if type(key) == "string" then
+		PlotService.toggleEquip(player, key)
+	end
+end
+
+function handlers.Sell(player: Player, key: any)
+	if type(key) == "string" then
+		PlotService.sell(player, key)
+	end
+end
+
+function handlers.SellAllCommon(player: Player)
+	PlotService.sellWhere(player, function(f)
+		local spec = Config.FishByName[f.name]
+		return spec ~= nil and spec.rarity == "Common" and f.mutation == "Normal"
+	end)
+end
+
+function handlers.SellInventory(player: Player)
+	PlotService.sellWhere(player, function(f)
+		return f.where == "inv"
+	end)
+end
+
+function handlers.MoveFish(player: Player, id: any)
+	if type(id) == "string" then
+		PlotService.moveFish(player, id)
+	end
+end
+
+function handlers.Upgrade(player: Player, what: any)
+	if what == "tank" or what == "inv" then
+		PlotService.upgrade(player, what)
+	end
+end
+
+function handlers.BuyTank(player: Player)
+	PlotService.buyTank(player)
+end
+
+function handlers.UpgradeTreadmill(player: Player)
+	SpeedService.upgradeTreadmill(player)
+end
+
+function handlers.DropClam(player: Player)
+	ClamService.drop(player)
+end
+
+function handlers.Home(player: Player)
+	if ClamService.getCarry(player) and (ClamService.getCarry(player) :: any).chased then
+		Net.notify(player, "You can't teleport while being chased!", Color3.fromRGB(255, 90, 90))
+		return
+	end
+	PlotService.teleportHome(player)
+end
+
+function handlers.BuyPotion(player: Player, id: any)
+	local profile = DataService.get(player)
+	if not profile then
+		return
+	end
+	for _, item in Config.GemShop do
+		if item.id == id then
+			if profile.gems < item.price then
+				Net.notify(player, "You need " .. item.price .. " Gems", Color3.fromRGB(255, 90, 90))
+				return
+			end
+			profile.gems -= item.price
+			local now = os.time()
+			profile.potions[id] = math.max(profile.potions[id] or 0, now) + item.duration
+			Net.notify(player, item.name .. " activated!", Color3.fromRGB(200, 140, 255))
+			Net.dirty(player)
+			return
+		end
+	end
+end
+
+function handlers.Rebirth(player: Player)
+	local profile = DataService.get(player)
+	if not profile then
+		return
+	end
+	local cost = Config.rebirthCost(profile.rebirths or 0)
+	if profile.cash < cost then
+		Net.notify(player, "You need " .. Format.cash(cost) .. " to rebirth", Color3.fromRGB(255, 90, 90))
+		return
+	end
+	if ClamService.getCarry(player) then
+		Net.notify(player, "Put your egg down before rebirthing!", Color3.fromRGB(255, 200, 80))
+		return
+	end
+	profile.rebirths = (profile.rebirths or 0) + 1
+	profile.cash = Config.START_CASH
+	profile.pending = 0
+	profile.speed = 0
+	profile.treadmill = 1
+	SpeedService.refresh(player)
+	SpeedService.updateBoard(player)
+	local r = profile.rebirths
+	Net.notifyAll(player.DisplayName .. " reached Rebirth " .. r .. "!", Color3.fromRGB(255, 220, 90), "global")
+	Net.notify(player, string.format("REBIRTH %d!  x%.1f cash, x%.2f Speed gains", r, Config.rebirthIncomeMult(r), Config.rebirthSpeedMult(r)), Color3.fromRGB(255, 220, 90), "banner")
+	for _, w in Config.Worlds do
+		if w.rebirths == r then
+			task.delay(1.5, function()
+				Net.notify(player, "New world unlocked: " .. w.name .. "! Find its portal on the beach.", w.color, "big")
+			end)
+		end
+	end
+	Net.dirty(player)
+end
+
+-- Studio-only testing helpers (ignored in a published game)
+function handlers.Debug(player: Player, what: any, arg: any)
+	if not RunService:IsStudio() then
+		return
+	end
+	local profile = DataService.get(player)
+	if not profile then
+		return
+	end
+	if what == "cash" then
+		profile.cash += tonumber(arg) or 10000000
+	elseif what == "speed" then
+		profile.speed += tonumber(arg) or 1000000
+		SpeedService.refresh(player)
+	elseif what == "world" then
+		WorldService.travel(player, tonumber(arg) or 1)
+	elseif what == "minigame" then
+		task.spawn(MiniGameService.run, if arg == "pearl" then "Keep the Pearl" else "Shark Dodge")
+	elseif what == "tank" and type(arg) == "table" then
+		-- arg = { n, "fish", fishName } or { n, "clam", rarity }
+		local n = tonumber(arg[1]) or 1
+		profile.tanks = math.max(profile.tanks, n)
+		if arg[2] == "clam" then
+			profile.tankContent[tostring(n)] = { kind = "clam", rarity = arg[3], variant = "Normal", placedAt = os.time() - (tonumber(arg[4]) or 0), world = 1 }
+		elseif arg[2] == "fish" then
+			Net.addFish(profile, arg[3], arg[4] or "Normal")
+		else
+			profile.tankContent[tostring(n)] = nil
+		end
+		PlotService.renderAll(player)
+	end
+	Net.dirty(player)
+end
+
+function handlers.Sync(player: Player)
+	Net.dirty(player)
+end
+
+Net.Request.OnServerEvent:Connect(function(player, action, ...)
+	local now = os.clock()
+	if now - (lastRequest[player] or 0) < 0.15 then
+		return
+	end
+	lastRequest[player] = now
+	local handler = type(action) == "string" and handlers[action]
+	if handler then
+		handler(player, ...)
+	end
+end)
+
+game:GetService("Players").PlayerRemoving:Connect(function(player)
+	lastRequest[player] = nil
+end)
+
+print("[Steal a Fish] server ready")

@@ -1,0 +1,329 @@
+-- Builds pixelated (voxel) fish models from the sprites in FishSprites.
+-- Every model faces -Z, has an invisible PrimaryPart "Root" at its centre,
+-- and all other parts are welded to Root (unanchored, massless, no collision).
+local Config = require(script.Parent.Config)
+local Voxel = require(script.Parent.Voxel)
+local Sprites = require(script.Parent.FishSprites)
+local MobSprites = require(script.Parent.MobSprites)
+local WorldSprites = require(script.Parent.WorldSprites)
+
+local FishBuilder = {}
+
+local VOXEL = 0.32
+
+local FIXED = {
+	W = Color3.fromRGB(245, 245, 245),
+	K = Color3.fromRGB(25, 25, 30),
+	R = Color3.fromRGB(255, 50, 50),
+	Y = Color3.fromRGB(255, 215, 40),
+	E = Color3.fromRGB(255, 255, 255),
+	P = Color3.fromRGB(15, 15, 20),
+}
+
+local function shade(c: Color3, amount: number): Color3
+	if amount < 0 then
+		return c:Lerp(Color3.new(0, 0, 0), -amount)
+	end
+	return c:Lerp(Color3.new(1, 1, 1), amount)
+end
+
+---------------------------------------------------------------------------
+-- Mutations (visual only)
+---------------------------------------------------------------------------
+local function sparkles(root: BasePart, color: Color3, rate: number)
+	local p = Instance.new("ParticleEmitter")
+	p.Name = "MutationSparkles"
+	p.Color = ColorSequence.new(color)
+	p.LightEmission = 1
+	p.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0) })
+	p.Lifetime = NumberRange.new(0.6, 1.2)
+	p.Rate = rate
+	p.Speed = NumberRange.new(1, 2.5)
+	p.SpreadAngle = Vector2.new(180, 180)
+	p.Parent = root
+end
+
+local function bodyParts(model: Model)
+	local out = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d.Name ~= "Root" and d.Name ~= "Eye" and d.Name ~= "Pupil" then
+			table.insert(out, d)
+		end
+	end
+	return out
+end
+
+function FishBuilder.applyMutation(model: Model, mutation: string)
+	local root = model.PrimaryPart :: BasePart
+	model:SetAttribute("Mutation", mutation)
+	if mutation == "Normal" then
+		return
+	elseif mutation == "Shiny" then
+		sparkles(root, Color3.fromRGB(200, 255, 255), 8)
+	elseif mutation == "Glowing" then
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromRGB(120, 255, 140)
+		light.Range = 10
+		light.Brightness = 2
+		light.Parent = root
+		for _, p in bodyParts(model) do
+			if p.Name == "Fin" then
+				p.Material = Enum.Material.Neon
+			end
+		end
+		sparkles(root, Color3.fromRGB(120, 255, 140), 6)
+	elseif mutation == "Golden" then
+		local gold = Color3.fromRGB(255, 195, 40)
+		for _, p in bodyParts(model) do
+			p.Color = gold:Lerp(p.Color, 0.2)
+			p.Material = Enum.Material.Foil
+		end
+		sparkles(root, gold, 6)
+	elseif mutation == "Diamond" then
+		local ice = Color3.fromRGB(150, 235, 255)
+		for _, p in bodyParts(model) do
+			p.Color = ice:Lerp(p.Color, 0.15)
+			p.Material = Enum.Material.Glass
+			p.Transparency = math.max(p.Transparency, 0.15)
+			p.Reflectance = 0.3
+		end
+		sparkles(root, Color3.fromRGB(220, 250, 255), 10)
+	elseif mutation == "Rainbow" then
+		model:SetAttribute("Rainbow", true) -- clients cycle the hue
+		sparkles(root, Color3.fromRGB(255, 120, 220), 10)
+	elseif mutation == "Cosmic" then
+		local purple = Color3.fromRGB(140, 70, 255)
+		for _, p in bodyParts(model) do
+			p.Color = purple:Lerp(p.Color, 0.25)
+			p.Material = Enum.Material.ForceField
+		end
+		local light = Instance.new("PointLight")
+		light.Color = purple
+		light.Range = 14
+		light.Brightness = 3
+		light.Parent = root
+		sparkles(root, Color3.fromRGB(255, 255, 255), 14)
+	end
+end
+
+---------------------------------------------------------------------------
+-- Public API
+---------------------------------------------------------------------------
+-- Builds a fish model. `mutation` is optional ("Normal" by default).
+-- `extraScale` multiplies the species scale (use it to fit tanks/viewports).
+function FishBuilder.build(fishName: string, mutation: string?, extraScale: number?): Model
+	return FishBuilder.buildSpec(Config.FishByName[fishName] or Config.Fish[1], mutation, extraScale)
+end
+
+---------------------------------------------------------------------------
+-- Blender mesh models
+---------------------------------------------------------------------------
+-- Imported models live in ReplicatedStorage.FishModels, one Model per fish name, already
+-- facing -Z with Y up. Mesh part names come from Blender:
+--   "Tentacle3_2__w50"  -> limb "Tentacle3", segment 2, swim weight 0.50
+--   "Eye_L" / "Pupil_R" -> eyes (kept out of mutation recolours, used by guardians)
+-- Template attributes: View ("side" | "front" | "top"), BaseSize (longest side in studs at scale 1).
+local function meshTemplate(name: string): Model?
+	local folder = game:GetService("ReplicatedStorage"):FindFirstChild("FishModels")
+	local t = folder and folder:FindFirstChild(name)
+	return if t and t:IsA("Model") then t else nil
+end
+
+local function buildMesh(template: Model, spec, mutation: string?, extraScale: number?): Model
+	local model = Instance.new("Model")
+	model.Name = spec.name
+	local root = Instance.new("Part")
+	root.Name = "Root"
+	root.Size = Vector3.new(0.5, 0.5, 0.5)
+	root.Transparency = 1
+	root.CanCollide = false
+	root.CanQuery = false
+	root.CanTouch = false
+	root.Anchored = true
+	root.Massless = true
+	root.CFrame = CFrame.new()
+	root.Parent = model
+	model.PrimaryPart = root
+
+	local tcf, tsize = template:GetBoundingBox()
+	local baseSize = template:GetAttribute("BaseSize") or 7
+	local scale = baseSize * (spec.scale or 1) * (extraScale or 1) / math.max(tsize.X, tsize.Y, tsize.Z)
+	for _, src in template:GetDescendants() do
+		if not src:IsA("BasePart") then
+			continue
+		end
+		local p = src:Clone()
+		p:ClearAllChildren()
+		for _, c in src:GetChildren() do
+			if c:IsA("SurfaceAppearance") then
+				c:Clone().Parent = p
+			end
+		end
+		local raw = src.Name
+		local base, w = raw:match("^(.-)__w(%d+)$")
+		base = base or raw
+		local limb, seg = base:match("^(%a+%d+)_(%d+)$")
+		p:SetAttribute("Piece", base)
+		if limb then
+			p:SetAttribute("Arm", limb)
+			p:SetAttribute("Seg", tonumber(seg))
+		end
+		p.Name = if base:match("^Eye") then "Eye" elseif base:match("^Pupil") then "Pupil" elseif base:match("^Fin") then "Fin" else "Body"
+		if w then
+			p:SetAttribute("Weight", tonumber(w) / 100)
+		end
+		local rel = tcf:ToObjectSpace(src.CFrame)
+		p.Size = src.Size * scale
+		p.CFrame = root.CFrame * (rel - rel.Position + rel.Position * scale)
+		p.Anchored = false
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Massless = true
+		p.CastShadow = false
+		p.Parent = model
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = root
+		weld.Part1 = p
+		weld.Parent = p
+	end
+
+	local view = template:GetAttribute("View") or "side"
+	local maxX, maxY, maxZ = 0.01, 0.01, 0.01
+	for _, p in model:GetChildren() do
+		if p:IsA("BasePart") and p ~= root then
+			local rel = p.Position
+			maxX, maxY, maxZ = math.max(maxX, math.abs(rel.X)), math.max(maxY, math.abs(rel.Y)), math.max(maxZ, math.abs(rel.Z))
+		end
+	end
+	for _, p in model:GetChildren() do
+		if p:IsA("BasePart") and p ~= root and not p:GetAttribute("Arm") then
+			local w = p:GetAttribute("Weight")
+			local rel = p.Position
+			if view == "top" then
+				p:SetAttribute("Flap", w or math.clamp((math.abs(rel.X) / maxX - 0.2) / 0.8, 0, 1))
+			elseif view == "front" then
+				p:SetAttribute("Sway", w or 0)
+			else
+				p:SetAttribute("Bend", w or math.clamp((rel.Z / maxZ - 0.05) / 0.95, 0, 1) ^ 1.3)
+			end
+		end
+	end
+	model:SetAttribute("AnimKind", view)
+	model:SetAttribute("FishName", spec.name)
+	model:SetAttribute("Rarity", spec.rarity)
+	model:SetAttribute("Mesh", true)
+	if view == "front" then
+		model:SetAttribute("FaceOn", true)
+	elseif view == "top" then
+		model:SetAttribute("TopView", true)
+	end
+	FishBuilder.applyMutation(model, mutation or "Normal")
+	return model
+end
+
+-- Builds from a raw spec table (same fields as Config.Fish entries; `sprite` overrides the sprite name).
+function FishBuilder.buildSpec(spec, mutation: string?, extraScale: number?): Model
+	local template = meshTemplate(spec.name)
+	if template then
+		return buildMesh(template, spec, mutation, extraScale)
+	end
+	local model = Instance.new("Model")
+	model.Name = spec.name
+	local root = Instance.new("Part")
+	root.Name = "Root"
+	root.Size = Vector3.new(0.5, 0.5, 0.5)
+	root.Transparency = 1
+	root.CanCollide = false
+	root.CanQuery = false
+	root.CanTouch = false
+	root.Anchored = true
+	root.Massless = true
+	root.CFrame = CFrame.new()
+	root.Parent = model
+	model.PrimaryPart = root
+
+	local spriteName = spec.sprite or spec.name
+	local sprite = Sprites[spriteName] or WorldSprites[spriteName] or MobSprites[spriteName] or Sprites.Clownfish
+	local palette = {
+		A = spec.c1,
+		B = spec.c2,
+		C = spec.c3,
+		D = shade(spec.c1, -0.35),
+		L = shade(spec.c1, 0.4),
+		G = spec.c2,
+	}
+	local glow = sprite.glow or ""
+	local glass = sprite.glass or ""
+	local function colorOf(ch: string): Color3
+		local up = ch:upper()
+		return (spec.pal and spec.pal[up]) or palette[up] or FIXED[up] or spec.c1
+	end
+	local function styleOf(ch: string)
+		if ch == "E" then
+			return { name = "Eye" }
+		elseif ch == "P" then
+			return { name = "Pupil" }
+		end
+		local name = if ch:match("%l") then "Fin" else "Body"
+		if glow:find(ch, 1, true) then
+			return { name = name, material = Enum.Material.Neon }
+		elseif glass:find(ch, 1, true) then
+			return { name = name, material = Enum.Material.Glass, transparency = 0.35 }
+		end
+		return { name = name }
+	end
+	Voxel.sprite(model, root, sprite, colorOf, styleOf, VOXEL * (spec.scale or 1) * (extraScale or 1))
+
+	-- Tag every part with how much it should move when the fish swims (used by the client animator):
+	--   side view: Bend 0 (head) .. 1 (tail tip)   top view (rays): Flap 0 (body) .. 1 (wing tip)
+	--   front view: Sway 0 (top) .. 1 (bottom, e.g. tentacles)
+	local view = sprite.view or "side"
+	local maxX, maxY, maxZ = 0.01, 0.01, 0.01
+	for _, p in model:GetChildren() do
+		if p:IsA("BasePart") and p ~= root then
+			local rel = p.Position - root.Position
+			maxX, maxY, maxZ = math.max(maxX, math.abs(rel.X)), math.max(maxY, math.abs(rel.Y)), math.max(maxZ, math.abs(rel.Z))
+			if p.Name == "Fin" then
+				p.Transparency = math.max(p.Transparency, 0.12)
+			end
+		end
+	end
+	for _, p in model:GetChildren() do
+		if p:IsA("BasePart") and p ~= root then
+			local rel = p.Position - root.Position
+			if view == "top" then
+				p:SetAttribute("Flap", math.clamp((math.abs(rel.X) / maxX - 0.2) / 0.8, 0, 1))
+			elseif view == "front" then
+				p:SetAttribute("Sway", math.clamp((-rel.Y / maxY + 0.2) / 1.2, 0, 1))
+			else
+				p:SetAttribute("Bend", math.clamp((rel.Z / maxZ - 0.05) / 0.95, 0, 1) ^ 1.3)
+			end
+		end
+	end
+	model:SetAttribute("AnimKind", view)
+
+	if glow ~= "" then
+		local light = Instance.new("PointLight")
+		light.Color = palette.G
+		light.Range = 10
+		light.Brightness = 1.5
+		light.Parent = root
+	end
+	model:SetAttribute("FishName", spec.name)
+	model:SetAttribute("Rarity", spec.rarity)
+	if sprite.view == "front" then
+		model:SetAttribute("FaceOn", true) -- looks best viewed from the front
+	elseif sprite.view == "top" then
+		model:SetAttribute("TopView", true) -- flat creature, tilt its back toward the viewer
+	end
+	FishBuilder.applyMutation(model, mutation or "Normal")
+	return model
+end
+
+function FishBuilder.extents(model: Model): Vector3
+	local _, size = model:GetBoundingBox()
+	return size
+end
+
+return FishBuilder

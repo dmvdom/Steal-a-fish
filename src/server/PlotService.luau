@@ -1,0 +1,882 @@
+-- Player aquariums: plot assignment, tanks (place/open clams, fish display), income,
+-- the collect pad, selling/equipping fish and follower fish.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local CollectionService = game:GetService("CollectionService")
+local HttpService = game:GetService("HttpService")
+
+local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local Format = require(Shared.Format)
+local FishBuilder = require(Shared.FishBuilder)
+local ClamBuilder = require(Shared.ClamBuilder)
+local DataService = require(script.Parent.DataService)
+local Net = require(script.Parent.Net)
+local ClamService = require(script.Parent.ClamService)
+local BigTank = require(script.Parent.Map.BigTank)
+
+local PlotService = {}
+
+local map = workspace:WaitForChild("Map")
+local plotsFolder = map:WaitForChild("Plots")
+local rng = Random.new()
+
+local plotOf: { [Player]: Model } = {}
+local tankModels: { [Model]: { [number]: { sig: string, model: Model? } } } = {}
+
+---------------------------------------------------------------------------
+-- Helpers
+---------------------------------------------------------------------------
+local function ownerOf(plot: Model): Player?
+	local id = plot:GetAttribute("Owner")
+	if not id or id == 0 then
+		return nil
+	end
+	return Players:GetPlayerByUserId(id)
+end
+
+local function tankOf(plot: Model, n: number): Model?
+	return plot.Tanks:FindFirstChild("Tank" .. n) :: Model?
+end
+
+local function advanceTutorial(player: Player, profile, fromStep: number)
+	if profile.tutorial == fromStep then
+		profile.tutorial += 1
+		Net.dirty(player)
+	end
+end
+PlotService.advanceTutorial = advanceTutorial
+
+local function label(parent: Instance, name: string, pos: UDim2, size: UDim2, textSize: number): TextLabel
+	local t = Instance.new("TextLabel")
+	t.Name = name
+	t.BackgroundTransparency = 1
+	t.Position = pos
+	t.Size = size
+	t.Font = Enum.Font.FredokaOne
+	t.TextScaled = true
+	t.TextColor3 = Color3.new(1, 1, 1)
+	t.TextStrokeTransparency = 0.2
+	t.Text = ""
+	local c = Instance.new("UITextSizeConstraint")
+	c.MaxTextSize = textSize
+	c.Parent = t
+	t.Parent = parent
+	return t
+end
+
+-- Lazily adds the prompt + billboard to a tank's Anchor part.
+local function tankUi(tank: Model): (ProximityPrompt, BillboardGui)
+	local anchor = tank:FindFirstChild("Anchor") :: BasePart
+	local prompt = anchor:FindFirstChild("TankPrompt") :: ProximityPrompt?
+	if not prompt then
+		local p = Instance.new("ProximityPrompt")
+		p.Name = "TankPrompt"
+		p.RequiresLineOfSight = false
+		p.MaxActivationDistance = 11
+		p.HoldDuration = 0.4
+		p.KeyboardKeyCode = Enum.KeyCode.E
+		p.Parent = anchor
+		p:SetAttribute("TankIndex", tank:GetAttribute("Index"))
+		prompt = p
+	end
+	local gui = anchor:FindFirstChild("TankGui") :: BillboardGui?
+	if not gui then
+		local g = Instance.new("BillboardGui")
+		g.Name = "TankGui"
+		g.Size = UDim2.fromScale(11, 4)
+		g.StudsOffsetWorldSpace = Vector3.new(0, 5.8, 0)
+		g.MaxDistance = 80
+		g.AlwaysOnTop = false
+		g.LightInfluence = 0
+		label(g, "Title", UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.4), 30)
+		label(g, "Sub", UDim2.fromScale(0, 0.4), UDim2.fromScale(1, 0.32), 24)
+		label(g, "Extra", UDim2.fromScale(0, 0.72), UDim2.fromScale(1, 0.28), 20)
+		g.Parent = anchor
+		gui = g
+	end
+	return prompt :: ProximityPrompt, gui :: BillboardGui
+end
+
+local function fitModel(model: Model, maxSize: number)
+	local _, size = model:GetBoundingBox()
+	local biggest = math.max(size.X, size.Y, size.Z)
+	if biggest > 0 then
+		model:ScaleTo(model:GetScale() * (maxSize / biggest))
+	end
+end
+
+---------------------------------------------------------------------------
+-- Tank rendering
+---------------------------------------------------------------------------
+-- Bigger eggs and gigantic fish get a bigger tank. Returns (width factor, height factor);
+-- width is capped so neighbouring tanks (12 studs apart) never overlap.
+local RARITY_SIZE = { Common = 1, Uncommon = 1, Rare = 1.05, Epic = 1.12, Legendary = 1.22, Mythic = 1.32, Secret = 1.42 }
+local function tankScaleFor(entry): (number, number)
+	if not entry then
+		return 1, 1
+	end
+	local f = 1
+	if entry.kind == "clam" then
+		f = RARITY_SIZE[entry.rarity] or 1
+	else
+		local spec = Config.FishByName[entry.name]
+		if spec then
+			f = (RARITY_SIZE[spec.rarity] or 1) * math.clamp(spec.scale or 1, 1, 1.8) ^ 0.35
+		end
+	end
+	return math.min(f, 1.38), f
+end
+
+-- Resizes every part of a tank around the bottom-centre of its base. Original sizes are stored
+-- on the parts, so this can be called any number of times.
+local function resizeTank(tank: Model, h: number, v: number)
+	if (tank:GetAttribute("ScaleH") or 1) == h and (tank:GetAttribute("ScaleV") or 1) == v then
+		return
+	end
+	local base = tank:FindFirstChild("Base") :: BasePart?
+	if not base then
+		return
+	end
+	for _, p in tank:GetChildren() do
+		if p:IsA("BasePart") and p:GetAttribute("OrigSize") == nil then
+			p:SetAttribute("OrigSize", p.Size)
+			p:SetAttribute("OrigCF", p.CFrame)
+		end
+	end
+	local baseCF = base:GetAttribute("OrigCF") :: CFrame
+	local origin = baseCF * CFrame.new(0, -(base:GetAttribute("OrigSize") :: Vector3).Y / 2, 0)
+	for _, p in tank:GetChildren() do
+		if p:IsA("BasePart") then
+			local size = p:GetAttribute("OrigSize") :: Vector3
+			local rel = origin:ToObjectSpace(p:GetAttribute("OrigCF") :: CFrame)
+			local pos = rel.Position
+			p.Size = Vector3.new(size.X * h, size.Y * v, size.Z * h)
+			p.CFrame = origin * CFrame.new(pos.X * h, pos.Y * v, pos.Z * h) * rel.Rotation
+		end
+	end
+	tank:SetAttribute("ScaleH", h)
+	tank:SetAttribute("ScaleV", v)
+	local gui = (tank:FindFirstChild("Anchor") :: BasePart):FindFirstChild("TankGui") :: BillboardGui?
+	if gui then
+		gui.StudsOffsetWorldSpace = Vector3.new(0, 5.8 * v, 0)
+	end
+end
+
+local function setContentModel(plot: Model, n: number, sig: string, build: (() -> Model)?)
+	tankModels[plot] = tankModels[plot] or {}
+	local slot = tankModels[plot][n]
+	if slot and slot.sig == sig then
+		return
+	end
+	if slot and slot.model then
+		slot.model:Destroy()
+	end
+	local model = nil
+	if build then
+		local tank = tankOf(plot, n) :: Model
+		local anchor = tank:FindFirstChild("Anchor") :: BasePart
+		model = build()
+		local cf = anchor.CFrame * CFrame.new(0, model:GetAttribute("OffsetY") or 0, 0)
+		local floor = plot:FindFirstChild("Floor") :: BasePart
+		local leftSide = anchor.Position.X < floor.Position.X
+		if model:GetAttribute("FaceOn") then
+			-- turn the front of the model toward the middle of the aquarium
+			cf *= CFrame.Angles(0, math.rad(if leftSide then -90 else 90), 0)
+		elseif model:GetAttribute("TopView") then
+			-- roll flat creatures (manta) so their back faces the middle of the aquarium
+			cf *= CFrame.Angles(0, 0, math.rad(if leftSide then -70 else 70))
+		end
+		model:PivotTo(cf)
+		model.Parent = tank
+	end
+	tankModels[plot][n] = { sig = sig, model = model }
+end
+
+local function renderTank(plot: Model, n: number, profile)
+	local tank = tankOf(plot, n)
+	if not tank then
+		return
+	end
+	local prompt, gui = tankUi(tank)
+	local title = gui:FindFirstChild("Title") :: TextLabel
+	local sub = gui:FindFirstChild("Sub") :: TextLabel
+	local extra = gui:FindFirstChild("Extra") :: TextLabel
+	local glass = tank:FindFirstChild("Glass") :: BasePart?
+	local key = tostring(n)
+	local entry = profile and profile.tankContent[key]
+	local locked = not profile or n > profile.tanks
+	local scaleH, scaleV = tankScaleFor(if locked then nil else entry)
+	resizeTank(tank, scaleH, scaleV)
+	if glass then
+		glass.Transparency = if locked then 0.75 else 0.55
+		glass.Color = if locked then Color3.fromRGB(90, 90, 110) else Color3.fromRGB(140, 220, 255)
+		if entry and entry.kind == "fish" then
+			local fishSpec = Config.FishByName[entry.name]
+			if fishSpec and Config.gradeTier(fishSpec.rarity, entry.mutation) >= 2 then
+				glass.Color = Config.gradeColor(fishSpec.rarity, entry.mutation):Lerp(Color3.new(1, 1, 1), 0.35)
+				glass.Transparency = 0.45
+			end
+		end
+	end
+	title.TextColor3 = Color3.new(1, 1, 1)
+	extra.Text = ""
+	prompt.HoldDuration = 0.4
+	if not profile then
+		setContentModel(plot, n, "")
+		title.Text = ""
+		sub.Text = ""
+		prompt.ActionText = "Locked"
+		prompt.ObjectText = ""
+	elseif locked then
+		setContentModel(plot, n, "")
+		title.Text = "Locked"
+		if n == profile.tanks + 1 then
+			sub.Text = "Unlock for " .. Format.cash(Config.tankCost(n))
+			prompt.ActionText = "Unlock " .. Format.cash(Config.tankCost(n))
+		else
+			sub.Text = ""
+			prompt.ActionText = "Locked"
+		end
+		prompt.ObjectText = "Hatchery " .. n
+	elseif not entry then
+		setContentModel(plot, n, "")
+		title.Text = "Empty Hatchery"
+		sub.Text = "Place an egg here"
+		prompt.ActionText = "Place Egg"
+		prompt.ObjectText = "Hatchery " .. n
+	elseif entry.kind == "clam" then
+		setContentModel(plot, n, "clam:" .. entry.rarity .. entry.variant, function()
+			local m = ClamBuilder.build(entry.rarity, entry.variant, 1.1 * scaleH, false)
+			m:SetAttribute("OffsetY", -2.7 * scaleV)
+			return m
+		end)
+		title.Text = ClamBuilder.displayName(entry.rarity, entry.variant, entry.world)
+		title.TextColor3 = Config.Rarities[entry.rarity].color
+		local left = entry.placedAt + Config.Rarities[entry.rarity].hatch - os.time()
+		if left > 0 then
+			sub.Text = "Opening in " .. Format.time(left)
+			prompt.ActionText = "Hatching..."
+		else
+			sub.Text = "READY! Hold E to open"
+			prompt.ActionText = "Open"
+		end
+		prompt.HoldDuration = 0.6
+		prompt.ObjectText = title.Text
+	else
+		local spec = Config.FishByName[entry.name]
+		setContentModel(plot, n, "fish:" .. entry.name .. entry.mutation, function()
+			local m = FishBuilder.build(entry.name, entry.mutation)
+			fitModel(m, 5.2 * scaleH)
+			CollectionService:AddTag(m, "TankFish")
+			return m
+		end)
+		local prefix = if entry.mutation ~= "Normal" then entry.mutation .. " " else ""
+		title.Text = prefix .. entry.name
+		title.TextColor3 = if spec then Config.Rarities[spec.rarity].color else title.TextColor3
+		sub.Text = Format.cash(Net.fishIncome(entry)) .. "/s"
+		extra.Text = if spec then spec.rarity else ""
+		local equipped = table.find(profile.equipped, key) ~= nil
+		if equipped then
+			extra.Text ..= "  -  Following you"
+		end
+		prompt.ActionText = if equipped then "Unequip" else "Equip"
+		prompt.ObjectText = title.Text
+	end
+end
+
+function PlotService.renderAll(player: Player)
+	local plot = plotOf[player]
+	local profile = DataService.get(player)
+	if not plot then
+		return
+	end
+	for n = 1, Config.MAX_TANKS do
+		renderTank(plot, n, profile)
+	end
+	PlotService.refreshBigTank(plot, profile)
+end
+
+-- Publishes the Big Tank's fish to clients (they draw and animate them locally) and
+-- updates the header count.
+function PlotService.refreshBigTank(plot: Model, profile)
+	local tank = plot:FindFirstChild("BigTank")
+	if not tank then
+		return
+	end
+	local list = {}
+	if profile then
+		for id, f in profile.fish do
+			if f.where == "tank" then
+				table.insert(list, { id = id, n = f.name, m = f.mutation })
+			end
+		end
+		table.sort(list, function(a, b)
+			return Net.fishIncome({ name = a.n, mutation = a.m }) > Net.fishIncome({ name = b.n, mutation = b.m })
+		end)
+	end
+	plot:SetAttribute("TankFish", HttpService:JSONEncode(list))
+	local count = tank:FindFirstChild("Count", true) :: TextLabel?
+	if count then
+		count.Text = if profile then string.format("BIG TANK  %d/%d", #list, Net.capOf(profile, "tank")) else "BIG TANK"
+	end
+end
+
+---------------------------------------------------------------------------
+-- Followers (equipped fish swim next to the player)
+---------------------------------------------------------------------------
+local FOLLOW_OFFSETS = {
+	CFrame.new(4, 1.5, 2.5),
+	CFrame.new(-4, 1.5, 2.5),
+	CFrame.new(0, 3.5, 5),
+}
+
+function PlotService.refreshFollowers(player: Player)
+	local character = player.Character
+	local profile = DataService.get(player)
+	if not character or not profile then
+		return
+	end
+	local hrp = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not hrp then
+		return
+	end
+	local old = character:FindFirstChild("Followers")
+	if old then
+		old:Destroy()
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "Followers"
+	for i, id in profile.equipped do
+		local entry = profile.fish[id]
+		if entry and FOLLOW_OFFSETS[i] then
+			local m = FishBuilder.build(entry.name, entry.mutation)
+			fitModel(m, 3)
+			CollectionService:AddTag(m, "FollowerFish")
+			local root = m.PrimaryPart :: BasePart
+			root.Anchored = false
+			m:PivotTo(hrp.CFrame * FOLLOW_OFFSETS[i])
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = hrp
+			weld.Part1 = root
+			weld.Parent = root
+			m.Parent = folder
+		end
+	end
+	folder.Parent = character
+end
+
+---------------------------------------------------------------------------
+-- Rolling
+---------------------------------------------------------------------------
+local function pickWeighted(weights: { [string]: number }): string
+	local total = 0
+	for _, w in weights do
+		total += w
+	end
+	local r = rng:NextNumber() * total
+	for k, w in weights do
+		r -= w
+		if r <= 0 then
+			return k
+		end
+	end
+	return next(weights) :: string
+end
+
+local function rollFish(clamRarity: string, world: number): string
+	local group = pickWeighted(Config.ClamDrops[clamRarity])
+	local weights = {}
+	for _, f in Config.Fish do
+		if f.rarity == group and f.world == world then
+			weights[f.name] = f.weight
+		end
+	end
+	return pickWeighted(weights)
+end
+
+local function rollMutation(luck: number): string
+	for i = #Config.Mutations, 2, -1 do
+		local m = Config.Mutations[i]
+		if rng:NextNumber() < math.min(luck / m.odds, 0.85) then
+			return m.name
+		end
+	end
+	return "Normal"
+end
+
+local function variantLuck(variant: string): number
+	for _, v in Config.ClamVariants do
+		if v.name == variant then
+			return v.luck
+		end
+	end
+	return 1
+end
+
+---------------------------------------------------------------------------
+-- Tank interactions
+---------------------------------------------------------------------------
+local function onTankPrompt(player: Player, plot: Model, n: number)
+	if plotOf[player] ~= plot then
+		Net.notify(player, "That's not your aquarium!", Color3.fromRGB(255, 90, 90))
+		return
+	end
+	local profile = DataService.get(player)
+	if not profile then
+		return
+	end
+	local key = tostring(n)
+	local entry = profile.tankContent[key]
+	if n > profile.tanks then
+		if n ~= profile.tanks + 1 then
+			Net.notify(player, "Unlock the tanks in order!", Color3.fromRGB(255, 200, 80))
+			return
+		end
+		local cost = Config.tankCost(n)
+		if profile.cash < cost then
+			Net.notify(player, "You need " .. Format.cash(cost) .. " to unlock this hatchery", Color3.fromRGB(255, 90, 90))
+			return
+		end
+		profile.cash -= cost
+		profile.tanks += 1
+		Net.notify(player, "Hatchery unlocked!", Color3.fromRGB(120, 255, 140))
+	elseif not entry then
+		local carry = ClamService.getCarry(player)
+		if not carry then
+			Net.notify(player, "Steal an egg from the ocean first!", Color3.fromRGB(255, 200, 80))
+			return
+		end
+		if carry.chased then
+			Net.notify(player, "Escape the shark first!", Color3.fromRGB(255, 90, 90))
+			return
+		end
+		ClamService.clearCarry(player)
+		profile.tankContent[key] = {
+			kind = "clam",
+			rarity = carry.rarity,
+			variant = carry.variant,
+			world = carry.world or 1,
+			placedAt = os.time(),
+		}
+		advanceTutorial(player, profile, 3)
+	elseif entry.kind == "clam" then
+		local left = entry.placedAt + Config.Rarities[entry.rarity].hatch - os.time()
+		if left > 0 then
+			Net.notify(player, "Opening in " .. Format.time(left), Color3.fromRGB(200, 230, 255))
+			return
+		end
+		if not Net.hasRoom(profile, "tank") and not Net.hasRoom(profile, "inv") then
+			Net.notify(player, "Your Big Tank and inventory are full! Sell fish or upgrade first.", Color3.fromRGB(255, 120, 90), "big")
+			return
+		end
+		local luck = variantLuck(entry.variant)
+		if Net.potionActive(profile, "Luck") then
+			luck *= 2
+		end
+		local fishName = rollFish(entry.rarity, entry.world or 1)
+		local mutation = rollMutation(luck)
+		local spec = Config.FishByName[fishName]
+		local _, where = Net.addFish(profile, fishName, mutation)
+		profile.tankContent[key] = nil -- the hatchery is free again
+		local isNew = not profile.discovered[fishName]
+		profile.discovered[fishName] = true
+		Net.Roll:FireClient(player, {
+			fish = fishName,
+			rarity = spec.rarity,
+			chance = Config.fishChance(entry.rarity, fishName),
+			mutation = mutation,
+			mutationOdds = Config.mutation(mutation).odds,
+			luck = luck,
+			clam = entry.rarity,
+			isNew = isNew,
+			income = Net.fishIncome({ name = fishName, mutation = mutation }),
+			where = where,
+		})
+		task.delay(4, function()
+			if where == "tank" then
+				Net.notify(player, fishName .. " swam into your Big Tank!", Color3.fromRGB(120, 220, 255))
+			else
+				Net.notify(player, "Big Tank full - " .. fishName .. " went to your inventory", Color3.fromRGB(255, 200, 80))
+			end
+		end)
+		local tier = Config.gradeTier(spec.rarity, mutation)
+		if tier >= 2 then
+			-- light pillar + pixel burst over the tank that everyone can see
+			local anchor = (tankOf(plot, n) :: Model):FindFirstChild("Anchor") :: BasePart
+			local color = Config.gradeColor(spec.rarity, mutation)
+			task.delay(if tier >= 3 then 3.5 else 2.2, function()
+				Net.Fx:FireAllClients("hatch", anchor.Position, color, tier)
+			end)
+			local prefix = if mutation ~= "Normal" then mutation .. " " else ""
+			local style = if tier >= 4 then "banner" else "global"
+			Net.notifyAll(player.DisplayName .. " hatched a " .. prefix .. fishName .. "!", color, style)
+		end
+		advanceTutorial(player, profile, 4)
+	else
+		return
+	end
+	PlotService.renderAll(player)
+	Net.dirty(player)
+end
+
+function PlotService.toggleEquip(player: Player, id: string)
+	local profile = DataService.get(player)
+	if not profile or not profile.fish[id] then
+		return
+	end
+	local idx = table.find(profile.equipped, id)
+	if idx then
+		table.remove(profile.equipped, idx)
+	else
+		if #profile.equipped >= Config.MAX_EQUIPPED then
+			Net.notify(player, "You can only have " .. Config.MAX_EQUIPPED .. " fish following you", Color3.fromRGB(255, 200, 80))
+			return
+		end
+		table.insert(profile.equipped, id)
+	end
+	PlotService.refreshFollowers(player)
+	PlotService.renderAll(player)
+	Net.dirty(player)
+end
+
+-- Sells one fish by id and returns the cash earned (callers refresh the UI).
+local function sellOne(profile, id: string): number
+	local entry = profile.fish[id]
+	if not entry then
+		return 0
+	end
+	local value = Net.fishIncome(entry) * Config.SELL_MULT
+	profile.cash += value
+	profile.fish[id] = nil
+	local idx = table.find(profile.equipped, id)
+	if idx then
+		table.remove(profile.equipped, idx)
+	end
+	return value
+end
+
+function PlotService.sell(player: Player, id: string)
+	local profile = DataService.get(player)
+	local entry = profile and profile.fish[id]
+	if not entry then
+		return
+	end
+	local wasEquipped = table.find(profile.equipped, id) ~= nil
+	local value = sellOne(profile, id)
+	if wasEquipped then
+		PlotService.refreshFollowers(player)
+	end
+	Net.notify(player, "Sold " .. entry.name .. " for " .. Format.cash(value), Color3.fromRGB(120, 255, 140), "cash")
+	PlotService.renderAll(player)
+	Net.dirty(player)
+end
+
+-- Sells every fish that matches `filter` (equipped fish are never sold in bulk).
+function PlotService.sellWhere(player: Player, filter: (any) -> boolean)
+	local profile = DataService.get(player)
+	if not profile then
+		return
+	end
+	local total, count = 0, 0
+	for id, f in profile.fish do
+		if not table.find(profile.equipped, id) and filter(f) then
+			total += sellOne(profile, id)
+			count += 1
+		end
+	end
+	if count == 0 then
+		Net.notify(player, "Nothing to sell", Color3.fromRGB(255, 200, 80))
+		return
+	end
+	Net.notify(player, string.format("Sold %d fish for %s", count, Format.cash(total)), Color3.fromRGB(120, 255, 140), "cash")
+	PlotService.renderAll(player)
+	Net.dirty(player)
+end
+
+-- Moves a fish between the Big Tank and the inventory.
+function PlotService.moveFish(player: Player, id: string)
+	local profile = DataService.get(player)
+	local entry = profile and profile.fish[id]
+	if not entry then
+		return
+	end
+	local to = if entry.where == "tank" then "inv" else "tank"
+	if not Net.hasRoom(profile, to) then
+		Net.notify(player, if to == "tank" then "Your Big Tank is full! Upgrade it for more space." else "Your inventory is full! Upgrade it for more space.", Color3.fromRGB(255, 120, 90))
+		return
+	end
+	entry.where = to
+	PlotService.renderAll(player)
+	Net.dirty(player)
+end
+
+-- Buys the next Big Tank ("tank") or inventory ("inv") upgrade.
+function PlotService.upgrade(player: Player, what: string)
+	local profile = DataService.get(player)
+	if not profile then
+		return
+	end
+	local isTank = what == "tank"
+	local level = if isTank then profile.bigTankLevel else profile.invLevel
+	local maxLevel = if isTank then Config.BIG_TANK_MAX_LEVEL else Config.INV_MAX_LEVEL
+	if level >= maxLevel then
+		Net.notify(player, "Already maxed!", Color3.fromRGB(255, 200, 80))
+		return
+	end
+	local cost = if isTank then Config.bigTankCost(level) else Config.invCost(level)
+	if profile.cash < cost then
+		Net.notify(player, "You need " .. Format.cash(cost) .. " for this upgrade", Color3.fromRGB(255, 90, 90))
+		return
+	end
+	profile.cash -= cost
+	if isTank then
+		profile.bigTankLevel += 1
+		Net.notify(player, "Big Tank upgraded! " .. Config.bigTankCap(profile.bigTankLevel) .. " fish slots", Color3.fromRGB(120, 220, 255), "big")
+	else
+		profile.invLevel += 1
+		Net.notify(player, "Inventory upgraded! " .. Config.invCap(profile.invLevel) .. " slots", Color3.fromRGB(120, 220, 255), "big")
+	end
+	PlotService.renderAll(player)
+	Net.dirty(player)
+end
+
+function PlotService.buyTank(player: Player)
+	local profile = DataService.get(player)
+	local plot = plotOf[player]
+	if profile and plot and profile.tanks < Config.MAX_TANKS then
+		onTankPrompt(player, plot, profile.tanks + 1)
+	end
+end
+
+function PlotService.getPlot(player: Player): Model?
+	return plotOf[player]
+end
+
+function PlotService.teleportHome(player: Player)
+	local plot = plotOf[player]
+	local character = player.Character
+	if not plot or not character then
+		return
+	end
+	local spawn = plot:FindFirstChild("Spawn") :: BasePart?
+	if spawn then
+		character:PivotTo(spawn.CFrame + Vector3.new(0, 3, 0))
+	end
+end
+
+---------------------------------------------------------------------------
+-- Plot assignment
+---------------------------------------------------------------------------
+local function setSign(plot: Model, text: string)
+	local sign = plot:FindFirstChild("Sign")
+	local label = sign and sign:FindFirstChild("Owner", true)
+	if label and label:IsA("TextLabel") then
+		label.Text = text
+	end
+end
+
+local function padUi(plot: Model): (TextLabel?, TextLabel?)
+	local pad = plot:FindFirstChild("CollectPad") :: BasePart?
+	if not pad then
+		return nil, nil
+	end
+	local gui = pad:FindFirstChild("PadGui") :: BillboardGui?
+	if not gui then
+		local g = Instance.new("BillboardGui")
+		g.Name = "PadGui"
+		g.Size = UDim2.fromScale(10, 3.5)
+		g.StudsOffsetWorldSpace = Vector3.new(0, 4, 0)
+		g.MaxDistance = 120
+		g.LightInfluence = 0
+		local amount = label(g, "Amount", UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.6), 48)
+		amount.TextColor3 = Color3.fromRGB(120, 255, 120)
+		label(g, "Hint", UDim2.fromScale(0, 0.6), UDim2.fromScale(1, 0.4), 26).Text = "Stand here to collect"
+		g.Parent = pad
+		gui = g
+	end
+	return (gui :: BillboardGui):FindFirstChild("Amount") :: TextLabel, (gui :: BillboardGui):FindFirstChild("Hint") :: TextLabel
+end
+
+local function onCharacter(player: Player, character: Model)
+	local hrp = character:WaitForChild("HumanoidRootPart", 10)
+	if not hrp then
+		return
+	end
+	task.wait(0.1)
+	PlotService.teleportHome(player)
+	PlotService.refreshFollowers(player)
+end
+
+DataService.onLoaded(function(player, profile)
+	local plot: Model? = nil
+	for i = 1, #Config.PLOT_XS do
+		local p = plotsFolder:FindFirstChild("Plot" .. i) :: Model?
+		if p and (p:GetAttribute("Owner") or 0) == 0 then
+			plot = p
+			break
+		end
+	end
+	if not plot then
+		player:Kick("This server is full, please join another one!")
+		return
+	end
+	plot:SetAttribute("Owner", player.UserId)
+	plotOf[player] = plot
+	player:SetAttribute("PlotIndex", plot:GetAttribute("Index"))
+	setSign(plot, player.DisplayName .. "'s Aquarium")
+
+	-- offline earnings
+	if profile.lastOnline > 0 then
+		local elapsed = math.clamp(os.time() - profile.lastOnline, 0, Config.OFFLINE_MAX_SECONDS)
+		local earned = math.floor(Net.totalIncome(profile) * elapsed * Config.OFFLINE_RATE)
+		if earned > 0 then
+			profile.pending += earned
+			task.delay(3, function()
+				Net.notify(player, "You earned " .. Format.cash(earned) .. " while you were away!", Color3.fromRGB(120, 255, 140), "big")
+			end)
+		end
+	end
+	-- equipped keys must still point at fish
+	for i = #profile.equipped, 1, -1 do
+		if not profile.fish[profile.equipped[i]] then
+			table.remove(profile.equipped, i)
+		end
+	end
+
+	PlotService.renderAll(player)
+	Net.dirty(player)
+	player.CharacterAdded:Connect(function(c)
+		onCharacter(player, c)
+	end)
+	if player.Character then
+		task.spawn(onCharacter, player, player.Character)
+	end
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+	local plot = plotOf[player]
+	if not plot then
+		return
+	end
+	plotOf[player] = nil
+	plot:SetAttribute("Owner", 0)
+	setSign(plot, "Empty Aquarium")
+	for n = 1, Config.MAX_TANKS do
+		renderTank(plot, n, nil)
+	end
+	PlotService.refreshBigTank(plot, nil)
+	local amount, hint = padUi(plot)
+	if amount and hint then
+		amount.Text = ""
+		hint.Text = ""
+	end
+end)
+
+local function addPrompt(part: BasePart?, name: string, action: string, object: string, dist: number)
+	if not part or part:FindFirstChild(name) then
+		return
+	end
+	local p = Instance.new("ProximityPrompt")
+	p.Name = name
+	p.ActionText = action
+	p.ObjectText = object
+	p.RequiresLineOfSight = false
+	p.MaxActivationDistance = dist
+	p.HoldDuration = 0
+	p.KeyboardKeyCode = Enum.KeyCode.E
+	p.Parent = part
+end
+
+-- Wire every tank prompt once. (Clients open the Big Tank / Sell menus from these prompts.)
+for _, plot in plotsFolder:GetChildren() do
+	if plot:IsA("Model") then
+		BigTank.ensure(plot)
+		local big = plot:FindFirstChild("BigTank")
+		addPrompt(big and big:FindFirstChild("PromptPart") :: BasePart?, "BigTankPrompt", "Open Big Tank", "Big Tank", 14)
+		local stand = plot:FindFirstChild("SellStand")
+		addPrompt(stand and stand:FindFirstChild("PromptPart") :: BasePart?, "SellPrompt", "Sell Fish", "Sell Stand", 10)
+		PlotService.refreshBigTank(plot, nil)
+		plot:SetAttribute("Owner", 0)
+		setSign(plot, "Empty Aquarium")
+		for n = 1, Config.MAX_TANKS do
+			local tank = tankOf(plot, n)
+			if tank then
+				local prompt = tankUi(tank)
+				prompt.Triggered:Connect(function(player)
+					onTankPrompt(player, plot, n)
+				end)
+				renderTank(plot, n, nil)
+			end
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- Income + collect pad + hatch timers (1 second tick)
+---------------------------------------------------------------------------
+local function onPad(player: Player, plot: Model): boolean
+	local pad = plot:FindFirstChild("CollectPad") :: BasePart?
+	local character = player.Character
+	local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not pad or not hrp then
+		return false
+	end
+	local rel = pad.CFrame:PointToObjectSpace(hrp.Position)
+	return math.abs(rel.X) <= pad.Size.X / 2 + 1 and math.abs(rel.Z) <= pad.Size.Z / 2 + 1 and rel.Y < 8
+end
+
+local function collect(player: Player, profile)
+	if profile.pending < 1 then
+		return
+	end
+	local amount = math.floor(profile.pending)
+	profile.cash += amount
+	profile.pending -= amount
+	Net.notify(player, "+" .. Format.cash(amount), Color3.fromRGB(120, 255, 120), "cash")
+	advanceTutorial(player, profile, 5)
+	Net.dirty(player)
+end
+
+task.spawn(function()
+	while true do
+		task.wait(1)
+		for player, plot in plotOf do
+			local profile = DataService.get(player)
+			if profile then
+				profile.pending += Net.totalIncome(profile)
+				if onPad(player, plot) then
+					collect(player, profile)
+				end
+				local amount, hint = padUi(plot)
+				if amount and hint then
+					amount.Text = Format.cash(math.floor(profile.pending))
+					hint.Text = "Stand here to collect"
+				end
+				for key, entry in profile.tankContent do
+					if entry.kind == "clam" then
+						renderTank(plot, tonumber(key) :: number, profile)
+					end
+				end
+			end
+		end
+	end
+end)
+
+-- Touch the pad for an instant collect.
+for _, plot in plotsFolder:GetChildren() do
+	local pad = plot:FindFirstChild("CollectPad")
+	if pad and pad:IsA("BasePart") then
+		pad.Touched:Connect(function(hit)
+			local player = Players:GetPlayerFromCharacter(hit.Parent)
+			if player and plotOf[player] == plot then
+				local profile = DataService.get(player)
+				if profile then
+					collect(player, profile)
+				end
+			end
+		end)
+	end
+end
+
+return PlotService

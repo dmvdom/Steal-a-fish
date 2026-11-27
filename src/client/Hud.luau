@@ -1,0 +1,355 @@
+-- Main HUD: stats, menu buttons, objective banner, notifications, carrying bar, chase alert.
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Format = require(ReplicatedStorage.Shared.Format)
+local Ui = require(script.Parent.Ui)
+local Store = require(script.Parent.Store)
+
+local player = Players.LocalPlayer
+local Hud = {}
+
+local gui = Ui.new("ScreenGui", {
+	Name = "HUD",
+	ResetOnSpawn = false,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	Parent = player:WaitForChild("PlayerGui"),
+})
+Hud.gui = gui
+
+---------------------------------------------------------------------------
+-- Stats (bottom-left)
+---------------------------------------------------------------------------
+local stats = Ui.new("Frame", {
+	Name = "Stats",
+	BackgroundTransparency = 1,
+	Position = UDim2.fromOffset(12, 64),
+	Size = UDim2.fromOffset(260, 130),
+	Parent = gui,
+})
+Ui.new("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder, Parent = stats })
+
+local function statRow(order: number, color: Color3): TextLabel
+	local l = Ui.label({
+		LayoutOrder = order,
+		Size = UDim2.new(1, 0, 0, 34),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = color,
+		Parent = stats,
+	})
+	return l
+end
+local cashLabel = statRow(1, Color3.fromRGB(120, 255, 120))
+local speedLabel = statRow(2, Color3.fromRGB(255, 225, 90))
+local gemsLabel = statRow(3, Color3.fromRGB(110, 230, 255))
+local potionLabel = statRow(4, Color3.fromRGB(220, 170, 255))
+potionLabel.Size = UDim2.new(1, 0, 0, 20)
+
+---------------------------------------------------------------------------
+-- Menu buttons (left)
+---------------------------------------------------------------------------
+local menu = Ui.new("Frame", {
+	Name = "Menu",
+	BackgroundTransparency = 1,
+	Position = UDim2.fromOffset(12, 206),
+	Size = UDim2.fromOffset(176, 136),
+	Parent = gui,
+})
+Ui.new("UIGridLayout", { CellSize = UDim2.fromOffset(84, 60), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = menu })
+Hud.menuButtons = {}
+function Hud.addMenuButton(name: string, text: string, color: Color3, onClick: () -> ())
+	local count = 0
+	for _ in Hud.menuButtons do
+		count += 1
+	end
+	local b = Ui.button({ Name = name, LayoutOrder = count, Size = UDim2.fromOffset(84, 60), Text = text, Parent = menu }, color, onClick)
+	Hud.menuButtons[name] = b
+	return b
+end
+
+---------------------------------------------------------------------------
+-- Objective banner (top)
+---------------------------------------------------------------------------
+local banner = Ui.panel({
+	Name = "Objective",
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 8),
+	Size = UDim2.fromOffset(440, 64),
+	Parent = gui,
+}, Color3.fromRGB(25, 55, 95))
+local bannerTitle = Ui.label({ Position = UDim2.new(0, 12, 0, 4), Size = UDim2.new(1, -24, 0, 30), TextColor3 = Color3.fromRGB(255, 220, 90), Parent = banner })
+local bannerSub = Ui.label({ Position = UDim2.new(0, 12, 0, 34), Size = UDim2.new(1, -24, 0, 22), Parent = banner })
+
+local TUTORIAL = {
+	{ "STEAL YOUR FIRST EGG", "Follow the arrow into the ocean and hold E on a glowing egg" },
+	{ "RUN HOME!", "Get back up to the beach before the shark catches you" },
+	{ "PLACE YOUR EGG", "Go into your aquarium and hold E at an empty hatchery" },
+	{ "OPEN YOUR EGG", "When the timer ends, hold E on the hatchery - your fish swims into the Big Tank" },
+	{ "COLLECT YOUR CASH", "Your fish earn money! Stand on the green pad to collect it" },
+	{ "GET FASTER", "Run on your Current Treadmill to gain Speed" },
+}
+
+local resetLabel = Ui.label({
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 76),
+	Size = UDim2.fromOffset(240, 22),
+	TextColor3 = Color3.fromRGB(170, 230, 255),
+	Parent = gui,
+})
+
+---------------------------------------------------------------------------
+-- Carrying bar + chase alert
+---------------------------------------------------------------------------
+local carryBar = Ui.panel({
+	Name = "Carry",
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -16),
+	Size = UDim2.fromOffset(340, 56),
+	Visible = false,
+	Parent = gui,
+}, Color3.fromRGB(30, 60, 100))
+local carryLabel = Ui.label({ Position = UDim2.new(0, 12, 0, 8), Size = UDim2.new(1, -140, 1, -16), TextXAlignment = Enum.TextXAlignment.Left, Parent = carryBar })
+Ui.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(118, 40), Text = "DROP IT", Parent = carryBar }, Color3.fromRGB(230, 80, 60), function()
+	Store.request("DropClam")
+end)
+
+local vignette = Ui.new("Frame", {
+	Name = "ChaseVignette",
+	BackgroundColor3 = Color3.fromRGB(255, 0, 0),
+	BackgroundTransparency = 1,
+	Size = UDim2.fromScale(1, 1),
+	ZIndex = 0,
+	Parent = gui,
+})
+Ui.new("UIGradient", {
+	Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.25, 1),
+		NumberSequenceKeypoint.new(0.75, 1),
+		NumberSequenceKeypoint.new(1, 0),
+	}),
+	Parent = vignette,
+})
+local chaseLabel = Ui.label({
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 102),
+	Size = UDim2.fromOffset(520, 40),
+	Text = "RUN HOME! THE SHARK IS COMING!",
+	TextColor3 = Color3.fromRGB(255, 80, 80),
+	Visible = false,
+	Parent = gui,
+})
+
+local meter = Ui.panel({
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 144),
+	Size = UDim2.fromOffset(360, 26),
+	Visible = false,
+	Parent = gui,
+}, Color3.fromRGB(20, 30, 50))
+local meterFill = Ui.new("Frame", { BackgroundColor3 = Color3.fromRGB(90, 230, 120), BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), Parent = meter })
+Ui.corner(12).Parent = meterFill
+local meterText = Ui.label({ Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = meter })
+
+-- home: studs left to the beach, shark: studs between you and the shark, total: distance at the start
+function Hud.updateChaseMeter(home: number, shark: number, total: number)
+	meterFill.Size = UDim2.fromScale(math.clamp(1 - home / math.max(total, 1), 0, 1), 1)
+	meterFill.BackgroundColor3 = if shark < 25 then Color3.fromRGB(255, 80, 80) elseif shark < 50 then Color3.fromRGB(255, 200, 60) else Color3.fromRGB(90, 230, 120)
+	meterText.Text = string.format("Beach: %dm   Shark: %dm", math.max(0, math.floor(home)), math.max(0, math.floor(shark)))
+end
+
+local chasing = false
+function Hud.setChase(active: boolean, species: string?)
+	chasing = active
+	if species then
+		chaseLabel.Text = "RUN HOME! THE " .. string.upper(species) .. " WOKE UP!"
+	end
+	chaseLabel.Visible = active
+	meter.Visible = active
+	if active then
+		task.spawn(function()
+			while chasing do
+				TweenService:Create(vignette, TweenInfo.new(0.4), { BackgroundTransparency = 0.55 }):Play()
+				task.wait(0.4)
+				TweenService:Create(vignette, TweenInfo.new(0.4), { BackgroundTransparency = 0.85 }):Play()
+				task.wait(0.4)
+			end
+			TweenService:Create(vignette, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
+		end)
+	end
+end
+
+local function updateCarry()
+	local carrying = player:GetAttribute("Carrying")
+	carryBar.Visible = carrying ~= nil
+	if carrying then
+		carryLabel.Text = "Carrying: " .. tostring(carrying)
+	end
+end
+player:GetAttributeChangedSignal("Carrying"):Connect(updateCarry)
+updateCarry()
+
+---------------------------------------------------------------------------
+-- Notifications
+---------------------------------------------------------------------------
+local toastHolder = Ui.new("Frame", {
+	BackgroundTransparency = 1,
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 176),
+	Size = UDim2.fromOffset(600, 300),
+	Parent = gui,
+})
+Ui.new("UIListLayout", { Padding = UDim.new(0, 4), HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = toastHolder })
+
+local feed = Ui.new("Frame", {
+	BackgroundTransparency = 1,
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -12, 0, 80),
+	Size = UDim2.fromOffset(360, 200),
+	Parent = gui,
+})
+Ui.new("UIListLayout", { Padding = UDim.new(0, 2), HorizontalAlignment = Enum.HorizontalAlignment.Right, Parent = feed })
+
+local function fadeAndDestroy(l: TextLabel, delay: number)
+	task.delay(delay, function()
+		local t = TweenService:Create(l, TweenInfo.new(0.5), { TextTransparency = 1 })
+		local s = l:FindFirstChildOfClass("UIStroke")
+		if s then
+			TweenService:Create(s, TweenInfo.new(0.5), { Transparency = 1 }):Play()
+		end
+		t:Play()
+		t.Completed:Wait()
+		l:Destroy()
+	end)
+end
+
+function Hud.notify(text: string, color: Color3?, style: string?)
+	color = color or Color3.new(1, 1, 1)
+	if style == "global" then
+		local l = Ui.label({ Size = UDim2.new(1, 0, 0, 22), Text = text, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Right, Parent = feed })
+		fadeAndDestroy(l, 8)
+		if #feed:GetChildren() > 8 then
+			for _, c in feed:GetChildren() do
+				if c:IsA("TextLabel") then
+					c:Destroy()
+					break
+				end
+			end
+		end
+	elseif style == "cash" then
+		local l = Ui.label({
+			Position = UDim2.new(0, 24, 1, -200),
+			Size = UDim2.fromOffset(220, 40),
+			Text = text,
+			TextColor3 = color,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = gui,
+		})
+		TweenService:Create(l, TweenInfo.new(1.2), { Position = UDim2.new(0, 24, 1, -260) }):Play()
+		fadeAndDestroy(l, 0.8)
+	elseif style == "banner" or style == "big" then
+		local l = Ui.label({
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.3),
+			Size = UDim2.fromOffset(if style == "banner" then 700 else 640, if style == "banner" then 70 else 46),
+			Text = text,
+			TextColor3 = color,
+			StrokeThickness = 3,
+			Parent = gui,
+		})
+		Ui.pop(l)
+		fadeAndDestroy(l, 3)
+	else
+		local l = Ui.label({ Size = UDim2.new(1, 0, 0, 32), Text = text, TextColor3 = color, Parent = toastHolder })
+		Ui.pop(l)
+		fadeAndDestroy(l, 2.5)
+	end
+end
+
+Store.Remotes:WaitForChild("Notify").OnClientEvent:Connect(Hud.notify)
+
+---------------------------------------------------------------------------
+-- Scale the HUD down on small (phone) screens
+---------------------------------------------------------------------------
+local scaled = { stats, menu, banner, carryBar, chaseLabel, meter, resetLabel }
+local function applyScale()
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local s = math.clamp(cam.ViewportSize.Y / 760, 0.55, 1)
+	for _, g in scaled do
+		local sc = g:FindFirstChild("HudScale") or Ui.new("UIScale", { Name = "HudScale", Parent = g })
+		sc.Scale = s
+	end
+	menu.Position = UDim2.fromOffset(12, 64 + math.floor(136 * s))
+	banner.Position = UDim2.new(0.5, 0, 0, math.floor(8 * s))
+	resetLabel.Position = UDim2.new(0.5, 0, 0, math.floor(76 * s))
+	chaseLabel.Position = UDim2.new(0.5, 0, 0, math.floor(102 * s))
+	meter.Position = UDim2.new(0.5, 0, 0, math.floor(144 * s))
+end
+applyScale()
+workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(applyScale)
+
+---------------------------------------------------------------------------
+-- State -> HUD
+---------------------------------------------------------------------------
+local function nextBiome(speed: number, rebirths: number)
+	for _, b in Config.Biomes do
+		if Config.Worlds[b.world].rebirths <= rebirths and speed < b.recSpeed then
+			return b
+		end
+	end
+	return nil
+end
+
+local potionExpiry: { [string]: number } = {}
+
+local function refresh(state)
+	gemsLabel.Text = "Gems: " .. Format.short(state.gems) .. (if (state.rebirths or 0) > 0 then "   Rebirth " .. state.rebirths else "")
+	speedLabel.Text = string.format("Speed: %s  (+%s/step)", Format.short(state.speed), Format.short(state.stepGain))
+	cashLabel.Text = Format.cash(state.cash) .. "  (" .. Format.cash(state.income) .. "/s)"
+	for id, left in state.potions do
+		potionExpiry[id] = os.time() + left
+	end
+
+	local tut = TUTORIAL[state.tutorial]
+	if tut then
+		bannerTitle.Text = tut[1]
+		bannerSub.Text = tut[2]
+		banner.Visible = true
+	else
+		local nb = nextBiome(state.speed, state.rebirths or 0)
+		if nb then
+			bannerTitle.Text = "NEXT AREA: " .. string.upper(nb.name)
+			bannerSub.Text = "Recommended " .. Format.short(nb.recSpeed) .. " Speed to outrun its guardians (" .. Format.short(state.speed) .. " now)"
+			banner.Visible = true
+		else
+			banner.Visible = false
+		end
+	end
+end
+Store.onChanged(refresh)
+
+-- Potions and reset timer tick down locally.
+task.spawn(function()
+	while true do
+		local nextReset = workspace:GetAttribute("NextReset")
+		if nextReset then
+			resetLabel.Text = "Eggs reset in " .. Format.time(nextReset - Store.serverNow())
+		end
+		local potionText = {}
+		for id, expiry in potionExpiry do
+			local left = expiry - os.time()
+			if left > 0 then
+				table.insert(potionText, id .. " x2 " .. Format.time(left))
+			end
+		end
+		potionLabel.Text = table.concat(potionText, "   ")
+		task.wait(1)
+	end
+end)
+
+return Hud

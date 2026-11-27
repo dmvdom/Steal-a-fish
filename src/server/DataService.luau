@@ -1,0 +1,202 @@
+-- Loads, caches and saves player profiles with DataStoreService.
+-- Falls back to an unsaved session profile when DataStores are unavailable
+-- (e.g. an unpublished place, or Studio API access turned off).
+local DataStoreService = game:GetService("DataStoreService")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local Config = require(game.ReplicatedStorage.Shared.Config)
+
+local DataService = {}
+
+local STORE_NAME = "StealAFish_v1"
+local AUTOSAVE = 120
+
+local store: DataStore? = nil
+do
+	local ok, result = pcall(function()
+		return DataStoreService:GetDataStore(STORE_NAME)
+	end)
+	if ok then
+		store = result
+	else
+		warn("[DataService] DataStores unavailable, progress will not save:", result)
+	end
+end
+
+local profiles: { [Player]: any } = {}
+local loadedCallbacks: { (Player, any) -> () } = {}
+
+local function defaultProfile()
+	return {
+		cash = Config.START_CASH,
+		gems = 0,
+		speed = 0,
+		pending = 0,
+		tanks = Config.START_TANKS,
+		treadmill = 1,
+		tankContent = {}, -- hatcheries: ["1"] = {kind="clam", rarity=, variant=, placedAt=, world=}
+		fish = {}, -- ["f12"] = {name=, mutation=, where="tank"|"inv"}
+		nextFish = 1,
+		bigTankLevel = 1,
+		invLevel = 1,
+		equipped = {}, -- list of fish ids
+		discovered = {}, -- [fishName] = true
+		potions = {}, -- [id] = expiry unix time
+		streak = 0,
+		bestStreak = 0,
+		escapes = 0,
+		tutorial = 1,
+		rebirths = 0,
+		lastOnline = 0,
+	}
+end
+
+local function reconcile(data)
+	local def = defaultProfile()
+	for k, v in def do
+		if data[k] == nil then
+			data[k] = v
+		end
+	end
+	return data
+end
+
+-- Old saves kept hatched fish inside the small tanks: move them into the Big Tank (or the
+-- inventory once the Big Tank is full) and point equipped fish at their new ids.
+local function migrate(data)
+	local remap = {}
+	local inTank = 0
+	for _, f in data.fish do
+		if f.where == "tank" then
+			inTank += 1
+		end
+	end
+	for key, entry in data.tankContent do
+		if entry.kind == "fish" then
+			local id = "f" .. data.nextFish
+			data.nextFish += 1
+			local where = if inTank < Config.bigTankCap(data.bigTankLevel) then "tank" else "inv"
+			if where == "tank" then
+				inTank += 1
+			end
+			data.fish[id] = { name = entry.name, mutation = entry.mutation, where = where }
+			remap[key] = id
+			data.tankContent[key] = nil
+		end
+	end
+	for i = #data.equipped, 1, -1 do
+		local id = remap[data.equipped[i]] or data.equipped[i]
+		if data.fish[id] then
+			data.equipped[i] = id
+		else
+			table.remove(data.equipped, i)
+		end
+	end
+	return data
+end
+
+local function retry<T>(fn: () -> T): (boolean, T | string)
+	local lastErr
+	for attempt = 1, 3 do
+		local ok, result = pcall(fn)
+		if ok then
+			return true, result
+		end
+		lastErr = result
+		task.wait(attempt)
+	end
+	return false, lastErr
+end
+
+function DataService.get(player: Player)
+	return profiles[player]
+end
+
+function DataService.onLoaded(cb: (Player, any) -> ())
+	table.insert(loadedCallbacks, cb)
+	for player, profile in profiles do
+		task.spawn(cb, player, profile)
+	end
+end
+
+local function key(player: Player)
+	return "u_" .. player.UserId
+end
+
+function DataService.save(player: Player)
+	local profile = profiles[player]
+	if not profile or profile._noSave or not store then
+		return
+	end
+	profile.lastOnline = os.time()
+	local copy = table.clone(profile)
+	copy._noSave = nil
+	local ok, err = retry(function()
+		return (store :: DataStore):UpdateAsync(key(player), function()
+			return copy
+		end)
+	end)
+	if not ok then
+		warn("[DataService] save failed for", player.Name, err)
+	end
+end
+
+local function load(player: Player)
+	local data
+	local noSave = false
+	if store then
+		local ok, result = retry(function()
+			return (store :: DataStore):GetAsync(key(player))
+		end)
+		if ok then
+			data = result
+		else
+			warn("[DataService] load failed for", player.Name, result, "- this session will not save")
+			noSave = true
+		end
+	else
+		noSave = true
+	end
+	if not player.Parent then
+		return
+	end
+	local profile = migrate(reconcile(if type(data) == "table" then data else defaultProfile()))
+	profile._noSave = noSave
+	profiles[player] = profile
+	for _, cb in loadedCallbacks do
+		task.spawn(cb, player, profile)
+	end
+end
+
+Players.PlayerAdded:Connect(load)
+for _, p in Players:GetPlayers() do
+	task.spawn(load, p)
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	DataService.save(player)
+	profiles[player] = nil
+end)
+
+game:BindToClose(function()
+	if RunService:IsStudio() and not store then
+		return
+	end
+	local threads = {}
+	for player in profiles do
+		table.insert(threads, task.spawn(DataService.save, player))
+	end
+	task.wait(2)
+end)
+
+task.spawn(function()
+	while true do
+		task.wait(AUTOSAVE)
+		for player in profiles do
+			task.spawn(DataService.save, player)
+		end
+	end
+end)
+
+return DataService

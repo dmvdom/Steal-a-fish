@@ -1,0 +1,174 @@
+-- The humongous Big Tank at the back of every base (it replaced the beach shack), and the
+-- Sell stand by the entrance. `ensure(plot)` adds both to a plot that doesn't have them yet,
+-- so places saved with the old map get them too.
+-- Runtime code relies on: BigTank(Water, Header.Count, PromptPart), SellStand(PromptPart).
+local Util = require(script.Parent.Util)
+local P, D = Util.P, Util.D
+
+local DARKWOOD = Color3.fromRGB(130, 90, 55)
+local SAND = Color3.fromRGB(240, 220, 170)
+
+-- tank box in plot space: x -25..25, z 26.5..43, sand top at y 4.25
+local X0, X1, Z0, Z1 = -25, 25, 26.5, 43
+local FLOOR_Y, H = 4.25, 18
+
+local BigTank = {}
+
+local function buildTank(plot: Model, at: (number, number, number) -> Vector3, accent: Color3)
+	local m = Instance.new("Model")
+	m.Name = "BigTank"
+	m.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- clients need the bounds to show the fish
+	local W, Dp = X1 - X0, Z1 - Z0
+	local cz = (Z0 + Z1) / 2
+	local midY = FLOOR_Y + H / 2
+
+	-- stand + sand
+	P({ Name = "Stand", Size = Vector3.new(W + 2, 3, Dp + 2), Position = at(0, 2.3, cz), Color = DARKWOOD, Material = Enum.Material.WoodPlanks, Parent = m })
+	P({ Name = "StandTrim", Size = Vector3.new(W + 2.6, 0.5, Dp + 2.6), Position = at(0, 3.8, cz), Color = accent, Parent = m })
+	P({ Name = "Sand", Size = Vector3.new(W, 0.5, Dp), Position = at(0, 4, cz), Color = SAND, Material = Enum.Material.Sand, Parent = m })
+
+	-- back wall (deep water colour, lighter towards the top) and the water itself
+	P({ Name = "BackWall", Size = Vector3.new(W, H * 0.55, 0.6), Position = at(0, FLOOR_Y + H * 0.275, Z1), Color = Color3.fromRGB(20, 70, 140), Parent = m })
+	P({ Name = "BackWallTop", Size = Vector3.new(W, H * 0.45, 0.6), Position = at(0, FLOOR_Y + H * 0.775, Z1), Color = Color3.fromRGB(40, 120, 190), Parent = m })
+	D({ Name = "Water", Size = Vector3.new(W - 0.6, H - 0.6, Dp - 0.8), Position = at(0, midY - 0.3, cz), Color = Color3.fromRGB(70, 180, 235), Transparency = 0.86, CanQuery = false, CanTouch = false, Parent = m })
+
+	-- glass front and sides (solid, so players can't walk in)
+	P({ Name = "Glass", Size = Vector3.new(W, H, 0.4), Position = at(0, midY, Z0), Color = Color3.fromRGB(160, 225, 255), Material = Enum.Material.Glass, Transparency = 0.65, CastShadow = false, Parent = m })
+	for _, sx in { -1, 1 } do
+		P({ Name = "SideGlass", Size = Vector3.new(0.4, H, Dp), Position = at(sx * X1, midY, cz), Color = Color3.fromRGB(160, 225, 255), Material = Enum.Material.Glass, Transparency = 0.65, CastShadow = false, Parent = m })
+	end
+
+	-- frame: corner pillars and a top rim in the base's accent colour
+	for _, sx in { -1, 1 } do
+		for _, z in { Z0, Z1 } do
+			P({ Name = "Pillar", Size = Vector3.new(1.4, H + 1, 1.4), Position = at(sx * X1, midY + 0.5, z), Color = accent, Parent = m })
+		end
+	end
+	local topY = FLOOR_Y + H + 0.5
+	P({ Name = "Rim", Size = Vector3.new(W + 1.4, 1, 1.4), Position = at(0, topY, Z0), Color = accent, Parent = m })
+	P({ Name = "Rim", Size = Vector3.new(W + 1.4, 1, 1.4), Position = at(0, topY, Z1), Color = accent, Parent = m })
+	for _, sx in { -1, 1 } do
+		P({ Name = "Rim", Size = Vector3.new(1.4, 1, Dp), Position = at(sx * X1, topY, cz), Color = accent, Parent = m })
+	end
+	P({ Name = "BottomRim", Size = Vector3.new(W + 1.4, 0.8, 1.4), Position = at(0, FLOOR_Y + 0.2, Z0), Color = accent, Parent = m })
+
+	-- header sign with the fish count
+	local header = P({ Name = "Header", Size = Vector3.new(30, 5, 0.6), Position = at(0, topY + 3.2, Z0), Color = Color3.fromRGB(20, 50, 90), Parent = m })
+	for _, sx in { -1, 1 } do
+		P({ Name = "HeaderPost", Size = Vector3.new(0.8, 2.4, 0.8), Position = at(sx * 13, topY + 1.2, Z0), Color = accent, Parent = m })
+	end
+	Util.surfaceText(header, Enum.NormalId.Front, "BIG TANK  0/6", Color3.new(1, 1, 1), 30).Name = "Count"
+
+	-- decorations inside: rocks, kelp against the back, coral, bubblers, a treasure chest
+	local deco = Util.folder("Decor", m)
+	local rng = Random.new(5)
+	local rockCol = Color3.fromRGB(120, 115, 135)
+	for _, x in { -20, -9, 4, 17 } do
+		local s = rng:NextNumber(1.6, 2.6)
+		local base = at(x, FLOOR_Y, Z1 - 3)
+		Util.cube(deco, base.X, base.Y, base.Z, s, rockCol)
+		Util.cube(deco, base.X + s * 0.6, base.Y, base.Z + 0.6, s * 0.6, rockCol:Lerp(Color3.new(0, 0, 0), 0.15))
+	end
+	for k = 0, 9 do
+		local x = X0 + 3 + k * 4.8 + rng:NextNumber(-1, 1)
+		local h = rng:NextInteger(5, 11)
+		for s = 0, h do
+			local p = at(x + math.sin(s * 0.7 + k) * 0.35, FLOOR_Y + s * 1.2, Z1 - 1.4)
+			D({ Name = "Kelp", Size = Vector3.new(0.9, 1.2, 0.9), Position = p + Vector3.new(0, 0.6, 0), Color = Color3.fromRGB(50, 150 + (s * 6) % 60, 70), Parent = deco })
+		end
+	end
+	local corals = { Color3.fromRGB(255, 110, 150), Color3.fromRGB(255, 160, 70), Color3.fromRGB(180, 110, 255) }
+	for k = 1, 7 do
+		local x = rng:NextNumber(X0 + 3, X1 - 3)
+		local z = rng:NextNumber(Z0 + 3, Z1 - 4)
+		local c = corals[(k % #corals) + 1]
+		local b = at(x, FLOOR_Y, z)
+		Util.cube(deco, b.X, b.Y, b.Z, 1, c)
+		Util.cube(deco, b.X + 0.5, b.Y + 1, b.Z, 0.8, c:Lerp(Color3.new(1, 1, 1), 0.2))
+		Util.cube(deco, b.X - 0.5, b.Y + 1.4, b.Z + 0.3, 0.7, c)
+	end
+	local chest = at(-14, FLOOR_Y, cz + 2)
+	D({ Name = "Chest", Size = Vector3.new(3, 1.8, 2), Position = chest + Vector3.new(0, 0.9, 0), Color = Color3.fromRGB(140, 85, 40), Material = Enum.Material.WoodPlanks, Parent = deco })
+	D({ Name = "ChestLid", Size = Vector3.new(3.1, 0.6, 2.1), Position = chest + Vector3.new(0, 2, 0), Color = Color3.fromRGB(255, 200, 50), Material = Enum.Material.Foil, Parent = deco })
+	for _, x in { -6, 11 } do
+		local bub = D({ Name = "Bubbler", Size = Vector3.new(1.2, 0.6, 1.2), Position = at(x, FLOOR_Y + 0.3, cz), Color = Color3.fromRGB(90, 90, 100), Parent = deco })
+		local e = Instance.new("ParticleEmitter")
+		e.Color = ColorSequence.new(Color3.fromRGB(220, 245, 255))
+		e.Transparency = NumberSequence.new(0.3, 0.9)
+		e.Size = NumberSequence.new(0.4, 0.7)
+		e.Lifetime = NumberRange.new(3.5, 4.5)
+		e.Speed = NumberRange.new(3.5, 4.5)
+		e.SpreadAngle = Vector2.new(8, 8)
+		e.Rate = 5
+		e.EmissionDirection = Enum.NormalId.Top
+		e.Parent = bub
+	end
+	local glow = D({ Name = "TankLight", Size = Vector3.new(1, 1, 1), Position = at(0, topY - 1.5, cz), Transparency = 1, Parent = m })
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(150, 220, 255)
+	light.Range = 30
+	light.Brightness = 1.2
+	light.Parent = glow
+
+	-- where players open the tank menu
+	P({ Name = "PromptPart", Size = Vector3.new(1, 1, 1), Position = at(0, 6, Z0 - 1.5), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, Parent = m })
+	m.PrimaryPart = m:FindFirstChild("Stand") :: BasePart
+	m.Parent = plot
+end
+
+local function buildSellStand(plot: Model, at: (number, number, number) -> Vector3, accent: Color3)
+	local m = Instance.new("Model")
+	m.Name = "SellStand"
+	local x, z = 24, -30
+	P({ Name = "Counter", Size = Vector3.new(4, 3.5, 9), Position = at(x, 2.55, z), Color = DARKWOOD, Material = Enum.Material.WoodPlanks, Parent = m })
+	P({ Name = "CounterTop", Size = Vector3.new(4.6, 0.5, 9.6), Position = at(x, 4.55, z), Color = Color3.fromRGB(255, 205, 60), Parent = m })
+	for _, dz in { -4.2, 4.2 } do
+		P({ Name = "Post", Size = Vector3.new(0.6, 6, 0.6), Position = at(x + 1.6, 7.8, z + dz), Color = DARKWOOD, Parent = m })
+	end
+	for k = 0, 4 do
+		D({ Name = "Awning", Size = Vector3.new(5, 0.5, 2), Position = at(x, 11, z - 4 + k * 2), Color = if k % 2 == 0 then Color3.fromRGB(255, 80, 80) else Color3.new(1, 1, 1), Parent = m })
+	end
+	local sign = P({ Name = "Sign", Size = Vector3.new(0.4, 2.4, 9), Position = at(x - 2.2, 12.5, z), Color = Color3.fromRGB(30, 110, 50), Parent = m })
+	Util.surfaceText(sign, Enum.NormalId.Left, "SELL FISH  $$$", Color3.fromRGB(255, 240, 120), 30)
+	-- crates of fish on the counter
+	for k, c in { Color3.fromRGB(255, 140, 60), Color3.fromRGB(80, 170, 255), Color3.fromRGB(255, 220, 80) } do
+		D({ Name = "Fish", Size = Vector3.new(1.4, 0.6, 0.8), Position = at(x, 5.1, z - 3 + k * 1.6), Color = c, Parent = m })
+	end
+	P({ Name = "PromptPart", Size = Vector3.new(1, 1, 1), Position = at(x - 3, 4, z), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, Parent = m })
+	m.PrimaryPart = m:FindFirstChild("Counter") :: BasePart
+	m.Parent = plot
+end
+
+function BigTank.ensure(plot: Model, accent: Color3?)
+	local floor = plot:FindFirstChild("Floor") :: BasePart?
+	if not floor then
+		return
+	end
+	local cx, cz = floor.Position.X, floor.Position.Z
+	local function at(x: number, y: number, z: number): Vector3
+		return Vector3.new(cx + x, y, cz + z)
+	end
+	local col = accent
+	if not col then
+		local tanks = plot:FindFirstChild("Tanks")
+		local trim = tanks and tanks:FindFirstChild("BaseTrim", true) :: BasePart?
+		col = if trim then trim.Color else Color3.fromRGB(60, 150, 255)
+	end
+	if not plot:FindFirstChild("BigTank") then
+		-- the shack used to stand here
+		local decor = plot:FindFirstChild("Decor")
+		if decor then
+			for _, d in decor:GetChildren() do
+				if d.Name == "Shack" or d.Name == "ShackDoor" or d.Name == "ShackWindow" or d.Name == "Roof" then
+					d:Destroy()
+				end
+			end
+		end
+		buildTank(plot, at, col :: Color3)
+	end
+	if not plot:FindFirstChild("SellStand") then
+		buildSellStand(plot, at, col :: Color3)
+	end
+end
+
+return BigTank

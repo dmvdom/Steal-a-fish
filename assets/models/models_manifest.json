@@ -1,0 +1,839 @@
+{
+ "version": 1,
+ "studsPerUnit": 1,
+ "models": {
+  "SandTile": {
+   "note": "Tileable 90x90 beach / sea floor surface. Scale X/Z to the area.",
+   "parts": {
+    "Sand": {
+     "object": "SandTile__Sand",
+     "color": [
+      240,
+      220,
+      165
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 1800
+    }
+   },
+   "bboxMin": [
+    -45.0,
+    0.1135,
+    -45.0
+   ],
+   "bboxMax": [
+    45.0,
+    0.7328,
+    45.0
+   ]
+  },
+  "WaterTile": {
+   "note": "Tileable 120x120 ocean surface centred on the water line. Foam = crest caps.",
+   "parts": {
+    "Water": {
+     "object": "WaterTile__Water",
+     "color": [
+      40,
+      160,
+      215
+     ],
+     "material": "Glass",
+     "transparency": 0.45,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 3202
+    },
+    "Foam": {
+     "object": "WaterTile__Foam",
+     "color": [
+      245,
+      252,
+      255
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.1,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 352
+    }
+   },
+   "bboxMin": [
+    -60.0,
+    -0.85,
+    -60.0
+   ],
+   "bboxMax": [
+    60.0,
+    0.7426,
+    60.0
+   ]
+  },
+  "ShoreFoam": {
+   "note": "Tileable along X every 60 studs. Scallops point to -Z (the sea).",
+   "parts": {
+    "Foam": {
+     "object": "ShoreFoam__Foam",
+     "color": [
+      248,
+      253,
+      255
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.15,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 800
+    }
+   },
+   "bboxMin": [
+    -30.0,
+    0.0444,
+    -2.79
+   ],
+   "bboxMax": [
+    30.0,
+    0.3556,
+    1.45
+   ]
+  },
+  "PalmTall": {
+   "note": "Tall curved palm, ~20 studs.",
+   "parts": {
+    "Trunk": {
+     "object": "PalmTall__Trunk",
+     "color": [
+      165,
+      115,
+      65
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Hull",
+     "tris": 318
+    },
+    "LeavesLight": {
+     "object": "PalmTall__LeavesLight",
+     "color": [
+      120,
+      210,
+      75
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 400
+    },
+    "LeavesDark": {
+     "object": "PalmTall__LeavesDark",
+     "color": [
+      50,
+      150,
+      65
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 420
+    },
+    "Coconuts": {
+     "object": "PalmTall__Coconuts",
+     "color": [
+      110,
+      72,
+      40
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 60
+    },
+    "Mound": {
+     "object": "PalmTall__Mound",
+     "color": [
+      240,
+      220,
+      165
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 44
+    }
+   },
+   "bboxMin": [
+    -5.7438,
+    -0.0868,
+    -6.2063
+   ],
+   "bboxMax": [
+    10.7155,
+    20.439,
+    10.1232
+   ]
+  },
+  "PalmLean": {
+   "note": "Strongly leaning beach palm, ~15 studs.",
+   "parts": {
+    "Trunk": {
+     "object": "PalmLean__Trunk",
+     "color": [
+      165,
+      115,
+      65
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Hull",
+     "tris": 290
+    },
+    "LeavesLight": {
+     "object": "PalmLean__LeavesLight",
+     "color": [
+      120,
+      210,
+      75
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 320
+    },
+    "LeavesDark": {
+     "object": "PalmLean__LeavesDark",
+     "color": [
+      50,
+      150,
+      65
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 420
+    },
+    "Coconuts": {
+     "object": "PalmLean__Coconuts",
+     "color": [
+      110,
+      72,
+      40
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 60
+    },
+    "Mound": {
+     "object": "PalmLean__Mound",
+     "color": [
+      240,
+      220,
+      165
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 44
+    }
+   },
+   "bboxMin": [
+    -2.183,
+    -1.127,
+    -7.5894
+   ],
+   "bboxMax": [
+    14.0452,
+    15.8596,
+    7.5607
+   ]
+  },
+  "PalmTwin": {
+   "note": "Two trunks from one sandy base.",
+   "parts": {
+    "Trunk": {
+     "object": "PalmTwin__Trunk",
+     "color": [
+      165,
+      115,
+      65
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Hull",
+     "tris": 524
+    },
+    "LeavesLight": {
+     "object": "PalmTwin__LeavesLight",
+     "color": [
+      120,
+      210,
+      75
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 640
+    },
+    "LeavesDark": {
+     "object": "PalmTwin__LeavesDark",
+     "color": [
+      50,
+      150,
+      65
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 680
+    },
+    "Coconuts": {
+     "object": "PalmTwin__Coconuts",
+     "color": [
+      110,
+      72,
+      40
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 120
+    },
+    "Mound": {
+     "object": "PalmTwin__Mound",
+     "color": [
+      240,
+      220,
+      165
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 44
+    }
+   },
+   "bboxMin": [
+    -10.7475,
+    -0.5019,
+    -7.2287
+   ],
+   "bboxMax": [
+    9.2892,
+    17.7791,
+    7.419
+   ]
+  },
+  "PalmShort": {
+   "note": "Short chunky palm, ~8 studs.",
+   "parts": {
+    "Trunk": {
+     "object": "PalmShort__Trunk",
+     "color": [
+      165,
+      115,
+      65
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Hull",
+     "tris": 178
+    },
+    "LeavesLight": {
+     "object": "PalmShort__LeavesLight",
+     "color": [
+      120,
+      210,
+      75
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 320
+    },
+    "LeavesDark": {
+     "object": "PalmShort__LeavesDark",
+     "color": [
+      50,
+      150,
+      65
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 340
+    },
+    "Coconuts": {
+     "object": "PalmShort__Coconuts",
+     "color": [
+      110,
+      72,
+      40
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 60
+    },
+    "Mound": {
+     "object": "PalmShort__Mound",
+     "color": [
+      240,
+      220,
+      165
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 44
+    }
+   },
+   "bboxMin": [
+    -7.0611,
+    -0.2002,
+    -6.7429
+   ],
+   "bboxMax": [
+    8.4316,
+    8.4185,
+    6.9992
+   ]
+  },
+  "TankStand": {
+   "note": "Stand under each hatchery tank. Origin = floor, top of trim at y 3.25.",
+   "parts": {
+    "Base": {
+     "object": "TankStand__Base",
+     "color": [
+      130,
+      90,
+      55
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "tris": 1260
+    },
+    "BaseTrim": {
+     "object": "TankStand__BaseTrim",
+     "color": [
+      60,
+      150,
+      255
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "tris": 88,
+     "accent": true
+    },
+    "Rope": {
+     "object": "TankStand__Rope",
+     "color": [
+      225,
+      200,
+      140
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 1872
+    },
+    "Shell": {
+     "object": "TankStand__Shell",
+     "color": [
+      255,
+      165,
+      160
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 352
+    }
+   },
+   "bboxMin": [
+    -4.45,
+    0.0,
+    -4.45
+   ],
+   "bboxMax": [
+    4.45,
+    3.25,
+    4.45
+   ]
+  },
+  "BigStand": {
+   "note": "Stand under the Big Tank. Portholes on the -Z (front) face.",
+   "parts": {
+    "Stand": {
+     "object": "BigStand__Stand",
+     "color": [
+      130,
+      90,
+      55
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "tris": 3900
+    },
+    "StandTrim": {
+     "object": "BigStand__StandTrim",
+     "color": [
+      60,
+      150,
+      255
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "tris": 88,
+     "accent": true
+    },
+    "Rope": {
+     "object": "BigStand__Rope",
+     "color": [
+      225,
+      200,
+      140
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 5784
+    },
+    "Brass": {
+     "object": "BigStand__Brass",
+     "color": [
+      240,
+      190,
+      70
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 1488
+    },
+    "Glass": {
+     "object": "BigStand__Glass",
+     "color": [
+      120,
+      215,
+      255
+     ],
+     "material": "Glass",
+     "transparency": 0.15,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 312
+    }
+   },
+   "bboxMin": [
+    -26.3232,
+    0.0,
+    -9.5732
+   ],
+   "bboxMax": [
+    26.3232,
+    3.25,
+    9.5732
+   ]
+  },
+  "SellStand": {
+   "note": "Fish market stall. Customer side is -X. Origin = counter bottom centre.",
+   "parts": {
+    "Wood": {
+     "object": "SellStand__Wood",
+     "color": [
+      140,
+      95,
+      58
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "tris": 960
+    },
+    "Top": {
+     "object": "SellStand__Top",
+     "color": [
+      255,
+      205,
+      60
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "tris": 44
+    },
+    "Bamboo": {
+     "object": "SellStand__Bamboo",
+     "color": [
+      215,
+      185,
+      110
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 1120
+    },
+    "AwningRed": {
+     "object": "SellStand__AwningRed",
+     "color": [
+      240,
+      70,
+      70
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 384
+    },
+    "AwningWhite": {
+     "object": "SellStand__AwningWhite",
+     "color": [
+      250,
+      250,
+      250
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 384
+    },
+    "SignBoard": {
+     "object": "SellStand__SignBoard",
+     "color": [
+      30,
+      110,
+      50
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 44
+    },
+    "FishTop": {
+     "object": "SellStand__FishTop",
+     "color": [
+      255,
+      140,
+      50
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 30
+    },
+    "Dark": {
+     "object": "SellStand__Dark",
+     "color": [
+      25,
+      25,
+      35
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 160
+    },
+    "Ice": {
+     "object": "SellStand__Ice",
+     "color": [
+      205,
+      240,
+      255
+     ],
+     "material": "Ice",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 544
+    },
+    "FishA": {
+     "object": "SellStand__FishA",
+     "color": [
+      255,
+      140,
+      60
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 30
+    },
+    "FishB": {
+     "object": "SellStand__FishB",
+     "color": [
+      80,
+      170,
+      255
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 30
+    },
+    "FishC": {
+     "object": "SellStand__FishC",
+     "color": [
+      255,
+      215,
+      80
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 30
+    },
+    "Gold": {
+     "object": "SellStand__Gold",
+     "color": [
+      255,
+      200,
+      50
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 576
+    }
+   },
+   "bboxMin": [
+    -3.08,
+    0.0,
+    -5.2
+   ],
+   "bboxMax": [
+    2.8,
+    16.1436,
+    5.2
+   ]
+  },
+  "Starfish": {
+   "note": "Puffy starfish lying on the sand.",
+   "parts": {
+    "Body": {
+     "object": "Starfish__Body",
+     "color": [
+      255,
+      120,
+      80
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 30
+    },
+    "Dots": {
+     "object": "Starfish__Dots",
+     "color": [
+      255,
+      235,
+      200
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 300
+    }
+   },
+   "bboxMin": [
+    -0.809,
+    0.0,
+    -0.9511
+   ],
+   "bboxMax": [
+    1.0,
+    0.4,
+    0.9511
+   ]
+  },
+  "Conch": {
+   "note": "Spiral conch shell lying on its side.",
+   "parts": {
+    "Shell": {
+     "object": "Conch__Shell",
+     "color": [
+      255,
+      205,
+      185
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 472
+    },
+    "Inner": {
+     "object": "Conch__Inner",
+     "color": [
+      255,
+      140,
+      160
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 24
+    }
+   },
+   "bboxMin": [
+    -1.4635,
+    -0.0549,
+    -0.8498
+   ],
+   "bboxMax": [
+    1.0129,
+    1.8876,
+    1.1403
+   ]
+  }
+ },
+ "totalTris": 31786
+}

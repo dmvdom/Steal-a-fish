@@ -1,0 +1,495 @@
+--!strict
+-- Central game data for Steal a Fish: biomes, clams, fish roster, mutations and economy.
+local rgb = Color3.fromRGB
+
+local Config = {}
+
+---------------------------------------------------------------------------
+-- Map layout (shared by the map builder and runtime systems)
+---------------------------------------------------------------------------
+Config.SAFE_Z = 8 -- the "SAFE ZONE" line at the shoreline. Beach is Z > 0, the ocean is Z < 0.
+Config.MAP_HALF_WIDTH = 350
+Config.BIOME_DEPTH = 220
+Config.WATER_Y = 0.4 -- height of the ocean surface
+Config.SLOPE_LENGTH = 30 -- the sea floor slopes down at the start of each biome
+Config.PLOT_XS = { -250, -150, -50, 50, 150, 250 }
+Config.PLOT_Z = 170
+Config.PLOT_SIZE = 90
+Config.NESTS_PER_BIOME = 5 -- each nest has a sleeping guardian
+Config.EGGS_PER_NEST = 2
+
+---------------------------------------------------------------------------
+-- Rarities
+---------------------------------------------------------------------------
+Config.RarityOrder = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Secret" }
+Config.Rarities = {
+	Common = { color = rgb(200, 200, 200), hatch = 3, equipBonus = 0.1 },
+	Uncommon = { color = rgb(90, 220, 110), hatch = 6, equipBonus = 0.25 },
+	Rare = { color = rgb(60, 160, 255), hatch = 12, equipBonus = 0.5 },
+	Epic = { color = rgb(180, 90, 255), hatch = 25, equipBonus = 1 },
+	Legendary = { color = rgb(255, 190, 40), hatch = 45, equipBonus = 2 },
+	Mythic = { color = rgb(255, 60, 110), hatch = 90, equipBonus = 4 },
+	Secret = { color = rgb(30, 255, 220), hatch = 180, equipBonus = 10 },
+}
+
+-- "Grade" of a fish for effects: 0 = plain, 1 = special, 2 = great, 3 = epic, 4 = legendary-tier spectacle.
+local RARITY_TIER = { Common = 0, Uncommon = 0, Rare = 0, Epic = 1, Legendary = 2, Mythic = 3, Secret = 4 }
+function Config.rarityTier(rarity: string?): number
+	return RARITY_TIER[rarity or ""] or 0
+end
+
+function Config.gradeTier(rarity: string?, mutation: string?): number
+	local m = Config.mutation(mutation or "Normal")
+	return math.max(Config.rarityTier(rarity), m.tier)
+end
+
+-- Colour used for a fish's effects: its mutation colour if that is the bigger deal, else its rarity colour.
+function Config.gradeColor(rarity: string?, mutation: string?): Color3
+	local m = Config.mutation(mutation or "Normal")
+	if m.tier > 0 and m.tier >= Config.rarityTier(rarity) then
+		return m.color
+	end
+	return (Config.Rarities[rarity or ""] or Config.Rarities.Common).color
+end
+
+function Config.rarityIndex(rarity: string): number
+	for i, r in Config.RarityOrder do
+		if r == rarity then
+			return i
+		end
+	end
+	return 1
+end
+
+---------------------------------------------------------------------------
+-- Ocean areas (in order from the beach outwards). Every area is open to everyone:
+-- recSpeed is the Speed you need to comfortably outrun that area's guardians (guardSpeed)
+-- while carrying an egg. Below it, the far eggs get risky.
+---------------------------------------------------------------------------
+Config.Biomes = {
+	{
+		name = "Shallow Reef",
+		recSpeed = 0,
+		guardSpeed = 16.5,
+		floor = rgb(235, 215, 160),
+		accent = rgb(255, 150, 120),
+		water = rgb(120, 210, 230),
+		clams = { Common = 75, Uncommon = 22, Rare = 3 },
+	},
+	{
+		name = "Kelp Forest",
+		recSpeed = 150,
+		guardSpeed = 33.3,
+		floor = rgb(150, 170, 110),
+		accent = rgb(60, 140, 60),
+		water = rgb(70, 170, 150),
+		clams = { Common = 40, Uncommon = 40, Rare = 17, Epic = 3 },
+	},
+	{
+		name = "Coral Kingdom",
+		recSpeed = 1500,
+		guardSpeed = 42.5,
+		floor = rgb(240, 190, 200),
+		accent = rgb(255, 90, 160),
+		water = rgb(80, 150, 230),
+		clams = { Uncommon = 35, Rare = 40, Epic = 22, Legendary = 3 },
+	},
+	{
+		name = "Sunken Ship",
+		recSpeed = 15000,
+		guardSpeed = 51.7,
+		floor = rgb(130, 120, 100),
+		accent = rgb(120, 80, 50),
+		water = rgb(40, 90, 150),
+		clams = { Rare = 35, Epic = 40, Legendary = 22, Mythic = 3 },
+	},
+	{
+		name = "Volcanic Vents",
+		recSpeed = 150000,
+		guardSpeed = 60.9,
+		floor = rgb(60, 50, 50),
+		accent = rgb(255, 90, 20),
+		water = rgb(90, 50, 70),
+		clams = { Epic = 40, Legendary = 40, Mythic = 18, Secret = 2 },
+	},
+	{
+		name = "Crystal Cave",
+		recSpeed = 600000,
+		guardSpeed = 66.4,
+		floor = rgb(55, 50, 70),
+		accent = rgb(120, 220, 255),
+		water = rgb(25, 35, 60),
+		clams = { Epic = 15, Legendary = 45, Mythic = 35, Secret = 5 },
+		cave = true,
+	},
+	{
+		name = "Abyssal Trench",
+		recSpeed = 2500000,
+		guardSpeed = 72.1,
+		floor = rgb(25, 25, 45),
+		accent = rgb(120, 60, 255),
+		water = rgb(15, 15, 50),
+		clams = { Legendary = 40, Mythic = 45, Secret = 15 },
+	},
+	-- World 2: Cosmic Depths (unlocked by 1 rebirth)
+	{
+		name = "Nebula Shallows",
+		world = 2,
+		recSpeed = 1000,
+		guardSpeed = 40.8,
+		floor = rgb(70, 50, 120),
+		accent = rgb(255, 120, 255),
+		water = rgb(120, 70, 200),
+		clams = { Common = 50, Uncommon = 35, Rare = 15 },
+	},
+	{
+		name = "Asteroid Reef",
+		world = 2,
+		recSpeed = 100000,
+		guardSpeed = 59.2,
+		floor = rgb(60, 60, 80),
+		accent = rgb(255, 200, 90),
+		water = rgb(50, 40, 120),
+		clams = { Rare = 40, Epic = 40, Legendary = 20 },
+	},
+	{
+		name = "Black Hole Trench",
+		world = 2,
+		recSpeed = 10000000,
+		guardSpeed = 77.6,
+		floor = rgb(15, 10, 25),
+		accent = rgb(170, 90, 255),
+		water = rgb(20, 5, 40),
+		clams = { Legendary = 50, Mythic = 40, Secret = 10 },
+	},
+	-- World 3: Dream Rift (unlocked by 3 rebirths)
+	{
+		name = "Candy Lagoon",
+		world = 3,
+		recSpeed = 10000,
+		guardSpeed = 50,
+		floor = rgb(255, 190, 220),
+		accent = rgb(120, 255, 230),
+		water = rgb(255, 150, 210),
+		clams = { Common = 50, Uncommon = 35, Rare = 15 },
+	},
+	{
+		name = "Glitch Fields",
+		world = 3,
+		recSpeed = 1000000,
+		guardSpeed = 68.4,
+		floor = rgb(25, 45, 40),
+		accent = rgb(255, 40, 200),
+		water = rgb(30, 120, 80),
+		clams = { Rare = 40, Epic = 40, Legendary = 20 },
+		glitch = true,
+	},
+	{
+		name = "The Void",
+		world = 3,
+		recSpeed = 100000000,
+		guardSpeed = 86.8,
+		floor = rgb(240, 240, 245),
+		accent = rgb(0, 0, 0),
+		water = rgb(230, 230, 240),
+		clams = { Legendary = 50, Mythic = 40, Secret = 10 },
+	},
+}
+
+---------------------------------------------------------------------------
+-- Worlds. Each world is its own ocean with a small beach (its safe zone) and is reached
+-- through a portal on the home beach. Escaping means reaching that world's beach.
+---------------------------------------------------------------------------
+Config.Worlds = {
+	{ name = "The Ocean", rebirths = 0, originZ = 0, safeZ = 8, zTop = 270, color = rgb(80, 200, 255) },
+	{ name = "Cosmic Depths", rebirths = 1, originZ = -1700, safeZ = -1692, zTop = -1620, color = rgb(190, 90, 255), eggPrefix = "Cosmic" },
+	{ name = "Dream Rift", rebirths = 3, originZ = -2500, safeZ = -2492, zTop = -2420, color = rgb(255, 120, 200), eggPrefix = "Dream" },
+}
+
+-- Sea floor height of each area (the ocean gets deeper the further out you go).
+local FLOOR_Y = { -16, -28, -40, -54, -68, -80, -96, -16, -32, -50, -16, -30, -46 }
+local perWorld: { [number]: number } = {}
+for i, b in Config.Biomes do
+	b.world = b.world or 1
+	b.floorY = FLOOR_Y[i]
+	perWorld[b.world] = (perWorld[b.world] or 0) + 1
+	local k = perWorld[b.world] -- position inside its world
+	local origin = Config.Worlds[b.world].originZ
+	b.indexInWorld = k
+	b.zStart = origin - (k - 1) * Config.BIOME_DEPTH
+	b.zEnd = origin - k * Config.BIOME_DEPTH
+end
+for wi, w in Config.Worlds do
+	w.zBottom = w.originZ - (perWorld[wi] or 0) * Config.BIOME_DEPTH
+end
+
+-- Which world a Z position belongs to (worlds are laid out one after another along -Z).
+function Config.worldAtZ(z: number): number
+	for i = #Config.Worlds, 1, -1 do
+		if z <= Config.Worlds[i].zTop then
+			return i
+		end
+	end
+	return 1
+end
+
+-- The safe-zone line of the world at this Z (the beach is on the +Z side of it).
+function Config.safeZAt(z: number): number
+	return Config.Worlds[Config.worldAtZ(z)].safeZ
+end
+
+-- Area index at this Z, or nil on a beach.
+function Config.biomeAtZ(z: number): number?
+	local w = Config.worldAtZ(z)
+	if z >= Config.Worlds[w].safeZ then
+		return nil
+	end
+	local last
+	for i, b in Config.Biomes do
+		if b.world == w then
+			last = i
+			if z > b.zEnd then
+				return i
+			end
+		end
+	end
+	return last
+end
+
+---------------------------------------------------------------------------
+-- Clams: what each clam rarity can hatch into (weights per fish rarity)
+---------------------------------------------------------------------------
+Config.ClamDrops = {
+	Common = { Common = 85, Uncommon = 13, Rare = 2 },
+	Uncommon = { Common = 30, Uncommon = 58, Rare = 11, Epic = 1 },
+	Rare = { Uncommon = 25, Rare = 62, Epic = 12, Legendary = 1 },
+	Epic = { Rare = 25, Epic = 63, Legendary = 11.5, Mythic = 0.5 },
+	Legendary = { Epic = 25, Legendary = 66, Mythic = 8.8, Secret = 0.2 },
+	Mythic = { Legendary = 30, Mythic = 68, Secret = 2 },
+	Secret = { Mythic = 60, Secret = 40 },
+}
+
+-- What each rarity's stealable container is called (each has its own voxel design).
+Config.ClamNames = {
+	Common = "Bubble Egg",
+	Uncommon = "Kelp Egg",
+	Rare = "Conch Shell",
+	Epic = "Coral Egg",
+	Legendary = "Pearl Clam",
+	Mythic = "Magma Egg",
+	Secret = "Abyss Egg",
+}
+
+-- Clam variants boost the quality-roll luck (like a "mutated" cage).
+Config.ClamVariants = {
+	{ name = "Normal", luck = 1, chance = 0, color = nil },
+	{ name = "Shiny", luck = 3, chance = 0.10, color = rgb(200, 255, 255) },
+	{ name = "Golden", luck = 10, chance = 0.03, color = rgb(255, 205, 50) },
+	{ name = "Diamond", luck = 40, chance = 0.006, color = rgb(120, 230, 255) },
+}
+
+---------------------------------------------------------------------------
+-- Fish quality roll (the spinner after a clam opens)
+---------------------------------------------------------------------------
+Config.Mutations = {
+	{ name = "Normal", mult = 1, odds = 1, tier = 0, color = rgb(230, 230, 230) },
+	{ name = "Shiny", mult = 1.5, odds = 6, tier = 1, color = rgb(170, 255, 255) },
+	{ name = "Glowing", mult = 2.5, odds = 20, tier = 1, color = rgb(120, 255, 120) },
+	{ name = "Golden", mult = 4, odds = 60, tier = 2, color = rgb(255, 200, 40) },
+	{ name = "Diamond", mult = 7, odds = 250, tier = 3, color = rgb(110, 220, 255) },
+	{ name = "Rainbow", mult = 12, odds = 1000, tier = 3, color = rgb(255, 100, 200) },
+	{ name = "Cosmic", mult = 25, odds = 5000, tier = 4, color = rgb(150, 80, 255) },
+}
+
+function Config.mutation(name: string)
+	for _, m in Config.Mutations do
+		if m.name == name then
+			return m
+		end
+	end
+	return Config.Mutations[1]
+end
+
+---------------------------------------------------------------------------
+-- Fish roster
+-- shape: archetype used by FishBuilder. c1/c2/c3: primary/secondary/accent colors.
+---------------------------------------------------------------------------
+Config.Fish = {
+	-- Common
+	{ name = "Clownfish", rarity = "Common", income = 1, weight = 30, shape = "fish", c1 = rgb(255, 120, 20), c2 = rgb(255, 255, 255), c3 = rgb(25, 25, 25), stripes = 3 },
+	{ name = "Goldfish", rarity = "Common", income = 1.5, weight = 25, shape = "fish", c1 = rgb(255, 165, 30), c2 = rgb(255, 225, 130), c3 = rgb(255, 120, 40), fancyTail = true },
+	{ name = "Sardine", rarity = "Common", income = 2, weight = 20, shape = "fish", c1 = rgb(195, 205, 215), c2 = rgb(60, 95, 150), c3 = rgb(140, 160, 180), long = true, scale = 0.85 },
+	{ name = "Guppy", rarity = "Common", income = 2.5, weight = 15, shape = "fish", c1 = rgb(90, 205, 190), c2 = rgb(255, 80, 160), c3 = rgb(255, 200, 60), fancyTail = true, scale = 0.8 },
+	{ name = "Blue Tang", rarity = "Common", income = 3, weight = 10, shape = "flat", c1 = rgb(30, 90, 225), c2 = rgb(20, 20, 40), c3 = rgb(255, 215, 30) },
+	-- Uncommon
+	{ name = "Pufferfish", rarity = "Uncommon", income = 6, weight = 30, shape = "puffer", c1 = rgb(240, 205, 80), c2 = rgb(255, 250, 225), c3 = rgb(140, 100, 50) },
+	{ name = "Seahorse", rarity = "Uncommon", income = 8, weight = 25, shape = "seahorse", c1 = rgb(255, 145, 45), c2 = rgb(255, 205, 125), c3 = rgb(200, 90, 30) },
+	{ name = "Angelfish", rarity = "Uncommon", income = 10, weight = 20, shape = "flat", tall = true, c1 = rgb(245, 245, 235), c2 = rgb(30, 30, 30), c3 = rgb(255, 210, 60) },
+	{ name = "Crab", rarity = "Uncommon", income = 12, weight = 15, shape = "crab", c1 = rgb(220, 50, 40), c2 = rgb(255, 145, 120), c3 = rgb(40, 20, 20) },
+	{ name = "Starfish", rarity = "Uncommon", income = 14, weight = 10, shape = "star", faceOn = true, c1 = rgb(255, 110, 150), c2 = rgb(255, 205, 215), c3 = rgb(200, 60, 100) },
+	-- Rare
+	{ name = "Octopus", rarity = "Rare", income = 30, weight = 30, shape = "octopus", c1 = rgb(150, 70, 205), c2 = rgb(220, 160, 255), c3 = rgb(255, 255, 255) },
+	{ name = "Lionfish", rarity = "Rare", income = 38, weight = 25, shape = "fish", spiky = true, c1 = rgb(205, 45, 40), c2 = rgb(255, 240, 230), c3 = rgb(120, 20, 20), stripes = 4 },
+	{ name = "Sea Turtle", rarity = "Rare", income = 45, weight = 20, shape = "turtle", c1 = rgb(60, 140, 70), c2 = rgb(175, 205, 125), c3 = rgb(110, 80, 40) },
+	{ name = "Jellyfish", rarity = "Rare", income = 55, weight = 15, shape = "jelly", c1 = rgb(255, 120, 220), c2 = rgb(255, 200, 245), c3 = rgb(255, 255, 255) },
+	{ name = "Swordfish", rarity = "Rare", income = 65, weight = 10, shape = "fish", long = true, sword = true, c1 = rgb(40, 80, 170), c2 = rgb(205, 215, 235), c3 = rgb(25, 45, 110), scale = 1.2 },
+	-- Epic
+	{ name = "Manta Ray", rarity = "Epic", income = 150, weight = 30, shape = "ray", c1 = rgb(30, 40, 85), c2 = rgb(240, 240, 245), c3 = rgb(80, 100, 160), scale = 1.2 },
+	{ name = "Hammerhead", sprite = "Hammerhead Shark", rarity = "Epic", income = 190, weight = 25, shape = "shark", hammer = true, c1 = rgb(120, 130, 145), c2 = rgb(235, 235, 240), c3 = rgb(25, 25, 25), scale = 1.2 },
+	{ name = "Electric Eel", rarity = "Epic", income = 230, weight = 25, shape = "eel", c1 = rgb(40, 40, 45), c2 = rgb(255, 240, 0), c3 = rgb(130, 255, 255) },
+	{ name = "Narwhal", rarity = "Epic", income = 280, weight = 20, shape = "whale", horn = true, c1 = rgb(200, 212, 225), c2 = rgb(120, 130, 155), c3 = rgb(255, 250, 230), scale = 1.1 },
+	-- Legendary
+	{ name = "Anglerfish", rarity = "Legendary", income = 800, weight = 30, shape = "angler", c1 = rgb(45, 32, 65), c2 = rgb(0, 255, 200), c3 = rgb(240, 240, 240) },
+	{ name = "Giant Squid", rarity = "Legendary", income = 1000, weight = 25, shape = "octopus", squid = true, c1 = rgb(205, 50, 50), c2 = rgb(255, 150, 130), c3 = rgb(255, 255, 255), scale = 1.2 },
+	{ name = "Orca", rarity = "Legendary", income = 1300, weight = 25, shape = "whale", orca = true, c1 = rgb(20, 20, 25), c2 = rgb(245, 245, 245), c3 = rgb(245, 245, 245), scale = 1.25 },
+	{ name = "Axolotl Royale", rarity = "Legendary", income = 1600, weight = 20, shape = "axolotl", c1 = rgb(255, 165, 195), c2 = rgb(230, 60, 115), c3 = rgb(255, 200, 40) },
+	-- Mythic
+	{ name = "Kraken", rarity = "Mythic", income = 5000, weight = 40, shape = "octopus", kraken = true, c1 = rgb(65, 20, 95), c2 = rgb(0, 255, 150), c3 = rgb(160, 90, 210), scale = 1.5 },
+	{ name = "Leviathan", rarity = "Mythic", income = 6500, weight = 35, shape = "serpent", c1 = rgb(0, 150, 160), c2 = rgb(0, 255, 230), c3 = rgb(0, 80, 90), scale = 1.3 },
+	{ name = "Koi Dragon", rarity = "Mythic", income = 8000, weight = 25, shape = "serpent", dragon = true, c1 = rgb(248, 248, 248), c2 = rgb(230, 40, 40), c3 = rgb(255, 200, 40), scale = 1.3 },
+	-- Secret
+	{ name = "Megalodon", sprite = "Great White Shark", rarity = "Secret", income = 25000, weight = 60, shape = "shark", mega = true, c1 = rgb(50, 55, 68), c2 = rgb(205, 205, 215), c3 = rgb(255, 30, 30), scale = 1.8 },
+	{ name = "Crystal Whale", rarity = "Secret", income = 40000, weight = 40, shape = "whale", crystal = true, c1 = rgb(150, 230, 255), c2 = rgb(220, 250, 255), c3 = rgb(255, 255, 255), scale = 1.6 },
+
+	-- World 2: Cosmic Depths
+	{ name = "Star Guppy", world = 2, rarity = "Common", income = 40, weight = 10, c1 = rgb(60, 40, 140), c2 = rgb(255, 240, 120), c3 = rgb(255, 120, 255) },
+	{ name = "Comet Minnow", world = 2, rarity = "Uncommon", income = 250, weight = 10, c1 = rgb(120, 200, 255), c2 = rgb(255, 255, 255), c3 = rgb(80, 140, 255) },
+	{ name = "Nebula Jelly", world = 2, rarity = "Rare", income = 1200, weight = 10, c1 = rgb(200, 90, 255), c2 = rgb(255, 160, 230), c3 = rgb(120, 220, 255) },
+	{ name = "Moon Ray", world = 2, rarity = "Epic", income = 5000, weight = 10, c1 = rgb(200, 205, 215), c2 = rgb(250, 250, 255), c3 = rgb(130, 135, 150) },
+	{ name = "Saturn Turtle", world = 2, rarity = "Legendary", income = 30000, weight = 10, c1 = rgb(230, 190, 120), c2 = rgb(255, 230, 170), c3 = rgb(180, 120, 255), pal = { R = rgb(190, 130, 255) } },
+	{ name = "Galaxy Whale", world = 2, rarity = "Mythic", income = 150000, weight = 10, c1 = rgb(30, 15, 70), c2 = rgb(255, 255, 255), c3 = rgb(255, 100, 220) },
+	{ name = "Eye of the Void", world = 2, rarity = "Secret", income = 800000, weight = 10, c1 = rgb(20, 0, 40), c2 = rgb(255, 60, 200), c3 = rgb(255, 230, 80) },
+
+	-- World 3: Dream Rift
+	{ name = "Glitch Fish", world = 3, rarity = "Common", income = 600, weight = 10, c1 = rgb(40, 255, 120), c2 = rgb(255, 40, 200), c3 = rgb(40, 200, 255) },
+	{ name = "Eyeball Squid", world = 3, rarity = "Uncommon", income = 4000, weight = 10, c1 = rgb(255, 120, 150), c2 = rgb(255, 255, 255), c3 = rgb(120, 40, 60) },
+	{ name = "Cube Puffer", world = 3, rarity = "Rare", income = 20000, weight = 10, c1 = rgb(255, 210, 60), c2 = rgb(255, 255, 255), c3 = rgb(255, 120, 40) },
+	{ name = "Clockwork Carp", world = 3, rarity = "Epic", income = 90000, weight = 10, c1 = rgb(200, 150, 60), c2 = rgb(250, 230, 160), c3 = rgb(120, 80, 30) },
+	{ name = "Mirror Manta", world = 3, rarity = "Legendary", income = 500000, weight = 10, c1 = rgb(210, 230, 245), c2 = rgb(255, 255, 255), c3 = rgb(150, 180, 210) },
+	{ name = "Thousand-Eye Angler", world = 3, rarity = "Mythic", income = 2500000, weight = 10, c1 = rgb(90, 20, 60), c2 = rgb(255, 255, 120), c3 = rgb(255, 255, 255) },
+	{ name = "The Dreamer", world = 3, rarity = "Secret", income = 15000000, weight = 10, c1 = rgb(250, 245, 255), c2 = rgb(255, 210, 60), c3 = rgb(140, 100, 255) },
+}
+for _, f in Config.Fish do
+	f.world = f.world or 1
+end
+
+Config.FishByName = {} :: { [string]: any }
+for _, f in Config.Fish do
+	Config.FishByName[f.name] = f
+end
+
+-- Chance (0-1) of a given fish hatching from a given clam rarity.
+function Config.fishChance(clamRarity: string, fishName: string): number
+	local fish = Config.FishByName[fishName]
+	local drops = Config.ClamDrops[clamRarity]
+	if not fish or not drops then
+		return 0
+	end
+	local total = 0
+	for _, w in drops do
+		total += w
+	end
+	local groupWeight = drops[fish.rarity] or 0
+	local groupTotal = 0
+	for _, f in Config.Fish do
+		if f.rarity == fish.rarity and f.world == fish.world then
+			groupTotal += f.weight
+		end
+	end
+	return (groupWeight / total) * (fish.weight / groupTotal)
+end
+
+---------------------------------------------------------------------------
+-- Economy & tuning
+---------------------------------------------------------------------------
+Config.START_CASH = 100
+Config.START_TANKS = 4
+Config.MAX_TANKS = 12
+Config.MAX_EQUIPPED = 3
+Config.CARRY_SLOW = 0.92
+Config.MAX_WALKSPEED = 110
+Config.SELL_MULT = 20 -- sell value = income/s * this
+Config.OFFLINE_RATE = 0.5
+Config.OFFLINE_MAX_SECONDS = 6 * 3600
+Config.CLAM_RESPAWN = 40
+Config.GLOBAL_RESET = 300
+Config.STEP_INTERVAL = 0.35
+Config.SHARK_CATCH_DIST = 7
+Config.SHARK_DELAY = 1.6 -- seconds a startled guardian takes to wake up
+
+function Config.walkSpeed(speed: number): number
+	return math.min(16 + 10 * math.log10(1 + math.max(speed, 0)), Config.MAX_WALKSPEED)
+end
+
+function Config.tankCost(tankNumber: number): number
+	-- price of unlocking tank #tankNumber (5..12)
+	return math.floor(250 * 3 ^ (tankNumber - Config.START_TANKS - 1))
+end
+
+-- The Big Tank (one per player, holds the fish that earn cash) and the inventory (fish kept
+-- aside, not earning). Both hold more slots as they are upgraded with cash.
+Config.BIG_TANK_MAX_LEVEL = 20
+Config.INV_MAX_LEVEL = 15
+function Config.bigTankCap(level: number): number
+	return 6 + (level - 1) * 3
+end
+function Config.bigTankCost(level: number): number
+	-- price of going from `level` to `level + 1`
+	return math.floor(400 * 2.4 ^ (level - 1))
+end
+function Config.invCap(level: number): number
+	return 10 + (level - 1) * 5
+end
+function Config.invCost(level: number): number
+	return math.floor(250 * 2.2 ^ (level - 1))
+end
+
+function Config.treadmillGain(level: number): number
+	return 1.6 ^ (level - 1)
+end
+
+function Config.treadmillCost(level: number): number
+	-- price to go from `level` to `level + 1`
+	return math.floor(100 * 2.4 ^ (level - 1))
+end
+
+function Config.escapeGems(streak: number): number
+	-- 5 gems, +2 for each escape in a row (up to +20)
+	return 5 + 2 * math.clamp(streak - 1, 0, 10)
+end
+
+Config.GemShop = {
+	{ id = "Luck", name = "Luck Potion", desc = "2x roll luck for 10 min", price = 120, duration = 600 },
+	{ id = "Speed", name = "Current Potion", desc = "2x treadmill speed for 10 min", price = 120, duration = 600 },
+	{ id = "Repel", name = "Shark Repellent", desc = "Sharks swim 25% slower for 10 min", price = 150, duration = 600 },
+}
+Config.REPEL_MULT = 0.75
+
+---------------------------------------------------------------------------
+-- Rebirth: resets cash, Speed and treadmill level (fish, tanks and gems are kept) for a
+-- permanent income and Speed boost. Rebirths also unlock new worlds.
+---------------------------------------------------------------------------
+function Config.rebirthCost(rebirths: number): number
+	return 1000000 * 8 ^ rebirths
+end
+function Config.rebirthIncomeMult(rebirths: number): number
+	return 1 + 0.5 * rebirths
+end
+function Config.rebirthSpeedMult(rebirths: number): number
+	return 1 + 0.25 * rebirths
+end
+
+---------------------------------------------------------------------------
+-- Mini-games (a join invite pops up every few minutes)
+---------------------------------------------------------------------------
+Config.MiniGames = {
+	interval = 240, -- seconds between mini-games
+	joinWindow = 15, -- seconds to accept the invite
+	duration = 60,
+	arena = Vector3.new(0, 400, 120),
+	dodgeReward = 60, -- gems for surviving Shark Dodge
+	pearlRewards = { 100, 60, 40 }, -- gems for 1st/2nd/3rd in Keep the Pearl
+	participationReward = 15,
+}
+
+return Config

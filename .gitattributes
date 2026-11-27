@@ -1,0 +1,8 @@
+*.rbxl binary
+*.rbxlx -diff
+*.blend binary
+*.glb binary
+*.fbx binary
+*.png binary
+*.wav binary
+*.ogg binary

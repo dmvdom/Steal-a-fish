@@ -1,0 +1,614 @@
+-- Eggs in the ocean: spawning in nests, stealing (hold E), carrying, and the guardian mobs.
+-- Every nest has a guardian sleeping next to it. Stealing one of its eggs startles it awake; it
+-- chases the thief back to the beach, then swims home and falls asleep again.
+-- The server only moves an invisible "GuardianRoot" part per guardian; clients draw and animate
+-- the creature (see client/Guardians.luau).
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local Mobs = require(Shared.Mobs)
+local FishBuilder = require(Shared.FishBuilder)
+local ClamBuilder = require(Shared.ClamBuilder)
+local DataService = require(script.Parent.DataService)
+local Net = require(script.Parent.Net)
+
+local ClamService = {}
+
+local map = workspace:WaitForChild("Map")
+local biomesFolder = map:WaitForChild("Biomes")
+local rng = Random.new()
+
+local clamFolder = Instance.new("Folder")
+clamFolder.Name = "Clams"
+clamFolder.Parent = workspace
+local guardianFolder = Instance.new("Folder")
+guardianFolder.Name = "Guardians"
+guardianFolder.Parent = workspace
+
+type Guardian = {
+	part: BasePart,
+	species: string,
+	nest: any,
+	state: string, -- "Sleep" | "Alert" | "Chase" | "Return"
+	target: Player?,
+	temp: boolean,
+	pos: Vector3,
+	half: number, -- half height (keeps it resting on the sea floor)
+	reach: number, -- catch distance
+}
+type Nest = { biome: number, home: CFrame, spots: { any }, guardian: Guardian? }
+type Spot = { part: BasePart, nest: Nest, biome: number, clam: Model?, rarity: string?, variant: string?, respawnAt: number }
+type Carry = { rarity: string, variant: string, chased: boolean, biome: number, nest: Nest?, world: number }
+type Chase = { guardian: Guardian, speed: number, start: number }
+
+local nests: { Nest } = {}
+local spots: { Spot } = {}
+local guardians: { Guardian } = {}
+local carries: { [Player]: Carry } = {}
+local chases: { [Player]: Chase } = {}
+
+---------------------------------------------------------------------------
+-- Helpers
+---------------------------------------------------------------------------
+local function pickWeighted(weights: { [string]: number }): string
+	local total = 0
+	for _, w in weights do
+		total += w
+	end
+	local r = rng:NextNumber() * total
+	for k, w in weights do
+		r -= w
+		if r <= 0 then
+			return k
+		end
+	end
+	return next(weights) :: string
+end
+
+local function rollVariant(): string
+	for i = #Config.ClamVariants, 2, -1 do
+		local v = Config.ClamVariants[i]
+		if rng:NextNumber() < v.chance then
+			return v.name
+		end
+	end
+	return "Normal"
+end
+
+local function isSpecial(rarity: string, variant: string): boolean
+	return Config.rarityIndex(rarity) >= 5 or variant == "Golden" or variant == "Diamond"
+end
+
+-- Size of each species, measured once by building its model.
+local sizeCache: { [string]: Vector3 } = {}
+local function sizeOf(species: string): Vector3
+	local s = sizeCache[species]
+	if not s then
+		local m = FishBuilder.buildSpec(Mobs.spec(species), "Normal")
+		local _, size = m:GetBoundingBox()
+		m:Destroy()
+		s = size
+		sizeCache[species] = size
+	end
+	return s
+end
+
+---------------------------------------------------------------------------
+-- Guardians
+---------------------------------------------------------------------------
+local function setState(g: Guardian, state: string)
+	g.state = state
+	g.part:SetAttribute("State", state)
+end
+
+local function setSpecies(g: Guardian, species: string)
+	g.species = species
+	local size = sizeOf(species)
+	g.half = size.Y / 2
+	g.reach = math.max(Config.SHARK_CATCH_DIST, math.max(size.X, size.Z) * 0.35)
+	g.part:SetAttribute("Species", species)
+end
+
+local function homePose(g: Guardian): CFrame
+	return g.nest.home + Vector3.new(0, g.half + 0.3, 0)
+end
+
+local function newGuardian(nest: Nest, species: string, temp: boolean): Guardian
+	local part = Instance.new("Part")
+	part.Name = "GuardianRoot"
+	part.Size = Vector3.new(2, 2, 2)
+	part.Transparency = 1
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part:SetAttribute("Biome", nest.biome)
+	local g: Guardian = { part = part, species = species, nest = nest, state = "Sleep", target = nil, temp = temp, pos = Vector3.zero, half = 2, reach = Config.SHARK_CATCH_DIST }
+	setSpecies(g, species)
+	local pose = homePose(g)
+	g.pos = pose.Position
+	part.CFrame = pose
+	setState(g, "Sleep")
+	part.Parent = guardianFolder
+	table.insert(guardians, g)
+	return g
+end
+
+local function removeGuardian(g: Guardian)
+	local i = table.find(guardians, g)
+	if i then
+		table.remove(guardians, i)
+	end
+	g.part:Destroy()
+end
+
+local function randomSpecies(biome: number): string
+	local pool = Mobs.ByArea[biome] or Mobs.ByArea[1]
+	return pool[rng:NextInteger(1, #pool)]
+end
+
+---------------------------------------------------------------------------
+-- Eggs
+---------------------------------------------------------------------------
+local function clamBillboard(model: Model, rarity: string, variant: string, world: number)
+	local root = model.PrimaryPart :: BasePart
+	local special = isSpecial(rarity, variant)
+	local g = Instance.new("BillboardGui")
+	g.Name = "ClamGui"
+	g.Size = if special then UDim2.fromScale(12, 3.2) else UDim2.fromScale(8, 2.2)
+	g.StudsOffsetWorldSpace = Vector3.new(0, if special then 6 else 4.5, 0)
+	g.MaxDistance = if special then 700 else 150
+	g.LightInfluence = 0
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.fromScale(1, 0.6)
+	t.Font = Enum.Font.FredokaOne
+	t.TextScaled = true
+	t.Text = ClamBuilder.displayName(rarity, variant, world)
+	t.TextColor3 = Config.Rarities[rarity].color
+	t.TextStrokeTransparency = 0.1
+	t.Parent = g
+	local s = t:Clone()
+	s.Position = UDim2.fromScale(0, 0.6)
+	s.Size = UDim2.fromScale(1, 0.4)
+	s.Text = if special then "RARE FIND! STEAL IT" else "STEAL"
+	s.TextColor3 = if special then Color3.fromRGB(255, 230, 90) else Color3.new(1, 1, 1)
+	s.Parent = g
+	g.Parent = root
+end
+
+local function makeEgg(spot: Spot, r: string, v: string, cf: CFrame, withPrompt: boolean): Model
+	local model = ClamBuilder.build(r, v, 1, true)
+	model:PivotTo(cf)
+	clamBillboard(model, r, v, Config.Biomes[spot.biome].world)
+	model:SetAttribute("Biome", spot.biome)
+	model:SetAttribute("Special", isSpecial(r, v))
+	if isSpecial(r, v) then
+		-- always sent to every player (even far away) so its light beacon can be spotted
+		model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	end
+	spot.clam = model
+	spot.rarity = r
+	spot.variant = v
+	if withPrompt then
+		ClamService.addPrompt(spot)
+	end
+	model.Parent = clamFolder
+	return model
+end
+
+function ClamService.addPrompt(spot: Spot)
+	local model = spot.clam :: Model
+	local r = spot.rarity :: string
+	local v = spot.variant :: string
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "StealPrompt"
+	prompt.ActionText = "Steal"
+	prompt.ObjectText = ClamBuilder.displayName(r, v, Config.Biomes[spot.biome].world)
+	prompt.HoldDuration = 0.8 + Config.rarityIndex(r) * 0.15
+	prompt.MaxActivationDistance = 12
+	prompt.RequiresLineOfSight = false
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.Parent = model.PrimaryPart
+	prompt.Triggered:Connect(function(player)
+		ClamService.trySteal(player, spot)
+	end)
+end
+
+local function spawnClam(spot: Spot)
+	if spot.clam then
+		spot.clam:Destroy()
+	end
+	local biome = Config.Biomes[spot.biome]
+	local cf = CFrame.new(spot.part.Position - Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, rng:NextNumber() * math.pi * 2, 0)
+	makeEgg(spot, pickWeighted(biome.clams), rollVariant(), cf, true)
+end
+
+-- Read the nests from the map and put a sleeping guardian next to each one.
+for i = 1, #Config.Biomes do
+	local folder = biomesFolder:FindFirstChild("Biome" .. i)
+	local nestFolder = folder and folder:FindFirstChild("Nests")
+	if nestFolder then
+		for _, nf in nestFolder:GetChildren() do
+			local home = nf:FindFirstChild("GuardianHome") :: BasePart?
+			if home then
+				local nest: Nest = { biome = i, home = home.CFrame, spots = {}, guardian = nil }
+				for _, p in nf:GetChildren() do
+					if p:IsA("BasePart") and p.Name:sub(1, 4) == "Spot" then
+						local spot: Spot = { part = p, nest = nest, biome = i, clam = nil, respawnAt = 0 }
+						table.insert(nest.spots, spot)
+						table.insert(spots, spot)
+					end
+				end
+				nest.guardian = newGuardian(nest, randomSpecies(i), false)
+				table.insert(nests, nest)
+			end
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- Carrying
+---------------------------------------------------------------------------
+local function attachCarried(player: Player, rarity: string, variant: string)
+	local character = player.Character
+	local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not character or not hrp then
+		return
+	end
+	local old = character:FindFirstChild("CarriedClam")
+	if old then
+		old:Destroy()
+	end
+	local m = ClamBuilder.build(rarity, variant, 0.75, false)
+	m.Name = "CarriedClam"
+	local root = m.PrimaryPart :: BasePart
+	root.Anchored = false
+	m:PivotTo(hrp.CFrame * CFrame.new(0, 3.3, 0))
+	local w = Instance.new("WeldConstraint")
+	w.Part0 = hrp
+	w.Part1 = root
+	w.Parent = root
+	m.Parent = character
+end
+
+function ClamService.getCarry(player: Player): Carry?
+	return carries[player]
+end
+
+local function endChase(player: Player)
+	local chase = chases[player]
+	if not chase then
+		return
+	end
+	chases[player] = nil
+	local g = chase.guardian
+	g.target = nil
+	setState(g, "Return")
+end
+
+function ClamService.clearCarry(player: Player)
+	carries[player] = nil
+	endChase(player)
+	player:SetAttribute("Carrying", nil)
+	local character = player.Character
+	local m = character and character:FindFirstChild("CarriedClam")
+	if m then
+		m:Destroy()
+	end
+end
+
+---------------------------------------------------------------------------
+-- Stealing + chase
+---------------------------------------------------------------------------
+local function startChase(player: Player, nest: Nest)
+	local biome = Config.Biomes[nest.biome]
+	local g = nest.guardian :: Guardian
+	if g.target ~= nil then
+		-- already chasing someone else: a second guardian of the same kind wakes up
+		g = newGuardian(nest, g.species, true)
+	end
+	g.target = player
+	setState(g, "Alert")
+	local speed = biome.guardSpeed
+	local profile = DataService.get(player)
+	if profile and Net.potionActive(profile, "Repel") then
+		speed *= Config.REPEL_MULT
+	end
+	chases[player] = { guardian = g, speed = speed, start = os.clock() }
+	Net.Chase:FireClient(player, "start", { biome = nest.biome, speed = speed, guardian = g.part, species = g.species })
+end
+
+function ClamService.trySteal(player: Player, spot: Spot)
+	local profile = DataService.get(player)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not profile or not spot.clam or not humanoid or humanoid.Health <= 0 then
+		return
+	end
+	if carries[player] then
+		Net.notify(player, "You're already carrying one!", Color3.fromRGB(255, 200, 80))
+		return
+	end
+	local rarity, variant = spot.rarity :: string, spot.variant :: string
+	spot.clam:Destroy()
+	spot.clam = nil
+	spot.respawnAt = os.time() + Config.CLAM_RESPAWN
+	-- picking an egg back up on the beach (after dropping it there) doesn't wake anything up
+	local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local onBeach = hrp ~= nil and hrp.Position.Z > Config.safeZAt(hrp.Position.Z)
+	local world = Config.Biomes[spot.biome].world
+	carries[player] = { rarity = rarity, variant = variant, chased = not onBeach, biome = spot.biome, nest = spot.nest, world = world }
+	player:SetAttribute("Carrying", ClamBuilder.displayName(rarity, variant, world))
+	attachCarried(player, rarity, variant)
+	if profile.tutorial == 1 then
+		profile.tutorial = if onBeach then 3 else 2
+	end
+	Net.dirty(player)
+	if not onBeach then
+		startChase(player, spot.nest)
+	end
+end
+
+---------------------------------------------------------------------------
+-- Dropped eggs (caught by a guardian, or the Drop button)
+---------------------------------------------------------------------------
+local DROPPED_LIFETIME = 45
+local dropParams = RaycastParams.new()
+dropParams.FilterType = Enum.RaycastFilterType.Exclude
+dropParams.RespectCanCollide = true -- land on the sea floor, not on see-through decorations
+
+local function dropEgg(player: Player, carry: Carry)
+	local character = player.Character
+	local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not hrp or not carry.nest then
+		return
+	end
+	local nest = carry.nest :: Nest
+	local start = hrp.Position + Vector3.new(0, 2.5, 0)
+	-- find the sea floor under the player
+	local ignore: { Instance } = { clamFolder, guardianFolder }
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(ignore, p.Character)
+		end
+	end
+	dropParams.FilterDescendantsInstances = ignore
+	local hit = workspace:Raycast(hrp.Position, Vector3.new(0, -60, 0), dropParams)
+	local floorY = if hit then hit.Position.Y else Config.Biomes[nest.biome].floorY
+	local landing = Vector3.new(start.X, floorY, start.Z)
+	local yaw = CFrame.Angles(0, rng:NextNumber() * math.pi * 2, 0)
+	local dropped: Spot = { part = hrp, nest = nest, biome = nest.biome, clam = nil, respawnAt = 0 }
+	local model = makeEgg(dropped, carry.rarity, carry.variant, CFrame.new(start) * yaw, false)
+	-- tumble down and bounce on the floor, then it can be grabbed again
+	local cfv = Instance.new("CFrameValue")
+	cfv.Value = CFrame.new(start) * yaw
+	cfv.Changed:Connect(function(cf)
+		if model.Parent then
+			model:PivotTo(cf)
+		end
+	end)
+	local tween = TweenService:Create(cfv, TweenInfo.new(0.7, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out), { Value = CFrame.new(landing) * yaw })
+	tween:Play()
+	tween.Completed:Connect(function()
+		cfv:Destroy()
+		if model.Parent and dropped.clam == model then
+			ClamService.addPrompt(dropped)
+		end
+	end)
+	task.delay(DROPPED_LIFETIME, function()
+		if dropped.clam == model then
+			model:Destroy()
+			dropped.clam = nil
+		end
+	end)
+end
+
+local function escaped(player: Player)
+	local carry = carries[player]
+	local profile = DataService.get(player)
+	endChase(player)
+	if not carry or not profile then
+		return
+	end
+	carry.chased = false
+	profile.streak += 1
+	profile.bestStreak = math.max(profile.bestStreak, profile.streak)
+	profile.escapes += 1
+	local gems = Config.escapeGems(profile.streak)
+	profile.gems += gems
+	if profile.tutorial == 2 then
+		profile.tutorial = 3
+	end
+	Net.Chase:FireClient(player, "escaped", { gems = gems, streak = profile.streak })
+	Net.dirty(player)
+end
+
+local function caught(player: Player, from: Vector3)
+	local profile = DataService.get(player)
+	local carry = carries[player]
+	if carry then
+		dropEgg(player, carry) -- the egg falls where you got hit
+	end
+	ClamService.clearCarry(player)
+	if profile then
+		profile.streak = 0
+		if profile.tutorial == 2 then
+			profile.tutorial = 1 -- lost the tutorial egg, go steal another
+		end
+		Net.dirty(player)
+	end
+	Net.Chase:FireClient(player, "caught", { from = from })
+end
+
+function ClamService.drop(player: Player)
+	local carry = carries[player]
+	if carry then
+		dropEgg(player, carry)
+		ClamService.clearCarry(player)
+		local profile = DataService.get(player)
+		if profile and profile.tutorial == 2 then
+			profile.tutorial = 1
+			Net.dirty(player)
+		end
+		Net.Chase:FireClient(player, "end", {})
+		Net.notify(player, "You dropped it!", Color3.fromRGB(255, 200, 80))
+	end
+end
+
+local function face(g: Guardian, toward: Vector3)
+	local look = toward - g.pos
+	if look.Magnitude > 0.1 then
+		g.part.CFrame = CFrame.lookAt(g.pos, g.pos + look)
+	else
+		g.part.CFrame = CFrame.new(g.pos) * g.part.CFrame.Rotation
+	end
+end
+
+RunService.Heartbeat:Connect(function(dt)
+	-- chasing guardians
+	for player, chase in chases do
+		local g = chase.guardian
+		local character = player.Character
+		local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not hrp or not g.part.Parent then
+			ClamService.clearCarry(player)
+			continue
+		end
+		-- safe once you reach the beach of the world this guardian lives in
+		if hrp.Position.Z > Config.Worlds[Config.Biomes[g.nest.biome].world].safeZ then
+			escaped(player)
+			continue
+		end
+		local target = hrp.Position + Vector3.new(0, 1, 0)
+		local elapsed = os.clock() - chase.start
+		if elapsed > 120 then
+			endChase(player)
+			continue
+		end
+		if elapsed >= Config.SHARK_DELAY then
+			if g.state ~= "Chase" then
+				setState(g, "Chase")
+			end
+			local delta = target - g.pos
+			local dist = delta.Magnitude
+			if dist <= g.reach then
+				caught(player, g.pos)
+				continue
+			end
+			-- ramp up to full speed over the first second of the chase
+			local ramp = math.clamp((elapsed - Config.SHARK_DELAY) / 1, 0.3, 1)
+			g.pos += delta.Unit * math.min(chase.speed * ramp * dt, dist)
+		end
+		face(g, target)
+	end
+	-- guardians swimming home, then falling asleep again
+	for i = #guardians, 1, -1 do
+		local g = guardians[i]
+		if g.state == "Return" then
+			local home = homePose(g)
+			local delta = home.Position - g.pos
+			local dist = delta.Magnitude
+			if g.temp and dist < 40 then
+				removeGuardian(g)
+			elseif dist < 1 then
+				g.pos = home.Position
+				g.part.CFrame = home
+				setState(g, "Sleep")
+			else
+				local speed = Config.Biomes[g.nest.biome].guardSpeed * 0.5
+				g.pos += delta.Unit * math.min(speed * dt, dist)
+				face(g, home.Position)
+			end
+		end
+	end
+end)
+
+---------------------------------------------------------------------------
+-- Cleanup + respawns + global resets
+---------------------------------------------------------------------------
+local function hookCharacter(player: Player, character: Model)
+	local humanoid = character:WaitForChild("Humanoid", 10) :: Humanoid?
+	if humanoid then
+		humanoid.Died:Connect(function()
+			if carries[player] then
+				ClamService.clearCarry(player)
+				Net.Chase:FireClient(player, "end", {})
+			end
+		end)
+	end
+end
+
+Players.PlayerAdded:Connect(function(player)
+	player.CharacterAdded:Connect(function(c)
+		hookCharacter(player, c)
+	end)
+end)
+for _, p in Players:GetPlayers() do
+	p.CharacterAdded:Connect(function(c)
+		hookCharacter(p, c)
+	end)
+	if p.Character then
+		task.spawn(hookCharacter, p, p.Character)
+	end
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	carries[player] = nil
+	endChase(player)
+end)
+
+local function resetAll(announce: boolean)
+	local specials = {}
+	for _, spot in spots do
+		spawnClam(spot)
+		local r, v = spot.rarity :: string, spot.variant :: string
+		if Config.rarityIndex(r) >= 6 or v == "Golden" or v == "Diamond" then
+			table.insert(specials, { name = ClamBuilder.displayName(r, v), biome = Config.Biomes[spot.biome].name, color = Config.Rarities[r].color })
+		end
+	end
+	-- sleeping guardians may be replaced by a different species from the area's pool
+	for _, nest in nests do
+		local g = nest.guardian :: Guardian
+		if g.state == "Sleep" then
+			setSpecies(g, randomSpecies(nest.biome))
+			g.pos = homePose(g).Position
+			g.part.CFrame = homePose(g)
+		end
+	end
+	workspace:SetAttribute("NextReset", os.time() + Config.GLOBAL_RESET)
+	if announce then
+		Net.notifyAll("ALL EGGS RESET!", Color3.fromRGB(120, 230, 255), "banner")
+		for i, s in specials do
+			if i > 4 then
+				break
+			end
+			task.delay(i * 0.6, function()
+				Net.notifyAll("A " .. s.name .. " appeared in " .. s.biome .. "!", s.color, "global")
+			end)
+		end
+	end
+end
+
+resetAll(false)
+
+task.spawn(function()
+	while true do
+		task.wait(1)
+		local now = os.time()
+		for _, spot in spots do
+			if not spot.clam and now >= spot.respawnAt then
+				spawnClam(spot)
+			end
+		end
+		if now >= (workspace:GetAttribute("NextReset") or 0) then
+			resetAll(true)
+		end
+	end
+end)
+
+return ClamService
