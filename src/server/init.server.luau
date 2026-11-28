@@ -5,6 +5,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 
 -- Build the map first (no-op if Workspace.Map was already built and saved in the place).
 require(script.Map).build()
+require(script.Map.Plaza).ensure(workspace:WaitForChild("Map")) -- Shell Square at spawn (mini-games chat)
 
 local DataService = require(script.DataService)
 local Net = require(script.Net)

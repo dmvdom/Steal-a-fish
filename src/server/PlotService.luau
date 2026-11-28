@@ -714,7 +714,10 @@ local function onCharacter(player: Player, character: Model)
 		return
 	end
 	task.wait(0.1)
-	PlotService.teleportHome(player)
+	-- everyone spawns in Shell Square, facing the sea (shared/HubLayout); the Home button still
+	-- takes you to your base
+	local sp = require(Shared.HubLayout).spawn
+	character:PivotTo(sp * CFrame.new(math.random(-3, 3), 0, math.random(-2, 2)))
 	PlotService.refreshFollowers(player)
 end
 

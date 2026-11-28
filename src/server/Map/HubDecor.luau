@@ -1,6 +1,7 @@
 -- Beach decorations: pier into the sea, pixel palms, umbrellas, sandcastles, title board,
 -- lighthouse and buoys along the shoreline.
 local Config = require(game.ReplicatedStorage.Shared.Config)
+local HubLayout = require(game.ReplicatedStorage.Shared.HubLayout) -- keeps props out of Shell Square
 local Util = require(script.Parent.Util)
 local D = Util.D
 
@@ -40,7 +41,7 @@ return function(hub: Folder)
 	end
 	for _ = 1, 26 do
 		local x, z = rng:NextNumber(-335, 335), rng:NextNumber(26, 104)
-		if math.abs(x) > 26 then
+		if math.abs(x) > 26 and not HubLayout.inPlaza(x, z) then
 			palm(x, z, rng:NextInteger(6, 9))
 		end
 	end
@@ -52,7 +53,7 @@ return function(hub: Folder)
 	local cols = { Color3.fromRGB(255, 90, 90), Color3.fromRGB(255, 210, 70), Color3.fromRGB(80, 180, 255), Color3.fromRGB(120, 230, 120) }
 	for _ = 1, 14 do
 		local x, z = rng:NextNumber(-330, 330), rng:NextNumber(28, 100)
-		if math.abs(x) > 26 then
+		if math.abs(x) > 26 and not HubLayout.inPlaza(x, z) then
 			D({ Size = Vector3.new(0.5, 8, 0.5), Position = Vector3.new(x, 4, z), Color = Color3.new(1, 1, 1), Parent = f })
 			D({ Size = Vector3.new(9, 0.8, 9), Position = Vector3.new(x, 8.2, z), Color = cols[rng:NextInteger(1, #cols)], Parent = f })
 			D({ Size = Vector3.new(5, 0.8, 5), Position = Vector3.new(x, 9, z), Color = Color3.new(1, 1, 1), Parent = f })
@@ -63,7 +64,7 @@ return function(hub: Folder)
 	-- sandcastles
 	for _ = 1, 6 do
 		local x, z = rng:NextNumber(-320, 320), rng:NextNumber(30, 100)
-		if math.abs(x) > 26 then
+		if math.abs(x) > 26 and not HubLayout.inPlaza(x, z) then
 			local sand = Color3.fromRGB(225, 195, 130)
 			D({ Size = Vector3.new(6, 2, 6), Position = Vector3.new(x, 1, z), Color = sand, Material = Enum.Material.Sand, CanCollide = true, Parent = f })
 			for _, o in { { -2, -2 }, { 2, -2 }, { -2, 2 }, { 2, 2 } } do
@@ -74,15 +75,7 @@ return function(hub: Folder)
 		end
 	end
 
-	-- title board over the boardwalk
-	for _, sx in { -1, 1 } do
-		for s = 0, 7 do
-			D({ Size = Vector3.new(2.5, 3.6, 2.5), Position = Vector3.new(sx * 24, 1.8 + s * 3.6, 32), Color = if s % 2 == 0 then Color3.fromRGB(215, 185, 110) else Color3.fromRGB(40, 150, 220), Material = Enum.Material.Wood, CanCollide = true, Parent = f })
-		end
-	end
-	local board = D({ Size = Vector3.new(50, 12, 1.5), Position = Vector3.new(0, 25, 32), Color = Color3.fromRGB(25, 70, 130), CanCollide = true, Parent = f })
-	Util.surfaceText(board, Enum.NormalId.Front, "STEAL A FISH\nDive in to find eggs!", Color3.fromRGB(255, 220, 80), 20)
-	Util.surfaceText(board, Enum.NormalId.Back, "STEAL A FISH", Color3.fromRGB(255, 220, 80), 20)
+	-- (the old title board stood where Shell Square's "STEAL A FISH" arch is now: Map/Plaza.luau)
 
 	-- lighthouse
 	local lx, lz = 320, 60
