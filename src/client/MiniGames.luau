@@ -795,6 +795,37 @@ remote.OnClientEvent:Connect(function(kind, info)
 		Hud.notify("The edge is melting! Move to the middle!", Color3.fromRGB(255, 140, 220), "big")
 	elseif kind == "boss" then
 		Hud.notify(string.upper(info.name) .. "!", Color3.fromRGB(255, 140, 60), "banner")
+	elseif kind == "cannon" then
+		-- cannonballs arc out of the portholes onto the red circles
+		Effects.sound(SFX.slam, 0.2)
+		for _, pos in info.targets do
+			local ball = Instance.new("Part")
+			ball.Shape = Enum.PartType.Ball
+			ball.Size = Vector3.new(2.6, 2.6, 2.6)
+			ball.Color = Color3.fromRGB(35, 35, 45)
+			ball.Material = Enum.Material.Metal
+			ball.Anchored = true
+			ball.CanCollide = false
+			ball.CanQuery = false
+			ball.CanTouch = false
+			ball.CFrame = CFrame.new(info.from)
+			ball.Parent = PropAnim.localFolder()
+			local mid = (info.from + pos) / 2 + Vector3.new(0, 14, 0)
+			TweenService:Create(ball, TweenInfo.new(info.fall * 0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = CFrame.new(mid) }):Play()
+			task.delay(info.fall * 0.5, function()
+				TweenService:Create(ball, TweenInfo.new(info.fall * 0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = CFrame.new(pos + Vector3.new(0, 1.3, 0)) }):Play()
+			end)
+			Debris:AddItem(ball, info.fall + 0.1)
+		end
+	elseif kind == "spin" then
+		Hud.notify("IT'S SPINNING! JUMP OVER IT!", Color3.fromRGB(255, 90, 60), "banner")
+	elseif kind == "dizzy" then
+		Hud.notify("It's dizzy! Hit the barnacles on its back!", Color3.fromRGB(255, 230, 90), "big")
+	elseif kind == "thieves" then
+		Hud.notify("Thief crabs! Tag them before they steal your power-up!", Color3.fromRGB(170, 160, 255), "big")
+	elseif kind == "tagged" then
+		Effects.sound(SFX.coin, 0.4)
+		floatText(info.pos, "TAGGED!", Color3.fromRGB(170, 160, 255))
 	elseif kind == "bossslam" then
 		Effects.sound(SFX.slam, 0.3)
 		Effects.shake(0.25, 0.8)
