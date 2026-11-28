@@ -60,7 +60,7 @@ function Powerups.movement(p: Player)
 		return
 	end
 	local ws, jh = MG.walkSpeed, MG.jumpHeight
-	if p:GetAttribute("Frozen") then
+	if p:GetAttribute("Frozen") or p:GetAttribute("OnRock") then
 		ws, jh = 0, 0
 	else
 		if Powerups.has(p, "Turbo") then
@@ -88,6 +88,7 @@ function Powerups.clearPlayer(p: Player)
 	end
 	p:SetAttribute("Inked", nil)
 	p:SetAttribute("Frozen", nil)
+	p:SetAttribute("OnRock", nil)
 	local c = p.Character
 	local h = c and c:FindFirstChildOfClass("Humanoid")
 	if h then

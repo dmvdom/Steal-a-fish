@@ -497,7 +497,11 @@ Config.MiniGames = {
 		Treasure = { name = "Treasure Rush", duration = 60, goal = "Grab coins (1), gems (3) and chests (10)!" },
 		Tiles = { name = "Jelly Drop", duration = 90, goal = "Tiles fall when you step on them. Don't fall!" },
 		Race = { name = "Current Run", duration = 120, goal = "Race to the finish! Checkpoints save you." },
+		Boss = { name = "Boss Lagoon", duration = 180, goal = "Dodge its slams, then hit the glowing weak spot together!" },
 	},
+	-- Co-op bosses in the Boss Lagoon: one surfaces every `interval` seconds (first after `first`),
+	-- everyone is invited for `callWindow` seconds. Getting hit = `respawn` seconds on the rock.
+	boss = { interval = 900, first = 300, callWindow = 30, respawn = 3, hitCooldown = 1 },
 	powerups = {
 		Turbo = { name = "Turbo Fin", duration = 8, prop = "TurboFin", color = rgb(70, 170, 255), desc = "Super speed" },
 		Spring = { name = "Spring Shell", duration = 10, prop = "SpringShell", color = rgb(90, 230, 160), desc = "Super jump" },

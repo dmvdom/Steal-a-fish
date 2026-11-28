@@ -18,6 +18,7 @@ local GAME_COLORS = {
 	Treasure = rgb(255, 205, 60),
 	Tiles = rgb(190, 110, 255),
 	Race = rgb(70, 200, 255),
+	Boss = rgb(255, 120, 40),
 }
 Island.colors = GAME_COLORS
 
@@ -200,6 +201,7 @@ local GAME_TITLES = {
 	Treasure = "TREASURE RUSH - Wreck Cove\nCoins on the sand, gems up the mast, chests in the hold!",
 	Tiles = "JELLY DROP - Jellyfish Bloom\nTiles pop when you step. Last one up wins!",
 	Race = "CURRENT RUN - Kelp Current Course\nRace through the kelp to the lighthouse!",
+	Boss = "BOSS LAGOON\nA boss surfaces every 15 minutes. Team up to beat it!",
 }
 Island.titles = GAME_TITLES
 
@@ -739,6 +741,38 @@ local function raceCourse(root: Folder)
 end
 
 ---------------------------------------------------------------------------
+-- Boss Lagoon (greybox): a lagoon pool where the boss surfaces, rocks for cover and the respawn
+-- rock on the lobby side
+---------------------------------------------------------------------------
+local function bossArena(root: Folder)
+	local f = Util.folder("BossArena", root)
+	local z = Layout.zones.Boss
+	local B = Layout.boss
+	arenaBase(f, "Boss", rgb(225, 210, 170), Enum.Material.Sand)
+	local pool = disc(f, z.arena.Position + Vector3.new(0, 0.15, 0), 24, 0.3, rgb(40, 120, 190), Enum.Material.Glass, "Lagoon")
+	pool.CanCollide = false
+	pool.Transparency = 0.2
+	for k = 0, 15 do
+		local a = k / 16 * math.pi * 2
+		D({ Name = "PoolStone", Size = Vector3.new(4, 1.4, 4), CFrame = acf("Boss", math.cos(a) * 25, 0.7, math.sin(a) * 25) * CFrame.Angles(0, a, 0), Color = rgb(140, 130, 115), Material = Enum.Material.Slate, Parent = f })
+	end
+	for _, c in B.cover do
+		local p = Layout.arenaAt("Boss", c[1], 0, c[2])
+		Util.rock(f, p.X, p.Y, p.Z, 6, rgb(120, 110, 100))
+	end
+	-- the respawn rock: hit players wait here for a few seconds
+	local r = B.rock
+	local top = Layout.arenaAt("Boss", r[1], r[2], r[3])
+	disc(f, top, B.rockRadius, r[2], rgb(110, 100, 92), Enum.Material.Slate, "RespawnRock")
+	disc(f, top + Vector3.new(0, 0.1, 0), B.rockRadius - 1.5, 0.2, rgb(120, 230, 255), Enum.Material.Neon, "RespawnGlow").CanCollide = false
+	local s = sign(f, acf("Boss", r[1], r[2] + 7, r[3] + 3) * CFrame.Angles(0, math.pi, 0), Vector3.new(14, 2.5, 0.5), "RESPAWN ROCK", rgb(30, 40, 80), Color3.new(1, 1, 1), 30)
+	s.TextStrokeTransparency = 0
+	for k = 0, 7 do
+		prop("Buoy", ring(z, z.arenaRadius + 10, k * math.pi / 4, -8), f, { shadow = false })
+	end
+end
+
+---------------------------------------------------------------------------
 function Island.ensure(map: Instance): Folder
 	local existing = map:FindFirstChild("MiniGameIsland")
 	if existing then
@@ -747,7 +781,9 @@ function Island.ensure(map: Instance): Folder
 	local root = Instance.new("Folder")
 	root.Name = "MiniGameIsland"
 	plaza(root)
-	for _, id in Layout.order do
+	local zoneIds = table.clone(Layout.order)
+	table.insert(zoneIds, Layout.bossId)
+	for _, id in zoneIds do
 		local ok, err = pcall(function()
 			bridge(Util.folder(id .. "Bridge", root), id)
 			lobby(root, id)
@@ -756,7 +792,7 @@ function Island.ensure(map: Instance): Folder
 			warn("[MiniGameIsland] lobby", id, err)
 		end
 	end
-	for _, build in { dodgeArena, pearlArena, treasureArena, tilesArena, raceCourse } do
+	for _, build in { dodgeArena, pearlArena, treasureArena, tilesArena, raceCourse, bossArena } do
 		local ok, err = pcall(build, root)
 		if not ok then
 			warn("[MiniGameIsland] arena:", err)

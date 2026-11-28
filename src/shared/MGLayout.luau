@@ -11,7 +11,8 @@ Layout.center = C
 Layout.Y = C.Y
 Layout.plazaRadius = 70
 Layout.spawn = CFrame.lookAt(C + Vector3.new(0, 3, 40), C + Vector3.new(0, 3, 0))
-Layout.portal = CFrame.lookAt(C + Vector3.new(0, 0, 60), C) -- faces the plaza centre
+-- faces the plaza centre; off to the side so the Boss Lagoon bridge (angle 90) is clear
+Layout.portal = CFrame.lookAt(C + Vector3.new(math.cos(math.rad(162)) * 60, 0, math.sin(math.rad(162)) * 60), C)
 Layout.oddsBoard = CFrame.lookAt(C + Vector3.new(-30, 0, 52), C + Vector3.new(0, 0, 10))
 Layout.host = CFrame.lookAt(C + Vector3.new(26, 0, 46), C + Vector3.new(0, 0, 30))
 Layout.killY = C.Y - 140 -- below this (near the island) you're put back on the plaza
@@ -39,7 +40,8 @@ export type Zone = {
 }
 
 Layout.zones = {} :: { [string]: Zone }
-Layout.order = { "Dodge", "Pearl", "Treasure", "Tiles", "Race" }
+Layout.order = { "Dodge", "Pearl", "Treasure", "Tiles", "Race" } -- the five queue-pad games
+Layout.bossId = "Boss" -- the sixth zone: co-op bosses on a timer
 
 local DEFS = {
 	Dodge = { angle = -90, radius = 64 },
@@ -47,6 +49,7 @@ local DEFS = {
 	Treasure = { angle = 54, radius = 72 },
 	Tiles = { angle = 126, radius = 46 },
 	Race = { angle = 198, radius = 0 },
+	Boss = { angle = 90, radius = 66 },
 }
 
 for id, d in DEFS do
@@ -73,11 +76,25 @@ Layout.lobbyHalf = LOBBY_HALF
 Layout.podiumSpots = { Vector3.new(0, 4.8, 0), Vector3.new(6.2, 3.3, 0), Vector3.new(-6.2, 2.3, 0) }
 
 -- Map names (each game has its own themed map)
-Layout.mapNames = { Dodge = "Reef Ring", Pearl = "Sunken Plaza", Treasure = "Wreck Cove", Tiles = "Jellyfish Bloom", Race = "Kelp Current Course" }
+Layout.mapNames = { Dodge = "Reef Ring", Pearl = "Sunken Plaza", Treasure = "Wreck Cove", Tiles = "Jellyfish Bloom", Race = "Kelp Current Course", Boss = "Boss Lagoon" }
 
 -- Arena-local point -> world (x right, y up, +z = toward the plaza)
 function Layout.arenaAt(id: string, x: number, y: number, z: number): Vector3
 	return Layout.zones[id].arena:PointToWorldSpace(Vector3.new(x, y, z))
+end
+
+---------------------------------------------------------------------------
+-- Boss Lagoon: a round lagoon where a co-op boss surfaces. Getting hit sends you to the respawn
+-- rock (on the lobby side) for a few seconds; nobody is ever knocked out.
+---------------------------------------------------------------------------
+Layout.boss = {
+	rock = { 0, 8, 56 }, -- arena-local x, top height, z of the respawn rock
+	rockRadius = 7,
+	cover = { { -30, -18 }, { 32, -22 }, { -14, 30 }, { 22, 26 } }, -- rocks to hide behind { x, z }
+}
+function Layout.bossRockCF(): CFrame
+	local r = Layout.boss.rock
+	return Layout.zones.Boss.arena * CFrame.new(r[1], r[2] + 3, r[3]) * CFrame.Angles(0, 0, 0)
 end
 
 ---------------------------------------------------------------------------

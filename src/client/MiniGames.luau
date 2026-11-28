@@ -101,6 +101,12 @@ Ui.new("UIListLayout", { Padding = UDim.new(0, 2), Parent = board })
 local goalLabel = Ui.label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 150), Size = UDim2.fromOffset(640, 34), TextColor3 = Color3.fromRGB(255, 255, 255), Visible = false, Parent = gui })
 local big = Ui.label({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.fromOffset(420, 130), TextColor3 = Color3.fromRGB(255, 230, 90), StrokeThickness = 4, Visible = false, Parent = gui })
 
+-- boss health bar (Boss Lagoon)
+local bossBar = Ui.panel({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 104), Size = UDim2.fromOffset(460, 44), Visible = false, Parent = gui }, Color3.fromRGB(40, 20, 30))
+local bossFill = Ui.new("Frame", { BackgroundColor3 = Color3.fromRGB(240, 70, 60), BorderSizePixel = 0, Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 1, -12), Parent = bossBar })
+Ui.corner(10).Parent = bossFill
+local bossLabel = Ui.label({ Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = bossBar })
+
 ---------------------------------------------------------------------------
 -- hearts (Shark Dodge): pixel hearts above the round panel; a lost heart shakes, cracks,
 -- splits in two and falls apart in pixel shards; the last one left beats red
@@ -685,13 +691,22 @@ remote.OnClientEvent:Connect(function(kind, info)
 		local my = inviteToken
 		inviteZone = info.zone
 		invite.Visible = not player:GetAttribute("InMiniGame")
-		inviteTitle.Text = "FEATURED: " .. string.upper(info.name)
+		inviteTitle.Text = if info.boss then "A BOSS SURFACED!" else "FEATURED: " .. string.upper(info.name)
+		if info.boss then
+			Hud.notify("A boss surfaced in the Boss Lagoon!", Color3.fromRGB(255, 140, 60), "banner")
+			Effects.sound(SFX.slam, 0.4)
+		end
 		task.spawn(function()
 			for t = info.seconds, 1, -1 do
 				if my ~= inviteToken or not invite.Visible then
 					return
 				end
-				inviteSub.Text = "Double gifts! Join now - starts in " .. t .. "s"
+				if info.boss then
+					local eggs = info.eggs and (info.eggs - (info.seconds - t))
+					inviteSub.Text = (if eggs and eggs > 0 then string.format("Your eggs hatch in %d:%02d - fight while you wait! ", eggs // 60, eggs % 60) else "Team up and beat it! ") .. t .. "s"
+				else
+					inviteSub.Text = "Double gifts! Join now - starts in " .. t .. "s"
+				end
 				task.wait(1)
 			end
 			if my == inviteToken then
@@ -738,6 +753,11 @@ remote.OnClientEvent:Connect(function(kind, info)
 		if info.hearts and info.hearts ~= heartCount then
 			setHearts(info.hearts, info.hearts < heartCount)
 		end
+		if info.bossHp then
+			bossBar.Visible = true
+			bossFill.Size = UDim2.new(math.clamp(info.bossHp / math.max(info.bossMax, 1), 0, 1), -12, 1, -12)
+			bossLabel.Text = string.format("%s   %d / %d", string.upper(info.bossName or "BOSS"), info.bossHp, info.bossMax)
+		end
 		timer.Text = string.format("Time left: %ds", math.max(0, math.ceil(info.timeLeft or 0)))
 		statLabel.Text = info.stat or ""
 		mineLabel.Text = info.mine or ""
@@ -773,6 +793,39 @@ remote.OnClientEvent:Connect(function(kind, info)
 		Effects.burst(info.pos, Color3.fromRGB(160, 150, 135), 0)
 	elseif kind == "melt" then
 		Hud.notify("The edge is melting! Move to the middle!", Color3.fromRGB(255, 140, 220), "big")
+	elseif kind == "boss" then
+		Hud.notify(string.upper(info.name) .. "!", Color3.fromRGB(255, 140, 60), "banner")
+	elseif kind == "bossslam" then
+		Effects.sound(SFX.slam, 0.3)
+		Effects.shake(0.25, 0.8)
+		for _, pos in info.targets do
+			local ring = Instance.new("Part")
+			ring.Anchored = true
+			ring.CanCollide = false
+			ring.CanQuery = false
+			ring.Material = Enum.Material.Neon
+			ring.Color = Color3.fromRGB(255, 200, 150)
+			ring.Size = Vector3.new(2, 0.4, 2)
+			ring.CFrame = CFrame.new(pos + Vector3.new(0, 0.6, 0))
+			ring.Parent = PropAnim.localFolder()
+			TweenService:Create(ring, TweenInfo.new(0.45), { Size = Vector3.new(18, 0.4, 18), Transparency = 1 }):Play()
+			Debris:AddItem(ring, 0.5)
+		end
+	elseif kind == "stun" then
+		Hud.notify("It's stuck! Hit the glowing weak spot!", Color3.fromRGB(255, 230, 90), "big")
+	elseif kind == "bosshit" then
+		Effects.sound(SFX.coin, 0.5)
+		floatText(info.pos, "HIT!", Color3.fromRGB(255, 230, 90))
+	elseif kind == "rock" then
+		Hud.notify("Ouch! Back in " .. info.seconds .. "s...", Color3.fromRGB(255, 120, 110), "big")
+		Effects.shake(0.3, 1)
+	elseif kind == "phase2" then
+		Hud.notify(string.upper(info.name) .. " IS ANGRY!", Color3.fromRGB(255, 80, 60), "banner")
+	elseif kind == "bossdown" then
+		Hud.notify("BOSS DEFEATED!", Color3.fromRGB(255, 230, 90), "banner")
+		Effects.confetti(gui, { Color3.fromRGB(255, 220, 90), Color3.fromRGB(255, 120, 60), Color3.new(1, 1, 1) }, 50)
+	elseif kind == "bossescape" then
+		Hud.notify("The boss got away...", Color3.fromRGB(200, 200, 220), "banner")
 	elseif kind == "chomp" then
 		Hud.notify("CHOMP! A giant clam snapped shut - back to the checkpoint", Color3.fromRGB(230, 170, 255), "big")
 		Effects.shake(0.3, 1)
@@ -844,6 +897,7 @@ remote.OnClientEvent:Connect(function(kind, info)
 		showResults(info)
 	elseif kind == "ended" then
 		panel.Visible = false
+		bossBar.Visible = false
 		heartBar.Visible = false
 		goalLabel.Visible = false
 	elseif kind == "gift" then

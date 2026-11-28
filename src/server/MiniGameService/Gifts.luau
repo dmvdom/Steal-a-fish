@@ -137,6 +137,7 @@ function Gifts.oddsText(): string
 		table.insert(lines, "   Egg: " .. table.concat(eggs, ", "))
 	end
 	table.insert(lines, "Featured game = 2 gifts!")
+	table.insert(lines, "Boss fights: the tier goes by your weak-spot hits. All gifts are free.")
 	return table.concat(lines, "\n")
 end
 

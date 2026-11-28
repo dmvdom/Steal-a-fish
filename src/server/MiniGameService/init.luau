@@ -30,6 +30,7 @@ local GAMES = {
 	Treasure = require(script.Games.Treasure),
 	Tiles = require(script.Games.Tiles),
 	Race = require(script.Games.Race),
+	Boss = require(script.Games.Boss),
 }
 
 local rng = Random.new()
@@ -63,7 +64,10 @@ type ZoneState = {
 	round: any,
 }
 local zones: { [string]: ZoneState } = {}
-for _, id in Layout.order do
+local zoneIds = table.clone(Layout.order)
+table.insert(zoneIds, Layout.bossId)
+local nextBossAt = os.clock() + MG.boss.first
+for _, id in zoneIds do
 	local lobby = island:FindFirstChild(id .. "Lobby")
 	local status = lobby and lobby:FindFirstChild("PadStatus")
 	local bb = status and status:FindFirstChild("Status")
@@ -124,6 +128,9 @@ local function setLabel(z: ZoneState)
 		z.label.Text = string.format("%s\nIN PROGRESS  %ds", string.upper(name), left) .. star
 	elseif z.status == "countdown" then
 		z.label.Text = string.format("%s\nStarting in %ds", string.upper(name), math.max(0, math.ceil(z.countdownEnd - os.clock()))) .. star
+	elseif z.id == Layout.bossId then
+		local left = math.max(0, math.ceil(nextBossAt - os.clock()))
+		z.label.Text = string.format("BOSS LAGOON\nNext boss in %d:%02d", left // 60, left % 60)
 	else
 		z.label.Text = string.upper(name) .. "\nSTAND HERE TO PLAY" .. star
 	end
@@ -431,10 +438,11 @@ task.spawn(function()
 		for _, z in zones do
 			if z.status ~= "running" then
 				local list = onPad(z)
-				if z.status == "idle" and #list > 0 then
+				local isBoss = z.id == Layout.bossId
+				if z.status == "idle" and #list > 0 and not isBoss then
 					z.status = "countdown"
 					z.countdownEnd = now + MG.queueTime
-				elseif z.status == "countdown" and #list == 0 and not z.featured then
+				elseif z.status == "countdown" and #list == 0 and not z.featured and not isBoss then
 					z.status = "idle"
 				elseif z.status == "countdown" and now >= z.countdownEnd then
 					startZone(z, list)
@@ -486,7 +494,7 @@ task.spawn(function()
 		end
 		local idle = {}
 		for _, z in zones do
-			if z.status == "idle" then
+			if z.status == "idle" and z.id ~= Layout.bossId then
 				table.insert(idle, z)
 			end
 		end
@@ -496,6 +504,46 @@ task.spawn(function()
 			z.status = "countdown"
 			z.countdownEnd = os.clock() + MG.featuredWindow
 			Net.MiniGame:FireAllClients("invite", { zone = z.id, name = MG.games[z.id].name, seconds = MG.featuredWindow })
+		end
+	end
+end)
+
+-- the boss timer: a boss surfaces every few minutes and everyone gets an invite (players with
+-- eggs hatching are told how long they have)
+local function soonestHatch(p: Player): number?
+	local profile = DataService.get(p)
+	local best: number? = nil
+	if profile then
+		for _, e in profile.tankContent do
+			if e.kind == "clam" and Config.Rarities[e.rarity] then
+				local left = e.placedAt + Config.Rarities[e.rarity].hatch - os.time()
+				if left > 0 and (not best or left < best) then
+					best = left
+				end
+			end
+		end
+	end
+	return best
+end
+
+function MiniGameService.callBoss()
+	local z = zones[Layout.bossId]
+	if z.status ~= "idle" then
+		return
+	end
+	nextBossAt = os.clock() + MG.boss.interval
+	z.status = "countdown"
+	z.countdownEnd = os.clock() + MG.boss.callWindow
+	for _, p in Players:GetPlayers() do
+		Net.MiniGame:FireClient(p, "invite", { zone = z.id, name = "A BOSS SURFACED", boss = true, seconds = MG.boss.callWindow, eggs = soonestHatch(p) })
+	end
+end
+
+task.spawn(function()
+	while true do
+		task.wait(1)
+		if os.clock() >= nextBossAt and #Players:GetPlayers() > 0 then
+			MiniGameService.callBoss()
 		end
 	end
 end)
@@ -542,6 +590,10 @@ end)
 -- Studio: start a zone's game right away with the asking player (and anyone on its pad).
 function MiniGameService.debugStart(player: Player, which: any)
 	if not RunService:IsStudio() then
+		return
+	end
+	if which == "BossCall" then
+		MiniGameService.callBoss()
 		return
 	end
 	local id = if type(which) == "string" and zones[which] then which elseif which == "pearl" then "Pearl" else "Dodge"
