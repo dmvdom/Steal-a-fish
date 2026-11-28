@@ -143,8 +143,8 @@ Layout.wreck = {
 	mastX = 6,
 	yardY = 24,
 	nestY = 38,
-	cannon = { -27, 0 }, -- x, z on the quarterdeck
-	bowTarget = { 25, 0 },
+	cannon = { -27, -6 }, -- x, z on the quarterdeck (off to one side so the flight misses the mast)
+	bowTarget = { 22, -6 },
 	gangplanks = { { -12, 1 }, { 16, -1 } }, -- x, side (+1 = +z side)
 }
 function Layout.shipAt(x: number, y: number, z: number): Vector3

@@ -82,7 +82,7 @@ Ui.button({ Position = UDim2.new(0.5, 6, 1, -58), Size = UDim2.new(0.5, -18, 0, 
 	invite.Visible = false
 end).Parent = invite
 local inviteToken = 0
-local frenzyShown = false
+local frenzyShown = false -- Shark Dodge frenzy banner shown this round
 
 ---------------------------------------------------------------------------
 -- queue hint, round panel, countdown
@@ -100,6 +100,161 @@ Ui.new("UIListLayout", { Padding = UDim.new(0, 2), Parent = board })
 
 local goalLabel = Ui.label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 150), Size = UDim2.fromOffset(640, 34), TextColor3 = Color3.fromRGB(255, 255, 255), Visible = false, Parent = gui })
 local big = Ui.label({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.fromOffset(420, 130), TextColor3 = Color3.fromRGB(255, 230, 90), StrokeThickness = 4, Visible = false, Parent = gui })
+
+---------------------------------------------------------------------------
+-- hearts (Shark Dodge): pixel hearts above the round panel; a lost heart shakes, cracks,
+-- splits in two and falls apart in pixel shards; the last one left beats red
+---------------------------------------------------------------------------
+local HEART = { ".XX..XX.", "XXXXXXXX", "XXXXXXXX", ".XXXXXX.", "..XXXX..", "...XX..." }
+local PX = 6 -- pixel size
+local RED, RED_D, SHINE = Color3.fromRGB(255, 60, 80), Color3.fromRGB(190, 25, 50), Color3.fromRGB(255, 200, 210)
+local heartBar = Ui.new("Frame", { Name = "Hearts", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 0, -8), Size = UDim2.fromOffset(250, 6 * PX), Visible = false, Parent = panel })
+type HeartSlot = { holder: Frame, halves: { Frame }, empty: Frame, scale: UIScale, alive: boolean }
+local hearts: { HeartSlot } = {}
+
+local function heartPixels(parent: Instance, c0: number, c1: number, color: Color3?, offsetCol: number)
+	for row, line in HEART do
+		for col = c0, c1 do
+			if line:sub(col, col) == "X" then
+				local c = color or (if row == 2 and col == 2 then SHINE elseif row >= 4 then RED_D else RED)
+				Ui.new("Frame", {
+					Position = UDim2.fromOffset((col - 1 - offsetCol) * PX, (row - 1) * PX),
+					Size = UDim2.fromOffset(PX, PX),
+					BackgroundColor3 = c,
+					BorderSizePixel = 0,
+					Parent = parent,
+				})
+			end
+		end
+	end
+end
+
+for i = 1, 3 do
+	local holder = Ui.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(4 + (i - 1) * (8 * PX + 10), 0), Size = UDim2.fromOffset(8 * PX, 6 * PX), Parent = heartBar })
+	local scale = Ui.new("UIScale", { Parent = holder })
+	local empty = Ui.new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false, Parent = holder })
+	heartPixels(empty, 1, 8, Color3.fromRGB(70, 75, 95), 0)
+	local left = Ui.new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(4 * PX, 6 * PX), Parent = holder })
+	local right = Ui.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(4 * PX, 0), Size = UDim2.fromOffset(4 * PX, 6 * PX), Parent = holder })
+	heartPixels(left, 1, 4, nil, 0)
+	heartPixels(right, 5, 8, nil, 4)
+	hearts[i] = { holder = holder, halves = { left, right }, empty = empty, scale = scale, alive = true }
+end
+
+local function resetHeart(h: HeartSlot, alive: boolean)
+	h.alive = alive
+	h.empty.Visible = not alive
+	h.holder.Rotation = 0
+	h.scale.Scale = 1
+	for k, half in h.halves do
+		half.Visible = alive
+		half.Rotation = 0
+		half.Position = UDim2.fromOffset((k - 1) * 4 * PX, 0)
+		for _, px in half:GetChildren() do
+			if px:IsA("Frame") then
+				px.BackgroundTransparency = 0
+			end
+		end
+	end
+end
+
+local function breakHeart(h: HeartSlot)
+	if not h.alive then
+		return
+	end
+	h.alive = false
+	task.spawn(function()
+		-- shake
+		for _, r in { -16, 14, -10, 8, 0 } do
+			h.holder.Rotation = r
+			task.wait(0.04)
+		end
+		-- crack: flash white for a moment
+		for _, half in h.halves do
+			for _, px in half:GetChildren() do
+				if px:IsA("Frame") then
+					px.BackgroundColor3 = Color3.new(1, 1, 1)
+				end
+			end
+		end
+		task.wait(0.06)
+		for _, half in h.halves do
+			for _, px in half:GetChildren() do
+				if px:IsA("Frame") then
+					px.BackgroundColor3 = RED
+				end
+			end
+		end
+		-- split: the halves tip apart and fall, fading out
+		h.empty.Visible = true
+		for k, half in h.halves do
+			local dir = if k == 1 then -1 else 1
+			TweenService:Create(half, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+				Rotation = dir * 35,
+				Position = UDim2.fromOffset((k - 1) * 4 * PX + dir * 18, 70),
+			}):Play()
+			for _, px in half:GetChildren() do
+				if px:IsA("Frame") then
+					TweenService:Create(px, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { BackgroundTransparency = 1 }):Play()
+				end
+			end
+		end
+		-- pixel shards
+		for _ = 1, 8 do
+			local shard = Ui.new("Frame", {
+				Position = UDim2.fromOffset(4 * PX - 3, 2 * PX),
+				Size = UDim2.fromOffset(5, 5),
+				BackgroundColor3 = if math.random() < 0.5 then RED else SHINE,
+				BorderSizePixel = 0,
+				Parent = h.holder,
+			})
+			TweenService:Create(shard, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Position = UDim2.fromOffset(4 * PX + math.random(-40, 40), 2 * PX + math.random(-30, 40)),
+				Rotation = math.random(-180, 180),
+				BackgroundTransparency = 1,
+			}):Play()
+			Debris:AddItem(shard, 0.55)
+		end
+		task.wait(0.75)
+		for _, half in h.halves do
+			half.Visible = false
+		end
+	end)
+end
+
+local heartCount = 3
+local function setHearts(n: number, animate: boolean)
+	for i, h in hearts do
+		if i <= n then
+			if not h.alive then
+				resetHeart(h, true)
+			end
+		elseif h.alive then
+			if animate then
+				breakHeart(h)
+			else
+				resetHeart(h, false)
+			end
+		end
+	end
+	heartCount = n
+end
+
+-- the last heart beats
+task.spawn(function()
+	while true do
+		task.wait(0.05)
+		local beat = heartBar.Visible and heartCount == 1
+		for i, h in hearts do
+			if beat and i == 1 and h.alive then
+				local t = os.clock() % 0.8
+				h.scale.Scale = if t < 0.12 then 1.25 elseif t < 0.24 then 1.05 elseif t < 0.36 then 1.18 else 1
+			elseif h.alive then
+				h.scale.Scale = 1
+			end
+		end
+	end
+end)
 
 local function setBoard(rows)
 	for _, c in board:GetChildren() do
@@ -257,11 +412,24 @@ CollectionService:GetInstanceAddedSignal("JumpPad"):Connect(refreshPads)
 CollectionService:GetInstanceRemovedSignal("JumpPad"):Connect(refreshPads)
 refreshPads()
 local lastLaunch = 0
+-- The Humanoid brakes sideways speed in the air when no key is held, so a launch keeps its
+-- sideways speed until you land; your keys still steer a little.
+local flight: { vel: Vector3, started: number }? = nil
 
 RunService.Heartbeat:Connect(function()
 	local c = player.Character
 	local root = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local h = c and c:FindFirstChildOfClass("Humanoid")
+	if flight and root and h then
+		local air = os.clock() - flight.started
+		if air > 3 or (air > 0.25 and h.FloorMaterial ~= Enum.Material.Air) then
+			flight = nil
+		else
+			local v = root.AssemblyLinearVelocity
+			local steer = h.MoveDirection * 10
+			root.AssemblyLinearVelocity = Vector3.new(flight.vel.X + steer.X, v.Y, flight.vel.Z + steer.Z)
+		end
+	end
 	if not root or not h or os.clock() - lastLaunch < 0.7 then
 		return
 	end
@@ -276,6 +444,8 @@ RunService.Heartbeat:Connect(function()
 	h:ChangeState(Enum.HumanoidStateType.Jumping)
 	task.defer(function()
 		root.AssemblyLinearVelocity = pad.CFrame.LookVector * forward + Vector3.new(0, power, 0)
+		local look = pad.CFrame.LookVector
+		flight = { vel = Vector3.new(look.X, 0, look.Z).Unit * forward, started = os.clock() }
 	end)
 	local model = pad.Parent
 	if model and model:IsA("Model") then
@@ -305,15 +475,18 @@ RunService.Heartbeat:Connect(function()
 		local radius = lift:GetAttribute("Radius") or lift.Size.Y / 2
 		local base = lift.Position - Vector3.new(0, height / 2, 0)
 		local rel = root.Position - base
-		if rel.Y > -1 and rel.Y < height + 2 and Vector2.new(rel.X, rel.Z).Magnitude < radius then
+		if rel.Y > -1 and rel.Y < height and Vector2.new(rel.X, rel.Z).Magnitude < radius then
 			local v = root.AssemblyLinearVelocity
 			local up = lift:GetAttribute("Lift") or 40
-			local push = Vector3.zero
 			if rel.Y > height - 5 then
+				-- near the top: drift out of the column toward the ledge and keep going till you land
 				local dir = lift:GetAttribute("PushDir") or Vector3.zero
-				push = dir * (lift:GetAttribute("Push") or 14)
+				local push = Vector3.new(dir.X, 0, dir.Z) * (lift:GetAttribute("Push") or 14)
+				root.AssemblyLinearVelocity = Vector3.new(push.X, math.max(v.Y, up * 0.4), push.Z)
+				flight = { vel = push, started = os.clock() }
+			else
+				root.AssemblyLinearVelocity = Vector3.new(v.X, math.max(v.Y, up), v.Z)
 			end
-			root.AssemblyLinearVelocity = Vector3.new(v.X + push.X * 0.2, math.max(v.Y, up), v.Z + push.Z * 0.2)
 		end
 	end
 end)
@@ -541,6 +714,8 @@ remote.OnClientEvent:Connect(function(kind, info)
 		queueLabel.Visible = false
 		panel.Visible = true
 		gameTitle.Text = string.upper(info.name)
+		heartBar.Visible = info.game == "Dodge"
+		setHearts(3, false)
 		timer.Text = string.format("Time left: %ds", info.duration)
 		statLabel.Text = ""
 		mineLabel.Text = ""
@@ -560,6 +735,9 @@ remote.OnClientEvent:Connect(function(kind, info)
 			big.Visible = false
 		end)
 	elseif kind == "state" then
+		if info.hearts and info.hearts ~= heartCount then
+			setHearts(info.hearts, info.hearts < heartCount)
+		end
 		timer.Text = string.format("Time left: %ds", math.max(0, math.ceil(info.timeLeft or 0)))
 		statLabel.Text = info.stat or ""
 		mineLabel.Text = info.mine or ""
@@ -604,7 +782,8 @@ remote.OnClientEvent:Connect(function(kind, info)
 			fallingShark(pos)
 		end
 	elseif kind == "hit" then
-		Hud.notify("OUCH! " .. info.hearts .. " hearts left", Color3.fromRGB(255, 90, 90), "big")
+		setHearts(info.hearts, true)
+		Hud.notify(if info.hearts == 1 then "OUCH! Last heart!" elseif info.hearts == 0 then "OUCH!" else "OUCH! " .. info.hearts .. " hearts left", Color3.fromRGB(255, 90, 90), "big")
 		Effects.sound(SFX.hit, 0.8)
 		Effects.shake(0.3, 1.2)
 		local c = player.Character
@@ -665,6 +844,7 @@ remote.OnClientEvent:Connect(function(kind, info)
 		showResults(info)
 	elseif kind == "ended" then
 		panel.Visible = false
+		heartBar.Visible = false
 		goalLabel.Visible = false
 	elseif kind == "gift" then
 		for i, g in info.gifts do

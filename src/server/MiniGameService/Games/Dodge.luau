@@ -192,7 +192,7 @@ function Dodge.run(round)
 		end
 		for _, p in round.players do
 			if p.Parent then
-				Net.MiniGame:FireClient(p, "state", { timeLeft = round:timeLeft(), board = board, stat = if round.active[p] then "Hearts: " .. string.rep("<3 ", hearts[p]) else "You're out - watch the rest!" })
+				Net.MiniGame:FireClient(p, "state", { timeLeft = round:timeLeft(), board = board, hearts = hearts[p], stat = if round.active[p] then "Hearts: " .. string.rep("<3 ", hearts[p]) else "You're out - watch the rest!" })
 			end
 		end
 		task.wait(0.35)

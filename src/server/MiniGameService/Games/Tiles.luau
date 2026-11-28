@@ -10,7 +10,7 @@ local Layout = require(ReplicatedStorage.Shared.MGLayout)
 local Net = require(script.Parent.Parent.Parent.Net)
 local Powerups = require(script.Parent.Parent.Powerups)
 
-local Tiles = {}
+local Tiles = {} -- (Jellyfish Bloom)
 
 local rng = Random.new()
 local CRACK_TIME = 0.6

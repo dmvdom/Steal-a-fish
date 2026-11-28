@@ -549,6 +549,11 @@ function MiniGameService.debugStart(player: Player, which: any)
 	if z.status == "running" or MiniGameService.inGame(player) then
 		return
 	end
+	local ok, why = canEnter(player)
+	if not ok then
+		Net.notify(player, why :: string, Color3.fromRGB(255, 200, 80))
+		return
+	end
 	local list = onPad(z)
 	if not table.find(list, player) then
 		table.insert(list, player)

@@ -10,7 +10,7 @@ local Layout = require(ReplicatedStorage.Shared.MGLayout)
 local Net = require(script.Parent.Parent.Parent.Net)
 local Powerups = require(script.Parent.Parent.Powerups)
 
-local Race = {}
+local Race = {} -- (Kelp Current Course)
 
 local race = Layout.race
 local rng = Random.new()
