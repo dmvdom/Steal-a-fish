@@ -198,4 +198,100 @@ task.spawn(function()
 	end
 end)
 
+---------------------------------------------------------------------------
+-- stalls (step 4): hut and statue prompts open their panels; the statue shows your rebirth
+-- progress and lights up when you can afford it; the Daily Chest shows when it's ready
+---------------------------------------------------------------------------
+local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local Panels = require(script.Parent.Panels)
+local Store = require(script.Parent.Store)
+local Format = require(ReplicatedStorage.Shared.Format)
+local player = Players.LocalPlayer
+
+ProximityPromptService.PromptTriggered:Connect(function(prompt)
+	local opens = prompt:GetAttribute("Opens")
+	if opens == "Decor" then
+		Panels.openDecorShop()
+	elseif opens == "Shop" then
+		Panels.close()
+		Panels.toggle("Shop")
+	end
+end)
+
+local function label(holder: BasePart, name: string): TextLabel
+	local bb = holder:FindFirstChild(name) :: BillboardGui?
+	if not bb then
+		bb = Instance.new("BillboardGui")
+		bb.Name = name
+		bb.Size = UDim2.fromScale(10, 2.2)
+		bb.StudsOffset = Vector3.new(0, 5, 0)
+		bb.MaxDistance = 90
+		bb.LightInfluence = 0
+		local t = Instance.new("TextLabel")
+		t.Name = "T"
+		t.Size = UDim2.fromScale(1, 1)
+		t.BackgroundTransparency = 1
+		t.Font = Enum.Font.FredokaOne
+		t.TextScaled = true
+		t.TextStrokeTransparency = 0
+		t.TextColor3 = Color3.new(1, 1, 1)
+		t.Parent = bb
+		bb.Parent = holder
+	end
+	return (bb :: BillboardGui):FindFirstChild("T") :: TextLabel
+end
+
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		pcall(function()
+			local sq = square()
+			local state = Store.state
+			if not sq or not state then
+				return
+			end
+			-- Rebirth Statue
+			local statue = sq:FindFirstChild("RebirthStatue")
+			local anchor = statue and statue:FindFirstChild("PromptAnchor") :: BasePart?
+			if statue and anchor then
+				local cost = state.rebirthCost or Config.rebirthCost(state.rebirths or 0)
+				local ready = state.cash >= cost
+				local t = label(anchor, "Progress")
+				t.Text = if ready
+					then string.format("REBIRTH %d READY!", (state.rebirths or 0) + 1)
+					else string.format("Rebirth %d: %s / %s", (state.rebirths or 0) + 1, Format.cash(state.cash), Format.cash(cost))
+				t.TextColor3 = if ready then Color3.fromRGB(255, 215, 70) else Color3.new(1, 1, 1)
+				local glow = anchor:FindFirstChild("Glow") :: PointLight?
+				if not glow then
+					glow = Instance.new("PointLight")
+					glow.Name = "Glow"
+					glow.Color = Color3.fromRGB(255, 210, 80)
+					glow.Range = 18
+					glow.Brightness = 3
+					glow.Parent = anchor
+				end
+				(glow :: PointLight).Enabled = ready
+				for _, p in statue:GetDescendants() do
+					if p:IsA("BasePart") and (p.Name == "Gold" or p.Name == "Fish") then
+						if p:GetAttribute("BaseColor") == nil then
+							p:SetAttribute("BaseColor", p.Color)
+						end
+						p.Color = if ready then Color3.fromRGB(255, 215, 70) else p:GetAttribute("BaseColor")
+					end
+				end
+			end
+			-- Daily Chest
+			local chest = sq:FindFirstChild("DailyChest")
+			local canchor = chest and chest:FindFirstChild("PromptAnchor") :: BasePart?
+			if canchor then
+				local left = (player:GetAttribute("DailyChestAt") or 0) + 20 * 3600 - os.time()
+				local t = label(canchor, "Status")
+				t.Text = if left <= 0 then "DAILY CHEST READY!" else string.format("Refills in %d:%02d:%02d", left // 3600, (left % 3600) // 60, left % 60)
+				t.TextColor3 = if left <= 0 then Color3.fromRGB(120, 255, 140) else Color3.fromRGB(220, 220, 230)
+			end
+		end)
+	end
+end)
+
 return Lobby

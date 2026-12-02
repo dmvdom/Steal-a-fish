@@ -412,10 +412,10 @@ function Plaza.ensure(map: Instance): Folder
 		LeaderFast = "FASTEST (soon)",
 		WhatsOn = "WHAT'S ON (soon)",
 		OddsWall = "EGG ODDS WALL (soon)",
-		GemHut = "GEM SHOP (soon)",
-		DecorHut = "DECOR SHOP (soon)",
-		RebirthStatue = "REBIRTH STATUE (soon)",
-		DailyChest = "DAILY CHEST (soon)",
+		GemHut = "GEM SHOP",
+		DecorHut = "DECOR SHOP",
+		RebirthStatue = "REBIRTH STATUE",
+		DailyChest = "DAILY CHEST (free!)",
 	}
 	local sizes = { OddsWall = Vector2.new(12, 3), GemHut = Vector2.new(8, 7), DecorHut = Vector2.new(8, 7), RebirthStatue = Vector2.new(6, 6), DailyChest = Vector2.new(8, 8) }
 	-- the boards (step 2): LobbyService writes their rows

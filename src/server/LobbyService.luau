@@ -256,6 +256,133 @@ local function whatsOn(): { { string | Color3 } }
 end
 
 ---------------------------------------------------------------------------
+-- stalls (Fun lobby step 4): Gem Shop + Decor Shop huts and the Rebirth Statue open their
+-- panels on the client (client/Lobby reads the prompt's Opens attribute); the Daily Chest is a
+-- free Silver gift once every 20 hours, with its odds printed on the dock
+---------------------------------------------------------------------------
+local DAILY = 20 * 3600
+local Gifts = require(script.Parent.MiniGameService.Gifts)
+local MG = Config.MiniGames
+
+local function promptAt(model: Model, action: string, object: string, opens: string?): ProximityPrompt
+	local cf, size = model:GetBoundingBox()
+	local front = cf.Position + model:GetPivot().LookVector * (size.Z / 2 + 1)
+	local anchor = Instance.new("Part")
+	anchor.Name = "PromptAnchor"
+	anchor.Size = Vector3.new(1, 1, 1)
+	anchor.Transparency = 1
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanQuery = false
+	anchor.CanTouch = false
+	anchor.Position = Vector3.new(front.X, model:GetPivot().Position.Y + 3, front.Z)
+	anchor.Parent = model
+	local pp = Instance.new("ProximityPrompt")
+	pp.ActionText = action
+	pp.ObjectText = object
+	pp.MaxActivationDistance = 12
+	pp.RequiresLineOfSight = false
+	pp.HoldDuration = 0
+	if opens then
+		pp:SetAttribute("Opens", opens)
+	end
+	pp.Parent = anchor
+	return pp
+end
+
+local function dailyOdds(): string
+	local t = MG.gifts.Silver
+	local total = t.cash + t.gems + t.egg
+	local eggTotal = 0
+	for _, w in t.eggs do
+		eggTotal += w
+	end
+	local eggs = {}
+	for _, r in Config.RarityOrder do
+		local w = t.eggs[r]
+		if w then
+			table.insert(eggs, string.format("%s %d%%", r, math.floor(w / eggTotal * 100 + 0.5)))
+		end
+	end
+	return string.format("FREE DAILY CHEST\nCash %d%%  Gems %d%%  Egg %d%%\nEggs: %s", math.floor(t.cash / total * 100 + 0.5), math.floor(t.gems / total * 100 + 0.5), math.floor(t.egg / total * 100 + 0.5), table.concat(eggs, ", "))
+end
+
+local function setupStalls()
+	local sq = workspace:WaitForChild("Map"):WaitForChild("ShellSquare")
+	local function spot(name: string): Model?
+		local m = sq:WaitForChild(name, 10)
+		return if m and m:IsA("Model") then m else nil
+	end
+	local gem, decor, statue, chest = spot("GemHut"), spot("DecorHut"), spot("RebirthStatue"), spot("DailyChest")
+	if gem then
+		promptAt(gem, "Shop", "Gem Shop", "Shop")
+	end
+	if decor then
+		promptAt(decor, "Shop", "Decor Shop", "Decor")
+	end
+	if statue then
+		statue:SetAttribute("Statue", true)
+		promptAt(statue, "Rebirth", "Rebirth Statue", "Shop")
+	end
+	if chest then
+		local pp = promptAt(chest, "Open", "Daily Chest")
+		-- the odds, printed on a little board by the dock
+		local cf, size = chest:GetBoundingBox()
+		local board = Instance.new("Part")
+		board.Name = "OddsBoard"
+		board.Anchored = true
+		board.CanCollide = false
+		board.Size = Vector3.new(7, 3.4, 0.3)
+		board.Color = Color3.fromRGB(30, 40, 70)
+		board.CFrame = chest:GetPivot() * CFrame.new(0, size.Y + 2.4, -size.Z / 2) * CFrame.Angles(0, math.pi, 0)
+		board.Parent = chest
+		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+			local g = Instance.new("SurfaceGui")
+			g.Face = face
+			g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			g.PixelsPerStud = 40
+			g.LightInfluence = 0
+			local t = Instance.new("TextLabel")
+			t.Size = UDim2.fromScale(1, 1)
+			t.BackgroundTransparency = 1
+			t.Font = Enum.Font.FredokaOne
+			t.TextScaled = true
+			t.TextColor3 = Color3.fromRGB(255, 230, 150)
+			t.Text = dailyOdds()
+			t.Parent = g
+			g.Parent = board
+		end
+		local _ = cf
+		pp.Triggered:Connect(function(player)
+			local profile = DataService.get(player)
+			if not profile then
+				return
+			end
+			local left = (profile.dailyChestAt or 0) + DAILY - os.time()
+			if left > 0 then
+				Net.notify(player, string.format("The Daily Chest refills in %d:%02d", left // 3600, (left % 3600) // 60), Color3.fromRGB(255, 200, 80))
+				return
+			end
+			profile.dailyChestAt = os.time()
+			player:SetAttribute("DailyChestAt", profile.dailyChestAt)
+			local g = Gifts.grant(player, "Silver")
+			if g then
+				Net.MiniGame:FireClient(player, "gift", { gifts = { g }, tier = "Silver" })
+			end
+		end)
+	end
+end
+task.spawn(function()
+	local ok, err = pcall(setupStalls)
+	if not ok then
+		warn("[LobbyService] stalls:", err)
+	end
+end)
+DataService.onLoaded(function(player, profile)
+	player:SetAttribute("DailyChestAt", profile.dailyChestAt or 0)
+end)
+
+---------------------------------------------------------------------------
 -- the Golden Egg Fountain: the rarest egg anyone in the server is carrying or hatching
 ---------------------------------------------------------------------------
 local VARIANT_RANK = { Normal = 0, Shiny = 1, Golden = 2, Diamond = 3 }
