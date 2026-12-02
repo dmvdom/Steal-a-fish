@@ -86,8 +86,26 @@ local function clamjawBody(parent: Instance): Model
 		part(m, name, Vector3.new(4.2, 3.4, 5.2), CFrame.new(side * 6.6, 3.2, -7.6), CRAB)
 		part(m, name .. "Tip", Vector3.new(3.6, 1.2, 4.4), CFrame.new(side * 6.6, 5.3, -7.8), CRAB_L)
 	end
+	-- the Blender box-mob (client/ClamjawMob) draws over this greybox on clients that have it
+	m:SetAttribute("BoxMob", "Captain Clamjaw")
+	m:SetAttribute("Anim", "Idle")
+	CollectionService:AddTag(m, "BossBody")
 	m.Parent = parent
 	return m
+end
+
+-- box-mob animation signals: a loop ("Anim") and one-shots ("Once" + a counter so repeats replay)
+local function anim(fight, loop: string)
+	if fight.model then
+		fight.model:SetAttribute("Anim", loop)
+	end
+end
+local function once(fight, name: string)
+	local m = fight.model
+	if m then
+		m:SetAttribute("Once", name)
+		m:SetAttribute("OnceSeq", (m:GetAttribute("OnceSeq") or 0) + 1)
+	end
 end
 
 local function clamjawBrain(api, fight)
@@ -99,11 +117,20 @@ local function clamjawBrain(api, fight)
 			api.walkTo(target, 2.4, 13, 11)
 			api.face(target)
 			local reach = fight.pos + api.flatDir(target) * math.min(14, (Vector3.new(target.X, fight.pos.Y, target.Z) - fight.pos).Magnitude)
+			if fight.model then
+				fight.model:SetAttribute("ClawAt", reach) -- the box-mob lunges so its claw lands here
+			end
+			once(fight, "Slam")
 			api.slam({ reach }, 1.3, 9)
 			fight.clawAt = reach
+			anim(fight, "Stuck")
 			api.fire("stuck", { pos = reach })
 			api.weakSpot(reach + Vector3.new(0, 3, 0), 3)
 			fight.clawAt = nil
+			anim(fight, "Idle")
+			if fight.model then
+				fight.model:SetAttribute("ClawAt", nil)
+			end
 		end
 		if api.over() then
 			return
@@ -118,11 +145,14 @@ local function clamjawBrain(api, fight)
 		-- phase 2: the shell is cracked; it spins across the arena like a top (jump it), ends up
 		-- dizzy with the barnacles on its back, then fires a bigger volley
 		local target = api.target() or api.centre
+		anim(fight, "Spin")
 		api.spinDash(target)
+		anim(fight, "Dizzy")
 		if api.over() then
 			return
 		end
 		api.weakSpot(fight.pos - fight.facing * 2.5 + Vector3.new(0, 5.5, 0), 3)
+		anim(fight, "Idle")
 		if api.over() then
 			return
 		end
@@ -138,6 +168,8 @@ local function clamjawPhase2(fight)
 	if not m then
 		return
 	end
+	m:SetAttribute("Phase", 2) -- the box-mob shows its cracked shell
+	once(fight, "Crack")
 	for _, name in { "Shell", "ShellBow" } do
 		local p = m:FindFirstChild(name) :: BasePart?
 		if p then
@@ -354,6 +386,7 @@ function Boss.run(round)
 	function api.walkTo(goal: Vector3, seconds: number, speed: number, stopAt: number)
 		local t0 = os.clock()
 		goal = clamp(goal, 10)
+		anim(fight, "Walk")
 		while os.clock() - t0 < seconds and not api.over() do
 			local flat = Vector3.new(goal.X - fight.pos.X, 0, goal.Z - fight.pos.Z)
 			if flat.Magnitude <= stopAt then
@@ -363,6 +396,7 @@ function Boss.run(round)
 			fight.pos += flat.Unit * math.min(flat.Magnitude - stopAt, speed * 0.05)
 			task.wait(0.05)
 		end
+		anim(fight, "Idle")
 	end
 
 	-- hit -> the respawn rock for a few seconds (a Bubble Shield blocks it)
@@ -441,6 +475,7 @@ function Boss.run(round)
 			warnCircle(pos, 5)
 		end
 		round:fireNear("warn", { targets = targets, delay = 1.5 })
+		once(fight, "Cannon") -- the portholes fire 1.05 s in
 		api.wait(1.05)
 		round:fireNear("cannon", { from = fight.pos + Vector3.new(0, 10, 0), targets = targets, fall = 0.45 })
 		api.wait(0.45)
@@ -465,6 +500,7 @@ function Boss.run(round)
 	-- thief crabs run at players and steal their power-ups; tag one first to get rid of it
 	function api.thieves(count: number)
 		round:fireNear("thieves", { count = count })
+		once(fight, "Summon")
 		for k = 1, count do
 			local side = if k % 2 == 0 then 1 else -1
 			local pos = clamp(fight.pos + Vector3.new(side * 8, 0, k * 3), 6)
@@ -591,6 +627,7 @@ function Boss.run(round)
 					fight.hits[p] += 1
 					fight.hp -= 1
 					round:fireNear("bosshit", { pos = weak.Position, by = p.DisplayName })
+					once(fight, "Hurt")
 					if fight.phase == 1 and fight.hp <= fight.maxHp / 2 then
 						fight.phase = 2
 						if def.onPhase2 then
@@ -631,6 +668,12 @@ function Boss.run(round)
 	poseConn:Disconnect()
 	folder:ClearAllChildren()
 	local won = fight.hp <= 0
+	if won and fight.model then
+		anim(fight, "Defeat") -- a once-clip used as the loop holds its last pose
+		-- the round folder goes right away; keep the beaten crab a few seconds to flop over
+		fight.model.Parent = workspace
+		game:GetService("Debris"):AddItem(fight.model, 4)
+	end
 	round:fireNear(if won then "bossdown" else "bossescape", { name = def.name })
 	for p in fight.onRock do
 		p:SetAttribute("OnRock", nil)

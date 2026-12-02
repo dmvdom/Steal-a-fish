@@ -10,7 +10,10 @@ local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Format = require(ReplicatedStorage.Shared.Format)
+local Config = require(ReplicatedStorage.Shared.Config)
+local ClamBuilder = require(ReplicatedStorage.Shared.ClamBuilder)
 local DataService = require(script.Parent.DataService)
+local ClamService = require(script.Parent.ClamService)
 local Net = require(script.Parent.Net)
 local MiniGameService = require(script.Parent.MiniGameService)
 
@@ -251,6 +254,127 @@ local function whatsOn(): { { string | Color3 } }
 		{ "Press G or Mini-Games to play!", Color3.fromRGB(255, 160, 200) },
 	}
 end
+
+---------------------------------------------------------------------------
+-- the Golden Egg Fountain: the rarest egg anyone in the server is carrying or hatching
+---------------------------------------------------------------------------
+local VARIANT_RANK = { Normal = 0, Shiny = 1, Golden = 2, Diamond = 3 }
+local shownKey: string? = nil
+
+local function rarestEgg(): { rarity: string, variant: string, world: number, who: Player, what: string }?
+	local best, bestScore = nil, -1
+	local function consider(rarity: any, variant: any, world: any, who: Player, what: string)
+		if type(rarity) ~= "string" or not Config.Rarities[rarity] then
+			return
+		end
+		local v = if type(variant) == "string" then variant else "Normal"
+		local score = Config.rarityIndex(rarity) * 10 + (VARIANT_RANK[v] or 0) + (if what == "carrying" then 0.5 else 0)
+		if score > bestScore then
+			best, bestScore = { rarity = rarity, variant = v, world = tonumber(world) or 1, who = who, what = what }, score
+		end
+	end
+	for _, p in Players:GetPlayers() do
+		local c = ClamService.getCarry(p)
+		if c then
+			consider(c.rarity, c.variant, c.world, p, "carrying")
+		end
+		local profile = DataService.get(p)
+		if profile and type(profile.tankContent) == "table" then
+			for _, e in profile.tankContent do
+				if type(e) == "table" and e.kind == "clam" then
+					consider(e.rarity, e.variant, e.world, p, "hatching")
+				end
+			end
+		end
+	end
+	return best
+end
+
+local function updateFountain()
+	local map = workspace:FindFirstChild("Map")
+	local sq = map and map:FindFirstChild("ShellSquare")
+	local fountain = sq and sq:FindFirstChild("GoldenEggFountain")
+	local pillar = fountain and fountain:FindFirstChild("Pillar") :: BasePart?
+	if not fountain or not pillar then
+		return
+	end
+	local best = rarestEgg()
+	local key = if best then table.concat({ best.rarity, best.variant, best.world, best.who.UserId, best.what }, "|") else "none"
+	if key == shownKey then
+		return
+	end
+	shownKey = key
+	local old = fountain:FindFirstChild("ShowEgg")
+	local info = fountain:FindFirstChild("EggInfo")
+	local gui = info and info:FindFirstChild("Gui")
+	local line = gui and gui:FindFirstChild("Line") :: TextLabel?
+	local glow = fountain:FindFirstChild("EggGlow")
+	local light = glow and glow:FindFirstChildOfClass("PointLight")
+	local goldEgg = fountain:FindFirstChild("GoldEgg")
+	-- only rebuild the egg model when the egg itself changes (not just who has it)
+	local eggKey = if best then best.rarity .. "|" .. best.variant .. "|" .. best.world else nil
+	if old and old:GetAttribute("EggKey") ~= eggKey then
+		old:Destroy()
+		old = nil
+	end
+	if best then
+		if not old then
+			local egg = ClamBuilder.build(best.rarity, best.variant, 1.5, false, best.world)
+			egg.Name = "ShowEgg"
+			egg:SetAttribute("EggKey", eggKey)
+			for _, d in egg:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.Anchored = true
+					d.CanCollide = false
+					d.CanQuery = false
+					d.CanTouch = false
+				end
+			end
+			egg:PivotTo(CFrame.new(pillar.Position + Vector3.new(0, pillar.Size.Y / 2 + 0.3, 0)))
+			egg.Parent = fountain
+		end
+		if goldEgg then
+			for _, d in goldEgg:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.Transparency = 1
+				end
+			end
+		end
+		local color = ClamBuilder.shellColor(best.rarity, best.variant)
+		if line then
+			line.Text = string.format("%s (%s) - %s is %s it!", ClamBuilder.displayName(best.rarity, best.variant, best.world), best.rarity, best.who.DisplayName, best.what)
+			line.TextColor3 = color
+		end
+		if light then
+			light.Color = color
+		end
+	else
+		if goldEgg then
+			for _, d in goldEgg:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.Transparency = 0
+				end
+			end
+		end
+		if line then
+			line.Text = "No eggs out yet - go steal one!"
+			line.TextColor3 = WHITE
+		end
+		if light then
+			light.Color = GOLD
+		end
+	end
+end
+
+task.spawn(function()
+	while true do
+		task.wait(2)
+		local ok, err = pcall(updateFountain)
+		if not ok then
+			warn("[LobbyService] fountain:", err)
+		end
+	end
+end)
 
 ---------------------------------------------------------------------------
 task.spawn(function()
