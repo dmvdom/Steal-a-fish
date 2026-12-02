@@ -171,7 +171,8 @@ local function watch(part: Instance)
 end
 
 task.spawn(function()
-	local guardians = workspace:WaitForChild("Guardians")
+	-- a Persistent model, so it can arrive a few seconds after join (the timeout just silences the warning)
+	local guardians = workspace:WaitForChild("Guardians", math.huge)
 	guardians.ChildAdded:Connect(watch)
 	guardians.ChildRemoved:Connect(function(p)
 		destroyVisual(p :: BasePart)

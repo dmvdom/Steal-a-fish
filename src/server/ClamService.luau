@@ -25,8 +25,12 @@ local rng = Random.new()
 local clamFolder = Instance.new("Folder")
 clamFolder.Name = "Clams"
 clamFolder.Parent = workspace
-local guardianFolder = Instance.new("Folder")
+-- A Persistent model, not a Folder: with StreamingEnabled a GuardianRoot that swims away from a
+-- player stops getting position updates on that client, so the drawn guardian froze mid-swim
+-- (often by the dock) while the server had it home asleep. Persistent keeps every root updated.
+local guardianFolder = Instance.new("Model")
 guardianFolder.Name = "Guardians"
+guardianFolder.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 guardianFolder.Parent = workspace
 
 type Guardian = {
@@ -182,7 +186,7 @@ local function clamBillboard(model: Model, rarity: string, variant: string, worl
 end
 
 local function makeEgg(spot: Spot, r: string, v: string, cf: CFrame, withPrompt: boolean): Model
-	local model = ClamBuilder.build(r, v, 1, true)
+	local model = ClamBuilder.build(r, v, 1, true, Config.Biomes[spot.biome].world)
 	model:PivotTo(cf)
 	clamBillboard(model, r, v, Config.Biomes[spot.biome].world)
 	model:SetAttribute("Biome", spot.biome)
@@ -266,7 +270,8 @@ local function attachCarried(player: Player, rarity: string, variant: string)
 	if old then
 		old:Destroy()
 	end
-	local m = ClamBuilder.build(rarity, variant, 0.75, false)
+	local carry = carries[player]
+	local m = ClamBuilder.build(rarity, variant, 0.75, false, carry and carry.world)
 	m.Name = "CarriedClam"
 	local root = m.PrimaryPart :: BasePart
 	root.Anchored = false
@@ -317,6 +322,11 @@ local function startChase(player: Player, nest: Nest)
 	g.target = player
 	setState(g, "Alert")
 	local speed = biome.guardSpeed
+	local boss = nest.boss and Mobs.Bosses[nest.biome]
+	if boss then
+		speed *= boss.speedMult or 1 -- bosses are huge: a bit slower so a fast player can still escape
+		g.reach = boss.reach or g.reach
+	end
 	local profile = DataService.get(player)
 	if profile and Net.potionActive(profile, "Repel") then
 		speed *= Config.REPEL_MULT

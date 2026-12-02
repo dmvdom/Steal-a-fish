@@ -6,6 +6,7 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Format = require(Shared.Format)
 local FishBuilder = require(Shared.FishBuilder)
+local Decor = require(Shared.Decor)
 local Ui = require(script.Parent.Ui)
 local Store = require(script.Parent.Store)
 local Hud = require(script.Parent.Hud)
@@ -255,63 +256,199 @@ end
 ---------------------------------------------------------------------------
 -- Shop
 ---------------------------------------------------------------------------
+local shopTab = "main" -- "main" (upgrades, potions) | "decor" (Decor Shop)
 do
 	local frame, scroll = makePanel("Shop", "Shop", Color3.fromRGB(120, 60, 150))
+	scroll.Position = UDim2.new(0, 12, 0, 104)
+	scroll.Size = UDim2.new(1, -24, 1, -116)
 	Ui.new("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, Parent = scroll })
+	local decorScroll = scroll:Clone()
+	decorScroll.Name = "DecorScroll"
+	decorScroll.Visible = false
+	decorScroll.Parent = frame
+	local refreshAll: (any) -> ()
+	local function tabColor(b: TextButton, on: boolean, c: Color3)
+		local g = b:FindFirstChildOfClass("UIGradient")
+		if g then
+			local h, s, v = (if on then c else Color3.fromRGB(90, 100, 120)):ToHSV()
+			g.Color = ColorSequence.new(Color3.fromHSV(h, s * 0.8, math.min(v * 1.15, 1)), Color3.fromHSV(h, s, v * 0.8))
+		end
+	end
+	local MAIN_C, DECOR_C = Color3.fromRGB(190, 90, 230), Color3.fromRGB(255, 150, 60)
+	local tabMain, tabDecor
+	tabMain = Ui.button({ Position = UDim2.new(0, 14, 0, 54), Size = UDim2.new(0.5, -18, 0, 40), Text = "Upgrades" }, MAIN_C, function()
+		shopTab = "main"
+		if Store.state then
+			refreshAll(Store.state)
+		end
+	end)
+	tabMain.Parent = frame
+	tabDecor = Ui.button({ Position = UDim2.new(0.5, 4, 0, 54), Size = UDim2.new(0.5, -18, 0, 40), Text = "Decor" }, DECOR_C, function()
+		shopTab = "decor"
+		if Store.state then
+			refreshAll(Store.state)
+		end
+	end)
+	tabDecor.Parent = frame
 	local function row(order: number, title: string, desc: string, buttonText: string, color: Color3, onClick: () -> ())
 		local r = Ui.panel({ LayoutOrder = order, Size = UDim2.new(1, -12, 0, 76), Parent = scroll }, Color3.fromRGB(45, 30, 75))
 		Ui.label({ Position = UDim2.new(0, 14, 0, 8), Size = UDim2.new(1, -200, 0, 32), Text = title, TextXAlignment = Enum.TextXAlignment.Left, Parent = r })
 		Ui.label({ Position = UDim2.new(0, 14, 0, 40), Size = UDim2.new(1, -200, 0, 24), Text = desc, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(210, 210, 230), Parent = r })
 		Ui.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(170, 50), Text = buttonText }, color, onClick).Parent = r
 	end
-	panels.Shop = {
-		frame = frame,
-		refresh = function(state)
-			clear(scroll)
-			local lvl = state.treadmill
-			row(1, "Current Treadmill  Lv " .. lvl, string.format("+%s > +%s Speed per step", Format.short(Config.treadmillGain(lvl)), Format.short(Config.treadmillGain(lvl + 1))), "Upgrade " .. Format.cash(Config.treadmillCost(lvl)), Color3.fromRGB(80, 200, 90), function()
-				Store.request("UpgradeTreadmill")
+	local refreshMain = function(state)
+		clear(scroll)
+		local lvl = state.treadmill
+		row(1, "Current Treadmill  Lv " .. lvl, string.format("+%s > +%s Speed per step", Format.short(Config.treadmillGain(lvl)), Format.short(Config.treadmillGain(lvl + 1))), "Upgrade " .. Format.cash(Config.treadmillCost(lvl)), Color3.fromRGB(80, 200, 90), function()
+			Store.request("UpgradeTreadmill")
+		end)
+		if state.tanks < Config.MAX_TANKS then
+			row(2, "Unlock Hatchery #" .. (state.tanks + 1), "Hatch more eggs at the same time", "Buy " .. Format.cash(Config.tankCost(state.tanks + 1)), Color3.fromRGB(80, 200, 90), function()
+				Store.request("BuyTank")
 			end)
-			if state.tanks < Config.MAX_TANKS then
-				row(2, "Unlock Hatchery #" .. (state.tanks + 1), "Hatch more eggs at the same time", "Buy " .. Format.cash(Config.tankCost(state.tanks + 1)), Color3.fromRGB(80, 200, 90), function()
-					Store.request("BuyTank")
-				end)
-			else
-				row(2, "Hatcheries", "All " .. Config.MAX_TANKS .. " hatcheries unlocked!", "MAXED", Color3.fromRGB(120, 120, 140), function() end)
-			end
-			if state.bigTankCost then
-				row(3, "Big Tank  Lv " .. state.bigTankLevel, string.format("%d > %d fish slots (only tank fish earn cash)", state.bigTankCap, Config.bigTankCap(state.bigTankLevel + 1)), "Upgrade " .. Format.cash(state.bigTankCost), Color3.fromRGB(60, 170, 255), function()
-					Store.request("Upgrade", "tank")
-				end)
-			else
-				row(3, "Big Tank", "Max level - " .. state.bigTankCap .. " fish slots", "MAXED", Color3.fromRGB(120, 120, 140), function() end)
-			end
-			if state.invCost then
-				row(4, "Inventory  Lv " .. state.invLevel, string.format("%d > %d slots for fish kept aside", state.invCap, Config.invCap(state.invLevel + 1)), "Upgrade " .. Format.cash(state.invCost), Color3.fromRGB(255, 170, 50), function()
-					Store.request("Upgrade", "inv")
-				end)
-			else
-				row(4, "Inventory", "Max level - " .. state.invCap .. " slots", "MAXED", Color3.fromRGB(120, 120, 140), function() end)
-			end
-			local r = state.rebirths or 0
-			local unlock = ""
-			for _, w in Config.Worlds do
-				if w.rebirths == r + 1 then
-					unlock = "  Unlocks " .. w.name .. "!"
-				end
-			end
-			row(5, "Rebirth " .. r .. " > " .. (r + 1), string.format("Reset cash, Speed and treadmill for x%.1f cash and x%.2f Speed gains.%s", Config.rebirthIncomeMult(r + 1), Config.rebirthSpeedMult(r + 1), unlock), "Rebirth " .. Format.cash(state.rebirthCost or Config.rebirthCost(r)), Color3.fromRGB(255, 190, 40), function()
-				Store.request("Rebirth")
+		else
+			row(2, "Hatcheries", "All " .. Config.MAX_TANKS .. " hatcheries unlocked!", "MAXED", Color3.fromRGB(120, 120, 140), function() end)
+		end
+		if state.bigTankCost then
+			row(3, "Big Tank  Lv " .. state.bigTankLevel, string.format("%d > %d fish slots (only tank fish earn cash)", state.bigTankCap, Config.bigTankCap(state.bigTankLevel + 1)), "Upgrade " .. Format.cash(state.bigTankCost), Color3.fromRGB(60, 170, 255), function()
+				Store.request("Upgrade", "tank")
 			end)
-			for i, item in Config.GemShop do
-				local left = state.potions[item.id] or 0
-				local desc = item.desc .. (if left > 0 then "  (active " .. Format.time(left) .. ")" else "")
-				row(5 + i, item.name, desc, item.price .. " Gems", Color3.fromRGB(60, 180, 255), function()
-					Store.request("BuyPotion", item.id)
-				end)
+		else
+			row(3, "Big Tank", "Max level - " .. state.bigTankCap .. " fish slots", "MAXED", Color3.fromRGB(120, 120, 140), function() end)
+		end
+		if state.invCost then
+			row(4, "Inventory  Lv " .. state.invLevel, string.format("%d > %d slots for fish kept aside", state.invCap, Config.invCap(state.invLevel + 1)), "Upgrade " .. Format.cash(state.invCost), Color3.fromRGB(255, 170, 50), function()
+				Store.request("Upgrade", "inv")
+			end)
+		else
+			row(4, "Inventory", "Max level - " .. state.invCap .. " slots", "MAXED", Color3.fromRGB(120, 120, 140), function() end)
+		end
+		local r = state.rebirths or 0
+		local unlock = ""
+		for _, w in Config.Worlds do
+			if w.rebirths == r + 1 then
+				unlock = "  Unlocks " .. w.name .. "!"
 			end
-		end,
-	}
+		end
+		row(5, "Rebirth " .. r .. " > " .. (r + 1), string.format("Reset cash, Speed and treadmill for x%.1f cash and x%.2f Speed gains.%s", Config.rebirthIncomeMult(r + 1), Config.rebirthSpeedMult(r + 1), unlock), "Rebirth " .. Format.cash(state.rebirthCost or Config.rebirthCost(r)), Color3.fromRGB(255, 190, 40), function()
+			Store.request("Rebirth")
+		end)
+		for i, item in Config.GemShop do
+			local left = state.potions[item.id] or 0
+			local desc = item.desc .. (if left > 0 then "  (active " .. Format.time(left) .. ")" else "")
+			row(5 + i, item.name, desc, item.price .. " Gems", Color3.fromRGB(60, 180, 255), function()
+				Store.request("BuyPotion", item.id)
+			end)
+		end
+	end
+
+	---------------------------------------------------------------------------
+	-- Decor tab: today's Featured row (25% off, changes daily, same on every server), then
+	-- every item. Rows are built once per day and only their texts change on refresh (cash
+	-- ticks every second, so rebuilding the model previews each time would flicker).
+	---------------------------------------------------------------------------
+	local GEM_C, CASH_C = Color3.fromRGB(60, 180, 255), Color3.fromRGB(80, 200, 90)
+	local builtDay = -1
+	local rows: { any } = {}
+	local countdown: TextLabel? = nil
+
+	local function today(): number
+		return Config.decorDay(math.floor(workspace:GetServerTimeNow()))
+	end
+
+	local function decorPreview(parent: Instance, id: string)
+		local vp = Ui.new("ViewportFrame", {
+			BackgroundTransparency = 1,
+			Position = UDim2.fromOffset(6, 4),
+			Size = UDim2.fromOffset(76, 76),
+			Ambient = Color3.fromRGB(200, 200, 200),
+			LightColor = Color3.new(1, 1, 1),
+			Parent = parent,
+		})
+		local cam = Ui.new("Camera", { FieldOfView = 35, Parent = vp })
+		vp.CurrentCamera = cam
+		local m = Decor.build(id)
+		m:PivotTo(CFrame.Angles(0, math.rad(200), 0))
+		m.Parent = vp
+		local cf, size = m:GetBoundingBox()
+		local d = math.max(size.X, size.Y, size.Z) * 1.6 + 1
+		cam.CFrame = CFrame.lookAt(cf.Position + Vector3.new(d * 0.35, d * 0.35, -d), cf.Position)
+	end
+
+	local function decorRow(order: number, id: string, featured: boolean)
+		local item = Decor.Items[id]
+		local amount, currency = Config.decorPrice(id, builtDay)
+		local base = Config.Decor.Prices[id]
+		local r = Ui.panel({ LayoutOrder = order, Size = UDim2.new(1, -12, 0, 84), Parent = decorScroll }, if featured then Color3.fromRGB(110, 60, 20) else Color3.fromRGB(45, 30, 75))
+		decorPreview(r, id)
+		Ui.label({ Position = UDim2.new(0, 90, 0, 8), Size = UDim2.new(1, -280, 0, 30), Text = item.name, TextXAlignment = Enum.TextXAlignment.Left, Parent = r })
+		local where = if item.zone == "tank" then "Big Tank" else "Deck"
+		local old = if featured then string.format("  (was %s)", if base.cash then Format.cash(base.cash) else base.gems .. " Gems") else ""
+		local owned = Ui.label({ Position = UDim2.new(0, 90, 0, 42), Size = UDim2.new(1, -280, 0, 24), Text = where .. old, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(210, 210, 230), Parent = r })
+		local text = if currency == "gems" then amount .. " Gems" else Format.cash(amount :: number)
+		local buy = Ui.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(170, 50), Text = text }, if currency == "gems" then GEM_C else CASH_C, function()
+			Store.request("DecorBuy", id)
+		end)
+		buy.Parent = r
+		table.insert(rows, { id = id, owned = owned, buy = buy, where = where .. old, amount = amount, currency = currency })
+	end
+
+	local function buildDecor()
+		builtDay = today()
+		table.clear(rows)
+		clear(decorScroll)
+		local featured = Config.decorFeatured(builtDay)
+		Ui.label({ LayoutOrder = 0, Size = UDim2.new(1, -12, 0, 34), Text = "FEATURED TODAY  -  25% OFF", TextColor3 = Color3.fromRGB(255, 210, 90), Parent = decorScroll })
+		countdown = Ui.label({ LayoutOrder = 1, Size = UDim2.new(1, -12, 0, 22), Text = "", TextColor3 = Color3.fromRGB(230, 220, 200), Parent = decorScroll })
+		for i, id in featured do
+			decorRow(1 + i, id, true)
+		end
+		Ui.label({ LayoutOrder = 10, Size = UDim2.new(1, -12, 0, 34), Text = "ALL DECOR  -  bought items go to your Decor storage", TextColor3 = Color3.fromRGB(220, 200, 255), Parent = decorScroll })
+		for i, id in Decor.Order do
+			if not table.find(featured, id) then
+				decorRow(10 + i, id, false)
+			end
+		end
+	end
+
+	local function refreshDecor(state)
+		if today() ~= builtDay then
+			buildDecor()
+		end
+		local left = 86400 - (math.floor(workspace:GetServerTimeNow()) % 86400)
+		if countdown then
+			countdown.Text = string.format("New Featured items in %dh %02dm", left // 3600, (left % 3600) // 60)
+		end
+		for _, row in rows do
+			local n = (state.decorOwned and state.decorOwned[row.id]) or 0
+			row.owned.Text = row.where .. (if n > 0 then "   -   you own " .. n else "")
+			local afford = if row.currency == "gems" then (state.gems or 0) >= row.amount else (state.cash or 0) >= row.amount
+			tabColor(row.buy, afford, if row.currency == "gems" then GEM_C else CASH_C)
+		end
+	end
+
+	refreshAll = function(state)
+		tabColor(tabMain, shopTab == "main", MAIN_C)
+		tabColor(tabDecor, shopTab == "decor", DECOR_C)
+		scroll.Visible = shopTab == "main"
+		decorScroll.Visible = shopTab == "decor"
+		if shopTab == "decor" then
+			refreshDecor(state)
+		else
+			refreshMain(state)
+		end
+	end
+	panels.Shop = { frame = frame, refresh = refreshAll }
+end
+
+-- Opens the Shop on the Decor tab (base Decor stands, and the Decor hut in Shell Square).
+function Panels.openDecorShop()
+	shopTab = "decor"
+	if openName ~= "Shop" then
+		Panels.toggle("Shop")
+	elseif Store.state then
+		panels.Shop.refresh(Store.state)
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -363,7 +500,14 @@ end)
 
 -- The Big Tank and Sell stand prompts in your base open the fish menu.
 game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt, who)
-	if who ~= Players.LocalPlayer or (prompt.Name ~= "BigTankPrompt" and prompt.Name ~= "SellPrompt") then
+	if who ~= Players.LocalPlayer then
+		return
+	end
+	if prompt.Name == "DecorShopPrompt" then
+		Panels.openDecorShop()
+		return
+	end
+	if prompt.Name ~= "BigTankPrompt" and prompt.Name ~= "SellPrompt" then
 		return
 	end
 	local plot = prompt:FindFirstAncestorWhichIsA("Model")

@@ -246,8 +246,8 @@ local function renderTank(plot: Model, n: number, profile)
 		prompt.ActionText = "Place Egg"
 		prompt.ObjectText = "Hatchery " .. n
 	elseif entry.kind == "clam" then
-		setContentModel(plot, n, "clam:" .. entry.rarity .. entry.variant, function()
-			local m = ClamBuilder.build(entry.rarity, entry.variant, 1.1 * scaleH, false)
+		setContentModel(plot, n, "clam:" .. entry.rarity .. entry.variant .. (entry.world or 1), function()
+			local m = ClamBuilder.build(entry.rarity, entry.variant, 1.1 * scaleH, false, entry.world)
 			m:SetAttribute("OffsetY", -2.7 * scaleV)
 			return m
 		end)
@@ -499,6 +499,7 @@ local function onTankPrompt(player: Player, plot: Model, n: number)
 			mutationOdds = Config.mutation(mutation).odds,
 			luck = luck,
 			clam = entry.rarity,
+			clamWorld = entry.world or 1,
 			isNew = isNew,
 			income = Net.fishIncome({ name = fishName, mutation = mutation }),
 			where = where,
@@ -895,19 +896,19 @@ DataService.onLoaded(function(player, profile)
 		end
 	end)
 	-- returning players who wander off or go AFK still get a base (and their income)
-	local returning = profile.tutorial > 1 or next(profile.fish) ~= nil
-	if returning then
-		task.delay(AUTO_CLAIM_SECONDS, function()
-			if not player.Parent or plotOf[player] then
-				return
-			end
+	task.delay(AUTO_CLAIM_SECONDS, function()
+		if not player.Parent or plotOf[player] then
+			return
+		end
+		-- only players who've played before (new players claim one as tutorial step 1)
+		if profile.tutorial > 1 or next(profile.fish) ~= nil then
 			local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			local plot = nearestFree(if hrp then hrp.Position else Vector3.zero)
 			if plot and claim(player, plot, profile) then
 				Net.notify(player, "We gave you the nearest free base. Press Home to go there!", Color3.fromRGB(255, 225, 90), "big")
 			end
-		end)
-	end
+		end
+	end)
 end)
 
 Players.PlayerRemoving:Connect(function(player)
@@ -953,6 +954,8 @@ for _, plot in plotsFolder:GetChildren() do
 		addPrompt(big and big:FindFirstChild("PromptPart") :: BasePart?, "BigTankPrompt", "Open Big Tank", "Big Tank", 14)
 		local stand = plot:FindFirstChild("SellStand")
 		addPrompt(stand and stand:FindFirstChild("PromptPart") :: BasePart?, "SellPrompt", "Sell Fish", "Sell Stand", 10)
+		local decorStand = plot:FindFirstChild("DecorStand")
+		addPrompt(decorStand and decorStand:FindFirstChild("PromptPart") :: BasePart?, "DecorShopPrompt", "Open Decor Shop", "Decor Shop", 10)
 		PlotService.refreshBigTank(plot, nil)
 		local _, claimPrompt = claimUi(plot)
 		if claimPrompt then

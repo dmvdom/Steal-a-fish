@@ -150,6 +150,8 @@ function handlers.Debug(player: Player, what: any, arg: any)
 	end
 	if what == "cash" then
 		profile.cash += tonumber(arg) or 10000000
+	elseif what == "gems" then
+		profile.gems += tonumber(arg) or 1000
 	elseif what == "speed" then
 		profile.speed += tonumber(arg) or 1000000
 		SpeedService.refresh(player)
@@ -180,6 +182,11 @@ end
 -- Base decorating: ("place", id, zone, x, z, rot) | ("move", key, x, z, rot) | ("store", key)
 function handlers.Decor(player: Player, action: any, ...)
 	DecorService.request(player, action, ...)
+end
+
+-- Decor Shop: buy one item into your Decor storage
+function handlers.DecorBuy(player: Player, id: any)
+	DecorService.buy(player, id)
 end
 
 function handlers.Sync(player: Player)

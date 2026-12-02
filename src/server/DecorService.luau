@@ -7,6 +7,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Decor = require(ReplicatedStorage.Shared.Decor)
+local Config = require(ReplicatedStorage.Shared.Config)
+local Format = require(ReplicatedStorage.Shared.Format)
 local DataService = require(script.Parent.DataService)
 local Net = require(script.Parent.Net)
 local PlotService = require(script.Parent.PlotService)
@@ -26,12 +28,41 @@ local function folderOf(plot: Model): Folder
 	return f :: Folder
 end
 
+-- The base's trim colour (the same one the Big Tank stand uses), for the kit's Accent parts.
+local function accentOf(plot: Model): Color3?
+	local tanks = plot:FindFirstChild("Tanks")
+	local trim = tanks and tanks:FindFirstChild("BaseTrim", true) :: BasePart?
+	return trim and trim.Color
+end
+
+-- Renames items saved under old ids (Decor.Alias) so they keep working after the kit swap.
+local function migrate(profile)
+	for old, new in Decor.Alias do
+		local n = profile.decorOwned[old]
+		if n then
+			profile.decorOwned[new] = (profile.decorOwned[new] or 0) + n
+			profile.decorOwned[old] = nil
+		end
+		for _, e in profile.decor do
+			if e.id == old then
+				e.id = new
+			end
+		end
+	end
+	-- drop anything placed that no longer exists, so one bad entry can't block the rest
+	for i = #profile.decor, 1, -1 do
+		if not Decor.Items[profile.decor[i].id] then
+			table.remove(profile.decor, i)
+		end
+	end
+end
+
 local function buildOne(plot: Model, e)
 	local floor = plot:FindFirstChild("Floor") :: BasePart?
 	if not floor then
 		return
 	end
-	local m = Decor.build(e.id)
+	local m = Decor.build(e.id, accentOf(plot))
 	m.Name = "Decor" .. e.k
 	m:SetAttribute("DecorKey", e.k)
 	m:SetAttribute("DecorId", e.id)
@@ -56,6 +87,7 @@ function DecorService.render(player: Player)
 	if not plot or not profile then
 		return
 	end
+	migrate(profile)
 	local f = folderOf(plot)
 	f:ClearAllChildren()
 	builtFor[player] = plot
@@ -141,6 +173,40 @@ function DecorService.request(player: Player, action: any, a: any, b: any, c: an
 	Net.dirty(player)
 end
 
+-- Decor Shop: buys one of an item into your Decor storage. Checks the id, today's price
+-- (Featured items are discounted), your balance and a short cooldown. Works without a base.
+local lastBuy: { [Player]: number } = {}
+function DecorService.buy(player: Player, id: any)
+	local profile = DataService.get(player)
+	if not profile or type(id) ~= "string" then
+		return
+	end
+	local amount, currency = Config.decorPrice(id)
+	if not amount or not Decor.Items[id] then
+		return refuse(player, "Unknown item")
+	end
+	local now = os.clock()
+	if now - (lastBuy[player] or 0) < Config.Decor.BUY_COOLDOWN then
+		return
+	end
+	lastBuy[player] = now
+	local name = Decor.Items[id].name
+	if currency == "gems" then
+		if profile.gems < amount then
+			return refuse(player, string.format("You need %d Gems for the %s", amount, name))
+		end
+		profile.gems -= amount
+	else
+		if profile.cash < amount then
+			return refuse(player, "You need " .. Format.cash(amount) .. " for the " .. name)
+		end
+		profile.cash -= amount
+	end
+	profile.decorOwned[id] = (profile.decorOwned[id] or 0) + 1
+	Net.notify(player, name .. " added to your Decor storage!", Color3.fromRGB(120, 230, 140))
+	Net.dirty(player)
+end
+
 -- Studio testing: grant some of every item.
 function DecorService.grantAll(player: Player, count: number?)
 	local profile = DataService.get(player)
@@ -177,6 +243,7 @@ for _, player in Players:GetPlayers() do
 	end)
 end
 Players.PlayerRemoving:Connect(function(player)
+	lastBuy[player] = nil
 	local plot = builtFor[player]
 	builtFor[player] = nil
 	if plot then

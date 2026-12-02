@@ -466,6 +466,72 @@ Config.GemShop = {
 Config.REPEL_MULT = 0.75
 
 ---------------------------------------------------------------------------
+-- Decor Shop (cosmetic only: decor never changes income or Speed). Most items cost cash; the
+-- animated or glowing ones cost gems. Ids match shared/DecorModels.luau. Buying puts the item
+-- in your Decor storage (no limit); only what's placed is capped (Decor.CAPS).
+---------------------------------------------------------------------------
+Config.Decor = {
+	Prices = {
+		-- deck
+		TikiTorch = { cash = 750 },
+		SurfboardRack = { cash = 2500 },
+		FishStatue = { cash = 6000 },
+		UmbrellaChair = { cash = 12000 },
+		PalmTree = { cash = 20000 },
+		RingPool = { cash = 35000 },
+		ShellFountain = { gems = 90 }, -- running water
+		LanternString = { gems = 120 }, -- glows
+		-- Big Tank
+		KelpBunch = { cash = 1000 },
+		StoneArch = { cash = 3500 },
+		TreasureChest = { cash = 8000 },
+		CoralCastle = { cash = 15000 },
+		ShipwreckBow = { cash = 40000 },
+		DiverHelmet = { gems = 60 }, -- bubbles
+		BubbleVolcano = { gems = 100 }, -- bubbles
+		GlowingAnemone = { gems = 150 }, -- glows
+	},
+	FEATURED_COUNT = 3, -- items in the daily Featured row
+	FEATURED_OFF = 0.25, -- Featured items are 25% off
+	BUY_COOLDOWN = 0.5, -- seconds between purchases
+}
+
+-- Day number used for the Featured row: the same on every server, changes at 00:00 UTC.
+function Config.decorDay(t: number?): number
+	return math.floor((t or os.time()) / 86400)
+end
+
+-- Today's Featured items (ids), picked by a date-seeded shuffle so every server agrees.
+function Config.decorFeatured(day: number?): { string }
+	local ids = {}
+	for id in Config.Decor.Prices do
+		table.insert(ids, id)
+	end
+	table.sort(ids) -- pairs order isn't stable; the shuffle must start from the same list
+	local rng = Random.new((day or Config.decorDay()) * 7919 + 13)
+	for i = #ids, 2, -1 do
+		local j = rng:NextInteger(1, i)
+		ids[i], ids[j] = ids[j], ids[i]
+	end
+	return { table.unpack(ids, 1, Config.Decor.FEATURED_COUNT) }
+end
+
+-- Price of an item today: (amount, "cash" | "gems", featured), or nil for an unknown id.
+function Config.decorPrice(id: string, day: number?): (number?, string?, boolean)
+	local p = Config.Decor.Prices[id]
+	if not p then
+		return nil, nil, false
+	end
+	local featured = table.find(Config.decorFeatured(day), id) ~= nil
+	local amount = p.cash or p.gems
+	local currency = if p.cash then "cash" else "gems"
+	if featured then
+		amount = math.floor(amount * (1 - Config.Decor.FEATURED_OFF))
+	end
+	return amount, currency, featured
+end
+
+---------------------------------------------------------------------------
 -- Rebirth: resets cash, Speed and treadmill level (fish, tanks and gems are kept) for a
 -- permanent income and Speed boost. Rebirths also unlock new worlds.
 ---------------------------------------------------------------------------

@@ -142,7 +142,7 @@ function Roll.play(data)
 	local suspense = 1.1 + tier * 0.6
 
 	-- 1) shaking egg (longer and wilder for special grades)
-	local clam = ClamBuilder.build(data.clam, "Normal", 1, false)
+	local clam = ClamBuilder.build(data.clam, "Normal", 1, false, data.clamWorld)
 	showModel(clam)
 	local t0 = os.clock()
 	if tier >= 2 then

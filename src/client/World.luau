@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local Look = require(Shared.Look)
 local Format = require(Shared.Format)
 local Ui = require(script.Parent.Ui)
 local Store = require(script.Parent.Store)
@@ -38,7 +39,21 @@ end
 ---------------------------------------------------------------------------
 local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere") or Ui.new("Atmosphere", { Parent = Lighting })
 local cc = Ui.new("ColorCorrectionEffect", { Name = "Underwater", Parent = Lighting })
-local SURFACE = { Density = 0.25, Color = Color3.fromRGB(200, 230, 255), Decay = Color3.fromRGB(110, 170, 220), Haze = 0.5 }
+local SURFACE = Look.SURFACE -- the Sunset Lagoon haze (the server sets the same values)
+-- phones / low graphics: no bloom, sun rays or shadows (colours stay the same)
+Look.lowGraphics(Look.isLowEnd())
+pcall(function()
+	UserSettings():GetService("UserGameSettings"):GetPropertyChangedSignal("SavedQualityLevel"):Connect(function()
+		Look.lowGraphics(Look.isLowEnd())
+	end)
+end)
+-- how many areas the home ocean has (for the shallow-to-deep sunset gradient)
+local homeAreas = 0
+for _, b in Config.Biomes do
+	if b.world == 1 and not b.cave then
+		homeAreas = math.max(homeAreas, b.indexInWorld or 0)
+	end
+end
 local currentZone: number? = -1
 
 local bubblePart = Ui.new("Part", { Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = Vector3.new(30, 1, 30), Parent = workspace })
@@ -93,7 +108,7 @@ local function setTint(zone: number?)
 	local info = TweenInfo.new(0.8)
 	if zone == nil then
 		TweenService:Create(atmosphere, info, SURFACE):Play()
-		TweenService:Create(cc, info, { TintColor = Color3.new(1, 1, 1), Saturation = 0.1, Brightness = 0 }):Play()
+		TweenService:Create(cc, info, { TintColor = Color3.new(1, 1, 1), Saturation = 0.1, Contrast = 0, Brightness = 0 }):Play()
 		bubbles.Rate = 0
 		plankton.Rate = 0
 	else
@@ -101,8 +116,14 @@ local function setTint(zone: number?)
 		-- fog thickens with depth inside each world (not with the global area number)
 		local depthIndex = b.indexInWorld or zone
 		local density = if b.cave then 0.3 elseif b.world > 1 then 0.26 + depthIndex * 0.04 else 0.32 + depthIndex * 0.04
-		TweenService:Create(atmosphere, info, { Density = density, Color = b.water, Decay = b.water:Lerp(Color3.new(0, 0, 0), 0.35), Haze = 1.5 }):Play()
-		TweenService:Create(cc, info, { TintColor = Color3.new(1, 1, 1):Lerp(b.water, 0.3), Saturation = 0.15, Brightness = if b.cave then 0.05 else -0.008 * depthIndex }):Play()
+		-- Sunset Lagoon: the home ocean runs warm turquoise (shallows) to deep purple-blue (deepest area)
+		local water = b.water
+		if b.world == 1 and not b.cave and homeAreas > 1 then
+			water = Look.water(b.water, (depthIndex - 1) / (homeAreas - 1))
+		end
+		TweenService:Create(atmosphere, info, { Density = density, Offset = 0, Glare = 0, Color = water, Decay = water:Lerp(Color3.new(0, 0, 0), 0.35), Haze = 1.5 }):Play()
+		-- a clear sea-coloured cast so the sea floor never reads as dry sand (eggs keep their outlines)
+		TweenService:Create(cc, info, { TintColor = Color3.new(1, 1, 1):Lerp(water, 0.48), Saturation = 0.1, Contrast = 0.05, Brightness = if b.cave then 0.05 else -0.03 - 0.008 * depthIndex }):Play()
 		bubbles.Rate = 25
 		plankton.Rate = 60
 	end
@@ -368,6 +389,22 @@ local chaseTotal = 0
 
 local function guideTarget(root: BasePart, state): (Vector3?, Instance?)
 	local plot = myPlot()
+	if not plot then
+		-- no base yet: point at the nearest free base's claim pad (worked out from the layout,
+		-- since a far plot's parts may not be streamed in)
+		local best, bestDist, bestPlot = nil, math.huge, nil
+		for i, x in Config.PLOT_XS do
+			local p = plots:FindFirstChild("Plot" .. i)
+			if p and (p:GetAttribute("Owner") or 0) == 0 then
+				local pos = Vector3.new(x, 1.5, Config.PLOT_Z - 40)
+				local d = (pos - root.Position).Magnitude
+				if d < bestDist then
+					best, bestDist, bestPlot = pos, d, p
+				end
+			end
+		end
+		return best, bestPlot and bestPlot:FindFirstChild("ClaimPad") or nil
+	end
 	if player:GetAttribute("Carrying") then
 		local safeZ = Config.safeZAt(root.Position.Z)
 		if chased or root.Position.Z < safeZ then
@@ -599,11 +636,18 @@ end
 -- Only show prompts on your own plot
 ---------------------------------------------------------------------------
 local function filterPrompts()
+	local hasBase = player:GetAttribute("PlotIndex") ~= nil
 	for _, plot in plots:GetChildren() do
-		local mine = plot:GetAttribute("Owner") == player.UserId
+		local owner = plot:GetAttribute("Owner") or 0
+		local mine = owner == player.UserId
 		for _, d in plot:GetDescendants() do
 			if d:IsA("ProximityPrompt") then
-				d.Enabled = mine
+				if d.Name == "ClaimPrompt" then
+					-- claim pads: only on free bases, and only while you don't have one
+					d.Enabled = owner == 0 and not hasBase
+				else
+					d.Enabled = mine
+				end
 			end
 		end
 	end

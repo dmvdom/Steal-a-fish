@@ -15,12 +15,14 @@ local Shared = ReplicatedStorage.Shared
 local BoxMob = {}
 
 -- species -> template name + clip table
-local SPECIES: { [string]: { template: string, clips: string } } = {
+-- fit = extra size factor on top of the Mobs spec scale (that scale was tuned for the voxel sprite)
+local SPECIES: { [string]: { template: string, clips: string, fit: number? } } = {
 	["Giant Sea Turtle"] = { template = "SeaTurtle", clips = "TurtleClips" },
 	["Astro Turtle"] = { template = "AstroTurtle", clips = "TurtleClips" },
 	["Captain Clamjaw"] = { template = "Clamjaw", clips = "ClamjawClips" }, -- Boss Lagoon (client/BossMob)
 	["The Lantern Matriarch"] = { template = "Matriarch", clips = "MatriarchClips" }, -- Boss Lagoon (client/BossMob)
 	["Old Tidewyrm"] = { template = "Tidewyrm", clips = "TidewyrmClips" }, -- Boss Lagoon (client/BossMob)
+	["Loch Ness Monster"] = { template = "LochNess", clips = "NessieClips", fit = 0.6 }, -- Abyssal Trench egg boss (~40 studs long)
 }
 
 local FADE = 0.22 -- seconds to blend from one clip to the next
@@ -70,7 +72,7 @@ function BoxMob.build(species: string, scale: number?): (Model, any)
 	local s = SPECIES[species]
 	local template = templateOf(s.template) :: Model
 	local data = clipsOf(s.clips)
-	local k = scale or 1
+	local k = (scale or 1) * (s.fit or 1)
 
 	local model = Instance.new("Model")
 	model.Name = species

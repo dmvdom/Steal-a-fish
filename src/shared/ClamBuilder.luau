@@ -305,6 +305,424 @@ DESIGNS.Secret = function() -- Abyss Egg: dark crystal egg with glowing runes an
 	}
 end
 
+---------------------------------------------------------------------------
+-- World egg sets: Cosmic Depths (world 2) and Dream Rift (world 3) have their own egg for every
+-- rarity, themed to their areas. World 1 uses DESIGNS above.
+---------------------------------------------------------------------------
+-- cheap repeatable "random" per voxel (0..n-1)
+local function hash(i: number, j: number, k: number, n: number): number
+	return (i * 73 + j * 151 + k * 211 + i * j * 17 + j * k * 29 + k * i * 7) % n
+end
+
+local NEON = Enum.Material.Neon
+local GLASS = Enum.Material.Glass
+
+local WORLD_NAMES: { [number]: { [string]: string } } = {
+	[2] = { Common = "Stardust Egg", Uncommon = "Comet Egg", Rare = "Moon Shell", Epic = "Nebula Egg", Legendary = "Saturn Clam", Mythic = "Supernova Egg", Secret = "Black Hole Egg" },
+	[3] = { Common = "Gumdrop Egg", Uncommon = "Swirl Egg", Rare = "Candy Shell", Epic = "Glitch Egg", Legendary = "Pixel Clam", Mythic = "Prism Egg", Secret = "Void Egg" },
+}
+
+local WORLD_DESIGNS: { [number]: { [string]: () -> Design } } = { [2] = {}, [3] = {} }
+local COSMIC, DREAM = WORLD_DESIGNS[2], WORLD_DESIGNS[3]
+
+COSMIC.Common = function() -- Stardust Egg: deep-blue glass egg full of twinkling stars
+	local nx, ny = 7, 9
+	local inside, surface = eggTester(nx, ny, 3.3)
+	return {
+		nx = nx, ny = ny, nz = nx, vox = 0.55,
+		palette = { S = rgb(30, 40, 110), T = rgb(70, 60, 160), W = rgb(255, 255, 255), Y = rgb(255, 240, 150) },
+		styles = { S = { name = "Shell", material = GLASS, transparency = 0.25 }, T = { name = "Shell", material = GLASS, transparency = 0.2 }, W = { name = "Glow", material = NEON }, Y = { name = "Glow", material = NEON } },
+		fn = function(i, j, k)
+			if not inside(i, j, k) then
+				return nil
+			end
+			local h = hash(i, j, k, 13)
+			if surface(i, j, k) then
+				return if h == 0 then "W" elseif h == 5 then "Y" elseif h % 4 == 1 then "T" else "S"
+			end
+			return if h == 3 then "W" else nil
+		end,
+		light = rgb(140, 160, 255),
+		particles = rgb(255, 255, 255),
+	}
+end
+
+COSMIC.Uncommon = function() -- Comet Egg: icy egg with a glowing comet streak wrapped round it
+	local nx, ny = 7, 10
+	local inside, surface, c = eggTester(nx, ny, 3.3)
+	return {
+		nx = nx, ny = ny + 2, nz = nx, vox = 0.55,
+		palette = { S = rgb(220, 240, 255), T = rgb(170, 210, 240), N = rgb(90, 220, 255), W = rgb(255, 255, 255) },
+		styles = { S = { name = "Shell", material = Enum.Material.Ice }, T = { name = "Shell", material = Enum.Material.Ice }, N = { name = "Glow", material = NEON }, W = { name = "Glow", material = NEON } },
+		fn = function(i, j, k)
+			if j > ny then -- little comet riding on top
+				if j == ny + 1 and i == c and k == c then
+					return "W"
+				end
+				if j == ny + 2 and i == c + 1 and k == c then
+					return "N"
+				end
+				return nil
+			end
+			if not inside(i, j, k) then
+				return nil
+			end
+			if surface(i, j, k) then
+				local a = math.atan2(k - c, i - c) / TAU
+				local band = (a - j * 0.13) % 1
+				if band < 0.12 then
+					return "W"
+				elseif band < 0.3 then
+					return "N"
+				end
+				return if hash(i, j, k, 7) == 0 then "T" else "S"
+			end
+			return "S"
+		end,
+		light = rgb(120, 220, 255),
+		particles = rgb(180, 240, 255),
+	}
+end
+
+COSMIC.Rare = function() -- Moon Shell: grey cratered moon-egg with a glowing crescent on top
+	local nx, ny = 9, 10
+	local inside, surface, c = eggTester(nx, ny, 4.1)
+	return {
+		nx = nx, ny = ny + 1, nz = nx, vox = 0.48,
+		palette = { S = rgb(185, 185, 195), D = rgb(120, 120, 135), L = rgb(225, 225, 232), Y = rgb(255, 240, 160) },
+		styles = { S = { name = "Shell", material = Enum.Material.Slate }, D = { name = "Shell", material = Enum.Material.Slate }, L = { name = "Shell" }, Y = { name = "Glow", material = NEON } },
+		fn = function(i, j, k)
+			if j > ny then
+				return if j == ny + 1 and k == c and (i == c - 1 or i == c + 1) then "Y" else nil
+			end
+			if not inside(i, j, k) then
+				return nil
+			end
+			if surface(i, j, k) then
+				local h = hash(i, j, k, 17)
+				if h <= 1 then
+					return "D" -- crater
+				elseif h == 2 or h == 9 then
+					return "L" -- crater rim
+				end
+				if j == ny and k == c then
+					return "Y"
+				end
+			end
+			return "S"
+		end,
+		light = rgb(230, 230, 255),
+	}
+end
+
+COSMIC.Epic = function() -- Nebula Egg: swirling purple and pink gas bands that glow
+	local nx, ny = 9, 10
+	local inside, surface, c = eggTester(nx, ny, 3.9)
+	return {
+		nx = nx, ny = ny, nz = nx, vox = 0.5,
+		palette = { S = rgb(70, 30, 130), P = rgb(255, 90, 200), B = rgb(90, 160, 255), W = rgb(255, 230, 255) },
+		styles = { S = { name = "Shell", material = GLASS, transparency = 0.15 }, P = { name = "Glow", material = NEON }, B = { name = "Glow", material = NEON }, W = { name = "Glow", material = NEON } },
+		fn = function(i, j, k)
+			if not inside(i, j, k) then
+				return nil
+			end
+			if surface(i, j, k) then
+				local a = math.atan2(k - c, i - c)
+				local v = math.sin(a * 2 + j * 0.7) + math.sin(a * 3 - j * 0.45) * 0.6
+				if v > 1.15 then
+					return "W"
+				elseif v > 0.55 then
+					return "P"
+				elseif v < -1.0 then
+					return "B"
+				end
+			end
+			return "S"
+		end,
+		light = rgb(220, 110, 255),
+		particles = rgb(255, 150, 230),
+	}
+end
+
+COSMIC.Legendary = function() -- Saturn Clam: a banded planet with a tilted glowing ring
+	local n, ny = 15, 11
+	local c, cy, R = (n + 1) / 2, 6, 3.7
+	return {
+		nx = n, ny = ny, nz = n, vox = 0.42,
+		palette = { S = rgb(235, 180, 110), D = rgb(200, 130, 70), L = rgb(255, 225, 170), R = rgb(255, 210, 90), Q = rgb(255, 160, 220) },
+		styles = { S = { name = "Shell" }, D = { name = "Shell" }, L = { name = "Shell" }, R = { name = "Glow", material = NEON }, Q = { name = "Glow", material = NEON } },
+		fn = function(i, j, k)
+			local dx, dy, dz = i - c, j - cy, k - c
+			if dx * dx + dy * dy + dz * dz <= R * R then
+				local band = (j + math.floor(dx * 0.15)) % 4
+				return if band == 0 then "D" elseif band == 2 then "L" else "S"
+			end
+			local d = math.sqrt(dx * dx + dz * dz)
+			if d >= 4.8 and d <= 7.0 and math.abs(dy - 0.3 * dx) < 0.55 then
+				return if d > 6.2 then "Q" else "R"
+			end
+			return nil
+		end,
+		light = rgb(255, 200, 110),
+		particles = rgb(255, 220, 140),
+	}
+end
+
+COSMIC.Mythic = function() -- Supernova Egg: white-hot core bursting through an orange shell, rays on top
+	local nx, ny = 9, 10
+	local inside, surface, c = eggTester(nx, ny, 3.9)
+	return {
+		nx = nx, ny = ny + 2, nz = nx, vox = 0.5,
+		palette = { S = rgb(220, 90, 30), D = rgb(150, 40, 20), Y = rgb(255, 240, 140), W = rgb(255, 255, 255) },
+		styles = { S = { name = "Shell" }, D = { name = "Shell" }, Y = { name = "Glow", material = NEON }, W = { name = "Glow", material = NEON } },
+		fn = function(i, j, k)
+			local dx, dz = i - c, k - c
+			if j > ny then -- burst rays
+				if (math.abs(dx) == math.abs(dz) and math.abs(dx) == j - ny) or (dx == 0 and dz == 0) then
+					return "Y"
+				end
+				return nil
+			end
+			if not inside(i, j, k) then
+				return nil
+			end
+			if surface(i, j, k) then
+				local a = math.atan2(dz, dx)
+				local crack = math.abs(math.sin(a * 4 + j * 0.25))
+				if crack < 0.16 then
+					return "W"
+				elseif crack < 0.32 then
+					return "Y"
+				end
+				return if hash(i, j, k, 6) == 0 then "D" else "S"
+			end
+			return "W"
+		end,
+		light = rgb(255, 210, 120),
+		particles = rgb(255, 230, 150),
+	}
+end
+
+COSMIC.Secret = function() -- Black Hole Egg: pitch-black egg wrapped in a blazing accretion disk
+	local n, ny = 15, 10
+	local inside, surface, c = eggTester(n, ny, 3.4)
+	return {
+		nx = n, ny = ny + 1, nz = n, vox = 0.45,
+		palette = { S = rgb(5, 5, 10), T = rgb(30, 15, 50), O = rgb(255, 140, 40), Y = rgb(255, 230, 120), V = rgb(170, 80, 255) },
+		styles = { S = { name = "Shell", material = Enum.Material.Glass, transparency = 0 }, T = { name = "Shell" }, O = { name = "Glow", material = NEON }, Y = { name = "Glow", material = NEON }, V = { name = "Glow", material = NEON } },
+		fn = function(i, j, k)
+			local dx, dz = i - c, k - c
+			if inside(i, j, k) then
+				if surface(i, j, k) and hash(i, j, k, 9) == 0 then
+					return "T"
+				end
+				return "S"
+			end
+			local d = math.sqrt(dx * dx + dz * dz)
+			if j == 5 and d >= 4.0 and d <= 7.2 then
+				local swirl = (math.atan2(dz, dx) / TAU * 10 + d) % 3
+				return if d < 4.9 then "Y" elseif swirl < 1.3 then "O" else "V"
+			end
+			if j == ny + 1 and dx == 0 and dz == 0 then
+				return "V"
+			end
+			return nil
+		end,
+		light = rgb(200, 100, 255),
+		particles = rgb(255, 160, 60),
+	}
+end
+
+DREAM.Common = function() -- Gumdrop Egg: squishy pink jelly egg with sugar sprinkles
+	local nx, ny = 7, 9
+	local inside, surface = eggTester(nx, ny, 3.3)
+	return {
+		nx = nx, ny = ny, nz = nx, vox = 0.55,
+		palette = { S = rgb(255, 130, 190), W = rgb(255, 255, 255), Y = rgb(255, 230, 90), B = rgb(120, 220, 255) },
+		styles = { S = { name = "Shell", material = GLASS, transparency = 0.2 }, W = { name = "Detail" }, Y = { name = "Detail" }, B = { name = "Detail" } },
+		fn = function(i, j, k)
+			if not inside(i, j, k) then
+				return nil
+			end
+			if surface(i, j, k) then
+				local h = hash(i, j, k, 11)
+				return if h == 0 then "W" elseif h == 4 then "Y" elseif h == 8 then "B" else "S"
+			end
+			return "S"
+		end,
+		light = rgb(255, 150, 210),
+	}
+end
+
+DREAM.Uncommon = function() -- Swirl Egg: candy-cane spiral stripes
+	local nx, ny = 7, 10
+	local inside, surface, c = eggTester(nx, ny, 3.3)
+	return {
+		nx = nx, ny = ny, nz = nx, vox = 0.55,
+		palette = { S = rgb(255, 255, 255), R = rgb(240, 50, 70), G = rgb(90, 220, 120) },
+		styles = { S = { name = "Shell" }, R = { name = "Shell" }, G = { name = "Detail" } },
+		fn = function(i, j, k)
+			if not inside(i, j, k) then
+				return nil
+			end
+			if surface(i, j, k) then
+				local band = (math.atan2(k - c, i - c) / TAU * 3 + j * 0.2) % 1
+				return if band < 0.35 then "R" elseif band < 0.45 then "G" else "S"
+			end
+			return "S"
+		end,
+		light = rgb(255, 120, 140),
+	}
+end
+
+DREAM.Rare = function() -- Candy Shell: a wrapped sweet with twisted wrapper ends
+	local n, ny = 13, 9
+	local inside, surface, c = eggTester(9, ny, 3.6)
+	local off = (n - 9) / 2
+	return {
+		nx = n, ny = ny, nz = 9, vox = 0.48,
+		palette = { S = rgb(140, 90, 255), T = rgb(255, 255, 255), W = rgb(255, 210, 60) },
+		styles = { S = { name = "Shell", material = GLASS, transparency = 0.1 }, T = { name = "Shell" }, W = { name = "Detail", material = Enum.Material.Foil } },
+		fn = function(i, j, k)
+			local ii = i - off
+			if inside(ii, j, k) then
+				if surface(ii, j, k) and (ii + j) % 3 == 0 then
+					return "T"
+				end
+				return "S"
+			end
+			-- wrapper twists on both sides, fanning out
+			local side = if i <= off then off + 1 - i elseif i > n - off then i - (n - off) else 0
+			if side > 0 then
+				local spread = 0.6 + side * 0.7
+				if math.abs(j - 4.5) <= spread and math.abs(k - c) <= spread then
+					return "W"
+				end
+			end
+			return nil
+		end,
+		light = rgb(190, 140, 255),
+	}
+end
+
+DREAM.Epic = function() -- Glitch Egg: green / magenta checker egg with missing and drifting pixels
+	local nx, ny = 9, 10
+	local inside, surface = eggTester(nx, ny, 3.9)
+	return {
+		nx = nx, ny = ny, nz = nx, vox = 0.5,
+		palette = { G = rgb(40, 255, 120), M = rgb(255, 40, 200), K = rgb(15, 15, 20), W = rgb(255, 255, 255) },
+		styles = { G = { name = "Shell", material = NEON }, M = { name = "Shell", material = NEON }, K = { name = "Shell" }, W = { name = "Glow", material = NEON } },
+		fn = function(i, j, k)
+			if inside(i, j, k) then
+				if surface(i, j, k) then
+					local h = hash(i, j, k, 10)
+					if h == 0 then
+						return nil -- missing pixel: the dark core shows through
+					elseif h == 1 then
+						return "W"
+					end
+					return if (i + j + k) % 2 == 0 then "G" else "M"
+				end
+				return "K"
+			end
+			-- stray pixels just outside the shell
+			if inside(i - 1, j, k) and hash(i, j, k, 23) == 0 then
+				return "G"
+			end
+			if inside(i, j, k - 1) and hash(i, j, k, 29) == 0 then
+				return "M"
+			end
+			return nil
+		end,
+		light = rgb(120, 255, 180),
+		particles = rgb(255, 80, 220),
+	}
+end
+
+DREAM.Legendary = function() -- Pixel Clam: a rainbow-striped pixel egg
+	local nx, ny = 9, 11
+	local inside, surface = eggTester(nx, ny, 3.9)
+	local rainbow = { "R", "O", "Y", "G", "B", "P" }
+	return {
+		nx = nx, ny = ny, nz = nx, vox = 0.48,
+		palette = { R = rgb(255, 60, 70), O = rgb(255, 150, 40), Y = rgb(255, 235, 60), G = rgb(60, 230, 90), B = rgb(60, 150, 255), P = rgb(180, 80, 255), W = rgb(255, 255, 255) },
+		styles = { R = { name = "Shell", material = NEON }, O = { name = "Shell", material = NEON }, Y = { name = "Shell", material = NEON }, G = { name = "Shell", material = NEON }, B = { name = "Shell", material = NEON }, P = { name = "Shell", material = NEON }, W = { name = "Shell" } },
+		fn = function(i, j, k)
+			if not inside(i, j, k) then
+				return nil
+			end
+			if surface(i, j, k) then
+				return rainbow[(ny - j) % #rainbow + 1]
+			end
+			return "W"
+		end,
+		light = rgb(255, 255, 255),
+		particles = rgb(255, 200, 255),
+	}
+end
+
+DREAM.Mythic = function() -- Prism Egg: clear crystal egg with rainbow facets
+	local nx, ny = 9, 11
+	local inside, surface, c = eggTester(nx, ny, 3.9)
+	local facets = { "R", "Y", "G", "B", "P", "C" }
+	return {
+		nx = nx, ny = ny + 1, nz = nx, vox = 0.48,
+		palette = { S = rgb(230, 245, 255), R = rgb(255, 90, 120), Y = rgb(255, 230, 90), G = rgb(90, 255, 150), B = rgb(90, 170, 255), P = rgb(200, 110, 255), C = rgb(120, 255, 255) },
+		styles = { S = { name = "Shell", material = GLASS, transparency = 0.35 }, R = { name = "Glow", material = NEON }, Y = { name = "Glow", material = NEON }, G = { name = "Glow", material = NEON }, B = { name = "Glow", material = NEON }, P = { name = "Glow", material = NEON }, C = { name = "Glow", material = NEON } },
+		fn = function(i, j, k)
+			if j > ny then
+				return if i == c and k == c then "C" else nil
+			end
+			if not inside(i, j, k) then
+				return nil
+			end
+			if surface(i, j, k) then
+				local sector = math.floor((math.atan2(k - c, i - c) / TAU + 0.5) * 6 + j * 0.34) % 6
+				if (i + j + k) % 3 == 0 then
+					return facets[sector + 1]
+				end
+				return "S"
+			end
+			return if j == 5 and math.abs(i - c) <= 1 and math.abs(k - c) <= 1 then "C" else nil
+		end,
+		light = rgb(200, 240, 255),
+		particles = rgb(255, 255, 255),
+	}
+end
+
+DREAM.Secret = function() -- Void Egg: blank white egg split by black static, with floating fragments
+	local n, ny = 13, 10
+	local inside, surface, c = eggTester(n, ny, 3.4)
+	return {
+		nx = n, ny = ny + 2, nz = n, vox = 0.48,
+		palette = { S = rgb(250, 250, 252), K = rgb(10, 10, 12), G = rgb(160, 160, 170), N = rgb(255, 255, 255) },
+		styles = { S = { name = "Shell" }, K = { name = "Shell" }, G = { name = "Shell" }, N = { name = "Glow", material = NEON } },
+		fn = function(i, j, k)
+			local dx, dz = i - c, k - c
+			if inside(i, j, k) then
+				if surface(i, j, k) then
+					local a = math.atan2(dz, dx)
+					if math.abs(math.sin(a * 2.5 + j * 0.9)) < 0.18 then
+						return "K"
+					end
+					if hash(i, j, k, 8) == 0 then
+						return "G"
+					end
+				end
+				return "S"
+			end
+			-- fragments drifting round the egg
+			local d = math.sqrt(dx * dx + dz * dz)
+			if d > 4.6 and d < 6.4 and hash(i, j, k, 31) == 0 and j >= 2 then
+				return if hash(i, j, k, 2) == 0 then "K" else "N"
+			end
+			return nil
+		end,
+		light = rgb(255, 255, 255),
+		particles = rgb(20, 20, 25),
+	}
+end
+
 local VARIANT_LOOKS = {
 	Shiny = { color = rgb(200, 255, 255), material = Enum.Material.Neon, blend = 0.45 },
 	Golden = { color = rgb(255, 200, 40), material = Enum.Material.Foil, blend = 0.75 },
@@ -313,8 +731,11 @@ local VARIANT_LOOKS = {
 
 function ClamBuilder.displayName(rarity: string, variant: string?, world: number?): string
 	local name = Config.ClamNames[rarity] or (rarity .. " Egg")
+	local own = world and WORLD_NAMES[world] and WORLD_NAMES[world][rarity]
 	local w = world and Config.Worlds[world]
-	if w and w.eggPrefix then
+	if own then
+		name = own -- worlds with their own egg set have their own names
+	elseif w and w.eggPrefix then
 		name = w.eggPrefix .. " " .. name
 	end
 	if variant and variant ~= "Normal" then
@@ -332,9 +753,11 @@ function ClamBuilder.shellColor(rarity: string, variant: string?): Color3
 end
 
 -- scale 1 = about 4 studs wide. `ring` adds a glowing pixel plate underneath (for eggs in the world).
-function ClamBuilder.build(rarity: string, variant: string?, scale: number?, ring: boolean?): Model
+-- `world` picks that world's egg set (Cosmic Depths / Dream Rift); nil or 1 = The Ocean's eggs.
+function ClamBuilder.build(rarity: string, variant: string?, scale: number?, ring: boolean?, world: number?): Model
 	local s = scale or 1
-	local design = (DESIGNS[rarity] or DESIGNS.Common)()
+	local set = world and WORLD_DESIGNS[world]
+	local design = ((set and set[rarity]) or DESIGNS[rarity] or DESIGNS.Common)()
 	local rarityColor = Config.Rarities[rarity].color
 	local model = Instance.new("Model")
 	model.Name = rarity .. "Egg"
@@ -391,6 +814,7 @@ function ClamBuilder.build(rarity: string, variant: string?, scale: number?, rin
 	end
 	model:SetAttribute("Rarity", rarity)
 	model:SetAttribute("Variant", variant or "Normal")
+	model:SetAttribute("World", world or 1)
 	return model
 end
 

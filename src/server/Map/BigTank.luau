@@ -156,6 +156,46 @@ local function buildSellStand(plot: Model, at: (number, number, number) -> Vecto
 	m.Parent = plot
 end
 
+-- Decor Shop kiosk left of the entrance walkway (customer side faces the entrance, -Z), with one
+-- Blender decor item on show. Runtime code relies on: DecorStand(PromptPart).
+local function buildDecorStand(plot: Model, at: (number, number, number) -> Vector3, accent: Color3)
+	local m = Instance.new("Model")
+	m.Name = "DecorStand"
+	local x, z = -14, -35
+	local counter = P({ Name = "Counter", Size = Vector3.new(8, 3.4, 3), Position = at(x, 0.8 + 1.7, z), Color = DARKWOOD, Material = Enum.Material.WoodPlanks, Parent = m })
+	P({ Name = "CounterTop", Size = Vector3.new(8.6, 0.4, 3.6), Position = at(x, 0.8 + 3.6, z), Color = accent, Parent = m })
+	for _, dx in { -3.7, 3.7 } do
+		P({ Name = "Post", Size = Vector3.new(0.6, 7, 0.6), Position = at(x + dx, 0.8 + 3.5 + 3.4, z + 1.1), Color = DARKWOOD, Parent = m })
+	end
+	for k = 0, 4 do
+		D({ Name = "Awning", Size = Vector3.new(1.8, 0.4, 4.4), Position = at(x - 3.6 + k * 1.8, 0.8 + 10.6, z - 0.2), Color = if k % 2 == 0 then accent else Color3.new(1, 1, 1), Parent = m })
+	end
+	local sign = P({ Name = "Sign", Size = Vector3.new(8.4, 2, 0.3), Position = at(x, 0.8 + 12, z - 1.4), Color = Color3.fromRGB(255, 150, 60), Parent = m })
+	Util.surfaceText(sign, Enum.NormalId.Front, "DECOR SHOP", Color3.new(1, 1, 1), 30)
+	-- an item from the Blender decor kit on the counter, if the templates are in the place
+	local templates = game:GetService("ReplicatedStorage"):FindFirstChild("DecorTemplates")
+	local show = templates and templates:FindFirstChild("DecorTreasureChest")
+	if show then
+		local item = show:Clone() :: Model
+		item.Name = "Display"
+		for _, p in item:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.Anchored = true
+				p.CanCollide = false
+				p.CanQuery = false
+				if p:GetAttribute("Accent") then
+					p.Color = accent
+				end
+			end
+		end
+		item:PivotTo(CFrame.new(at(x + 1.8, 0.8 + 3.8, z)) * CFrame.Angles(0, math.rad(20), 0))
+		item.Parent = m
+	end
+	P({ Name = "PromptPart", Size = Vector3.new(1, 1, 1), Position = at(x, 4, z - 2.5), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, Parent = m })
+	m.PrimaryPart = counter
+	m.Parent = plot
+end
+
 function BigTank.ensure(plot: Model, accent: Color3?)
 	local floor = plot:FindFirstChild("Floor") :: BasePart?
 	if not floor then
@@ -185,6 +225,9 @@ function BigTank.ensure(plot: Model, accent: Color3?)
 	end
 	if not plot:FindFirstChild("SellStand") then
 		buildSellStand(plot, at, col :: Color3)
+	end
+	if not plot:FindFirstChild("DecorStand") then
+		buildDecorStand(plot, at, col :: Color3)
 	end
 end
 

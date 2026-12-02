@@ -10,18 +10,31 @@ local Decor = {}
 
 Decor.CAPS = { deck = 40, tank = 20 }
 
--- Item ids match the Blender decor kit (src/shared/DecorModels.luau, made by the assets chat),
--- so these greybox stand-ins can be swapped for the real models later.
+-- The items are the Blender decor kit (src/shared/DecorModels.luau, made by the assets chat).
 -- size = footprint in studs (x by z at rotation 0).
-Decor.Items = {
-	TreasureChest = { name = "Treasure Chest", zone = "tank", size = Vector2.new(4, 3) },
-	CoralCastle = { name = "Coral Castle", zone = "tank", size = Vector2.new(5, 5) },
-	KelpBunch = { name = "Kelp Bunch", zone = "tank", size = Vector2.new(3, 3) },
-	TikiTorch = { name = "Tiki Torch", zone = "deck", size = Vector2.new(2, 2) },
-	PalmTree = { name = "Palm Tree", zone = "deck", size = Vector2.new(4, 4) },
-	BeachUmbrella = { name = "Beach Umbrella", zone = "deck", size = Vector2.new(6, 6) },
-}
-Decor.Order = { "TikiTorch", "PalmTree", "BeachUmbrella", "TreasureChest", "CoralCastle", "KelpBunch" }
+local Kit = require(script.Parent.DecorModels)
+local Config = require(script.Parent.Config)
+
+Decor.Items = {}
+for id, k in Kit do
+	Decor.Items[id] = { name = k.display, zone = k.zone, size = Vector2.new(k.footprint[1], k.footprint[2]), model = k.model }
+end
+-- Old ids from before the kit, renamed in saved data (DecorService.migrate).
+Decor.Alias = { BeachUmbrella = "UmbrellaChair" }
+
+-- Listing order: deck then Big Tank, cheapest first (cash before gems).
+Decor.Order = {}
+for id in Decor.Items do
+	table.insert(Decor.Order, id)
+end
+local function sortKey(id: string): number
+	local p = Config.Decor.Prices[id] or {}
+	local zone = if Decor.Items[id].zone == "deck" then 0 else 1e9
+	return zone + (p.cash or (p.gems or 0) * 1e6)
+end
+table.sort(Decor.Order, function(a, b)
+	return sortKey(a) < sortKey(b)
+end)
 
 -- y = height of the surface items stand on (world y; all plots sit at y 0)
 Decor.Zones = {
@@ -276,29 +289,36 @@ local GREYBOX: { [string]: (Model) -> () } = {
 	end,
 }
 
--- The Blender kit, when the assets chat ships it, is used instead of the greybox.
-local function kitModel(id: string): Model?
-	local mod = ReplicatedStorage:FindFirstChild("Shared") and ReplicatedStorage.Shared:FindFirstChild("DecorModels")
-	if not mod then
+GREYBOX.UmbrellaChair = GREYBOX.BeachUmbrella
+
+-- The Blender template (ReplicatedStorage.DecorTemplates, saved in the place). Its pivot is the
+-- bottom centre, front -Z; parts with the Accent attribute take the base's colour.
+local function kitModel(id: string, accent: Color3?): Model?
+	local item = Decor.Items[id]
+	local folder = ReplicatedStorage:FindFirstChild("DecorTemplates")
+	local tpl = item and folder and folder:FindFirstChild(item.model)
+	if not tpl then
 		return nil
 	end
-	local ok, kit = pcall(require, mod)
-	if not ok or type(kit) ~= "table" then
-		return nil
-	end
-	for _, fn in { kit.build, kit.create, kit.get } do
-		if type(fn) == "function" then
-			local ok2, m = pcall(fn, id)
-			if ok2 and typeof(m) == "Instance" and m:IsA("Model") then
-				return m
+	local m = tpl:Clone() :: Model
+	m.Name = id
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanTouch = false
+			if accent and p:GetAttribute("Accent") then
+				p.Color = accent
 			end
 		end
 	end
-	return nil
+	return m
 end
 
-function Decor.build(id: string): Model
-	local m = kitModel(id)
+-- Builds an item's model (Blender kit, or a greybox if the template is missing).
+-- `accent` colours the kit's Accent parts (the base's trim colour).
+function Decor.build(id: string, accent: Color3?): Model
+	local m = kitModel(id, accent)
 	if m then
 		return m
 	end

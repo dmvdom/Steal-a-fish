@@ -1,29 +1,18 @@
 -- Builds the whole map in code (beach bases, sloping ocean, biomes, decorations).
 -- The server calls Map.build() on start if Workspace.Map is missing, so the map can never be
 -- lost with an unsaved place. You can also build it in Studio edit mode to look at / tweak it.
-local Lighting = game:GetService("Lighting")
-
 local Map = {}
 
+-- Sunset Lagoon golden-hour preset (src/shared/Look.luau); runs on every start, even if the map was saved.
 local function setupLighting()
-	Lighting.ClockTime = 14
-	Lighting.Brightness = 2.5
-	Lighting.OutdoorAmbient = Color3.fromRGB(150, 160, 180)
-	Lighting.Ambient = Color3.fromRGB(90, 100, 120)
-	Lighting.GlobalShadows = true
-	local atm = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
-	atm.Density = 0.25
-	atm.Color = Color3.fromRGB(200, 230, 255)
-	atm.Decay = Color3.fromRGB(110, 170, 220)
-	atm.Haze = 0.5
-	atm.Glare = 0
-	atm.Parent = Lighting
+	require(game:GetService("ReplicatedStorage").Shared.Look).apply()
 end
 
 -- `yield` = true pauses between sections (use it from Studio edit mode so Studio doesn't freeze).
 function Map.build(yield: boolean?): Folder
 	local existing = workspace:FindFirstChild("Map")
 	if existing then
+		setupLighting()
 		return existing :: Folder
 	end
 	for _, name in { "Baseplate" } do

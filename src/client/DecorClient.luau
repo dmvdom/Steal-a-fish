@@ -175,7 +175,7 @@ local function refreshList()
 		end
 	end
 	if not any then
-		Ui.label({ Size = UDim2.new(1, -8, 0, 40), Text = "No decor yet - the Decor Shop is coming soon!", TextWrapped = true, Parent = list })
+		Ui.label({ Size = UDim2.new(1, -8, 0, 40), Text = "No decor yet - buy some at the Decor Shop (Shop > Decor, or the stand by your entrance)", TextWrapped = true, Parent = list })
 	end
 end
 

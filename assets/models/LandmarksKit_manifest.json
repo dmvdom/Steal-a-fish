@@ -1,0 +1,977 @@
+{
+ "version": 1,
+ "models": {
+  "LandmarkCoralArch": {
+   "bboxMin": [
+    -23.5286,
+    0.0,
+    -6.5126
+   ],
+   "bboxMax": [
+    23.5286,
+    39.295,
+    6.5126
+   ],
+   "parts": {
+    "Rock": {
+     "color": [
+      196,
+      142,
+      120
+     ],
+     "material": "Sandstone",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 1200
+    },
+    "RockPink": {
+     "color": [
+      226,
+      150,
+      132
+     ],
+     "material": "Sandstone",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 560
+    },
+    "RockDark": {
+     "color": [
+      150,
+      100,
+      98
+     ],
+     "material": "Sandstone",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1360
+    },
+    "Coral": {
+     "color": [
+      255,
+      122,
+      112
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 4736
+    },
+    "CoralOrange": {
+     "color": [
+      255,
+      150,
+      70
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 2608
+    },
+    "CoralCrust": {
+     "color": [
+      238,
+      112,
+      108
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 1600
+    },
+    "Kelp": {
+     "color": [
+      40,
+      180,
+      175
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 960
+    },
+    "Glow": {
+     "color": [
+      90,
+      255,
+      220
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 832
+    },
+    "Stems": {
+     "color": [
+      25,
+      120,
+      125
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 224
+    }
+   },
+   "id": "CoralArch",
+   "note": "Big coral-rock archway that stands over the shoreline (walk through it from the beach to the sea, openings face -Z/+Z). About 22 studs clear between the legs and 19+ studs headroom. Sinks 2 studs into the sand.",
+   "spots": [
+    {
+     "x": 100,
+     "y": 0,
+     "z": 4,
+     "yaw": 0
+    },
+    {
+     "x": -100,
+     "y": 0,
+     "z": 4,
+     "yaw": 0
+    }
+   ],
+   "glow": {
+    "parts": [
+     "Glow"
+    ],
+    "color": [
+     90,
+     255,
+     220
+    ],
+    "range": 14
+   },
+   "sink": 2.0
+  },
+  "LandmarkLighthouse": {
+   "bboxMin": [
+    -9.8019,
+    0.0,
+    -10.0807
+   ],
+   "bboxMax": [
+    9.8019,
+    43.3571,
+    10.0807
+   ],
+   "parts": {
+    "Stone": {
+     "color": [
+      250,
+      236,
+      210
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 1408
+    },
+    "Bands": {
+     "color": [
+      255,
+      122,
+      112
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 472
+    },
+    "Rock": {
+     "color": [
+      196,
+      142,
+      120
+     ],
+     "material": "Sandstone",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 788
+    },
+    "Door": {
+     "color": [
+      110,
+      75,
+      50
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 44
+    },
+    "Windows": {
+     "color": [
+      255,
+      200,
+      120
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 84
+    },
+    "Iron": {
+     "color": [
+      52,
+      46,
+      58
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 552
+    },
+    "Glass": {
+     "color": [
+      255,
+      236,
+      200
+     ],
+     "material": "Glass",
+     "transparency": 0.4,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 60
+    },
+    "Lamp": {
+     "color": [
+      255,
+      200,
+      120
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 108
+    },
+    "Roof": {
+     "color": [
+      40,
+      180,
+      175
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 120
+    },
+    "Gold": {
+     "color": [
+      255,
+      196,
+      60
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 128
+    }
+   },
+   "id": "Lighthouse",
+   "note": "Lantern lighthouse, about 42 tall: cream stone tower with coral-pink bands on a rock plinth, door and lit windows facing the sea (-Z), a railed gallery and a glass lantern room with a glowing lamp (put the big PointLight / SpotLight in Lamp), teal copper roof with a fish weathervane.",
+   "spots": [
+    {
+     "x": 320,
+     "y": 0,
+     "z": 60,
+     "yaw": 0
+    }
+   ],
+   "glow": {
+    "parts": [
+     "Lamp",
+     "Windows"
+    ],
+    "color": [
+     255,
+     200,
+     120
+    ],
+    "range": 60,
+    "main": "Lamp"
+   },
+   "lamp": [
+    0,
+    34.0,
+    0
+   ]
+  },
+  "LandmarkLanternString": {
+   "bboxMin": [
+    -12.9,
+    0.0,
+    -0.9
+   ],
+   "bboxMax": [
+    12.9,
+    10.0266,
+    0.9
+   ],
+   "parts": {
+    "Poles": {
+     "color": [
+      150,
+      105,
+      70
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 276
+    },
+    "Rope": {
+     "color": [
+      90,
+      70,
+      55
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 280
+    },
+    "Caps": {
+     "color": [
+      110,
+      75,
+      50
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 476
+    },
+    "GlowOrange": {
+     "color": [
+      255,
+      160,
+      70
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 240
+    },
+    "GlowPink": {
+     "color": [
+      255,
+      140,
+      170
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 160
+    },
+    "GlowCream": {
+     "color": [
+      255,
+      200,
+      120
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 160
+    }
+   },
+   "id": "LanternString",
+   "note": "Glowing paper-lantern string between two driftwood poles 24 studs apart (poles at x +-12, 10 tall). Seven lanterns in orange / pink / cream hang along a sagging rope. Line several up across the beach.",
+   "spots": [
+    {
+     "x": -75,
+     "y": 0,
+     "z": 42,
+     "yaw": 0
+    },
+    {
+     "x": 75,
+     "y": 0,
+     "z": 42,
+     "yaw": 0
+    },
+    {
+     "x": -200,
+     "y": 0,
+     "z": 42,
+     "yaw": 0
+    },
+    {
+     "x": 200,
+     "y": 0,
+     "z": 42,
+     "yaw": 0
+    },
+    {
+     "x": -120,
+     "y": 0,
+     "z": 100,
+     "yaw": 90
+    },
+    {
+     "x": 120,
+     "y": 0,
+     "z": 100,
+     "yaw": 90
+    }
+   ],
+   "glow": {
+    "parts": [
+     "GlowOrange",
+     "GlowPink",
+     "GlowCream"
+    ],
+    "color": [
+     255,
+     160,
+     70
+    ],
+    "range": 10
+   }
+  },
+  "LandmarkTidePool": {
+   "bboxMin": [
+    -9.7848,
+    0.0,
+    -7.2252
+   ],
+   "bboxMax": [
+    9.7848,
+    3.5093,
+    7.2252
+   ],
+   "parts": {
+    "Rock": {
+     "color": [
+      196,
+      142,
+      120
+     ],
+     "material": "Sandstone",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 720
+    },
+    "RockDark": {
+     "color": [
+      150,
+      100,
+      98
+     ],
+     "material": "Sandstone",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 400
+    },
+    "Floor": {
+     "color": [
+      200,
+      168,
+      110
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 92
+    },
+    "Water": {
+     "color": [
+      70,
+      200,
+      200
+     ],
+     "material": "Glass",
+     "transparency": 0.35,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 92
+    },
+    "Coral": {
+     "color": [
+      255,
+      122,
+      112
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 612
+    },
+    "Starfish": {
+     "color": [
+      255,
+      150,
+      70
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 256
+    },
+    "Shells": {
+     "color": [
+      250,
+      236,
+      210
+     ],
+     "material": "Marble",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 176
+    },
+    "Glow": {
+     "color": [
+      90,
+      255,
+      220
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 312
+    },
+    "Stems": {
+     "color": [
+      25,
+      120,
+      125
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 84
+    }
+   },
+   "id": "TidePool",
+   "note": "Rocky tide pool about 14 x 10 studs: a ring of sandstone rocks round shallow teal water, with coral, a starfish, shells and glowing anemones. Flat bottom: sit it on the sand.",
+   "spots": [
+    {
+     "x": 80,
+     "y": 0,
+     "z": 18,
+     "yaw": 0
+    },
+    {
+     "x": -215,
+     "y": 0,
+     "z": 20,
+     "yaw": 30
+    },
+    {
+     "x": 300,
+     "y": 0,
+     "z": 22,
+     "yaw": -20
+    }
+   ],
+   "glow": {
+    "parts": [
+     "Glow"
+    ],
+    "color": [
+     90,
+     255,
+     220
+    ],
+    "range": 8
+   }
+  },
+  "LandmarkTidePoolSmall": {
+   "bboxMin": [
+    -5.2259,
+    0.0,
+    -4.4537
+   ],
+   "bboxMax": [
+    5.2259,
+    3.3468,
+    4.4537
+   ],
+   "parts": {
+    "Rock": {
+     "color": [
+      196,
+      142,
+      120
+     ],
+     "material": "Sandstone",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 480
+    },
+    "RockDark": {
+     "color": [
+      150,
+      100,
+      98
+     ],
+     "material": "Sandstone",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 320
+    },
+    "Floor": {
+     "color": [
+      200,
+      168,
+      110
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 92
+    },
+    "Water": {
+     "color": [
+      70,
+      200,
+      200
+     ],
+     "material": "Glass",
+     "transparency": 0.35,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 92
+    },
+    "Coral": {
+     "color": [
+      255,
+      122,
+      112
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 612
+    },
+    "Starfish": {
+     "color": [
+      255,
+      150,
+      70
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 256
+    },
+    "Shells": {
+     "color": [
+      250,
+      236,
+      210
+     ],
+     "material": "Marble",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 176
+    },
+    "Glow": {
+     "color": [
+      90,
+      255,
+      220
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 312
+    },
+    "Stems": {
+     "color": [
+      25,
+      120,
+      125
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 84
+    }
+   },
+   "id": "TidePoolSmall",
+   "note": "Rocky tide pool about 8 x 6 studs: a ring of sandstone rocks round shallow teal water, with coral, a starfish, shells and glowing anemones. Flat bottom: sit it on the sand.",
+   "spots": [
+    {
+     "x": 92,
+     "y": 0,
+     "z": 26,
+     "yaw": 60
+    },
+    {
+     "x": -80,
+     "y": 0,
+     "z": 20,
+     "yaw": 0
+    },
+    {
+     "x": -300,
+     "y": 0,
+     "z": 18,
+     "yaw": 15
+    }
+   ],
+   "glow": {
+    "parts": [
+     "Glow"
+    ],
+    "color": [
+     90,
+     255,
+     220
+    ],
+    "range": 8
+   }
+  },
+  "LandmarkSeaStackTall": {
+   "bboxMin": [
+    -17.6495,
+    0.0,
+    -17.3566
+   ],
+   "bboxMax": [
+    17.6495,
+    107.8167,
+    17.3566
+   ],
+   "parts": {
+    "Rock": {
+     "color": [
+      112,
+      86,
+      108
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 452
+    },
+    "Strata": {
+     "color": [
+      140,
+      106,
+      112
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 176
+    },
+    "Grass": {
+     "color": [
+      90,
+      120,
+      70
+     ],
+     "material": "Grass",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 96
+    },
+    "Rubble": {
+     "color": [
+      112,
+      86,
+      108
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 560
+    }
+   },
+   "id": "SeaStackTall",
+   "note": "Tall sea stack, about 105 studs high: a weathered purple-grey rock spire with paler strata and grass on top. Stand it far out (a few hundred studs past the shore, beyond the map's sides) so it reads as a dark silhouette against the sunset.",
+   "spots": [
+    {
+     "x": -420,
+     "y": 0,
+     "z": -380,
+     "yaw": 20
+    },
+    {
+     "x": 460,
+     "y": 0,
+     "z": -620,
+     "yaw": -35
+    }
+   ],
+   "glow": {},
+   "horizon": true
+  },
+  "LandmarkSeaStackTwin": {
+   "bboxMin": [
+    -30.4313,
+    0.0,
+    -17.4814
+   ],
+   "bboxMax": [
+    30.4313,
+    90.6679,
+    17.4814
+   ],
+   "parts": {
+    "Rock": {
+     "color": [
+      112,
+      86,
+      108
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 904
+    },
+    "Strata": {
+     "color": [
+      140,
+      106,
+      112
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 352
+    },
+    "Grass": {
+     "color": [
+      90,
+      120,
+      70
+     ],
+     "material": "Grass",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 192
+    },
+    "Rubble": {
+     "color": [
+      112,
+      86,
+      108
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1120
+    }
+   },
+   "id": "SeaStackTwin",
+   "note": "Pair of sea stacks (88 and 62 studs) on a shared rubble foot, for the horizon. Same look as SeaStackTall.",
+   "spots": [
+    {
+     "x": 380,
+     "y": 0,
+     "z": -300,
+     "yaw": 10
+    },
+    {
+     "x": -520,
+     "y": 0,
+     "z": -700,
+     "yaw": -20
+    }
+   ],
+   "glow": {},
+   "horizon": true
+  }
+ }
+}
