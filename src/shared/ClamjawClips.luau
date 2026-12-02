@@ -1,5 +1,5 @@
 -- Written by assets/blender/make_clamjaw.py from assets/blender/Clamjaw.blend: don't edit by hand.
--- Captain Clamjaw, Boss Lagoon's first boss, as a box-mob (client/ClamjawMob plays it on the greybox's
+-- Captain Clamjaw, Boss Lagoon's first boss, as a box-mob (client/BossMob plays it on the greybox's
 -- Core). Same format as TurtleClips. Slam.Hit / Cannon.Hit = when the claw lands / the portholes fire.
 -- The Cracks box is the phase-2 cracked shell: the client hides it until the fight's phase 2.
 -- Rig: each box's joint at rest (model space: pivot (0, 0, 0) under the belly, -Z = front), its parent,

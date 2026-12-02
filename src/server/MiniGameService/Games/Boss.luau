@@ -190,6 +190,353 @@ local function clamjawPhase2(fight)
 end
 
 ---------------------------------------------------------------------------
+-- The Lantern Matriarch: a huge deep-sea angler queen in a dark trench. Her lure pulses and
+-- pulls everyone in (hide behind a rock), she bite-lunges along a line, and she spits swarms
+-- of lantern fry that knock you back. Carry a lantern jelly into her lure: two in a row stun
+-- her, her lure droops to the floor, and everyone can hit it.
+---------------------------------------------------------------------------
+local MAT_SCALE = 1
+local LURE_REST = Vector3.new(0, 15.3, -8.1) -- model space, from make_matriarch.py
+local LURE_STUN = Vector3.new(0, 3.6, -11.5) -- where the lure hangs when she's stunned
+local MAT_SKIN, MAT_DARK, MAT_GLOW, MAT_FIN = rgb(40, 36, 70), rgb(24, 20, 45), rgb(150, 255, 240), rgb(70, 60, 120)
+local JELLY_FEED_RANGE = 10 -- how close (flat) to her lure a carried jelly gets fed
+local JELLY_COMBO = 20 -- seconds the second jelly has to follow the first
+
+local function matriarchBody(parent: Instance): Model
+	local m = Instance.new("Model")
+	m.Name = "Matriarch"
+	local core = part(m, "Core", Vector3.new(1, 1, 1), CFrame.new(), Color3.new(1, 1, 1))
+	core.Transparency = 1
+	m.PrimaryPart = core
+	part(m, "Body", Vector3.new(10, 9, 13), CFrame.new(0, 7.5, 0), MAT_SKIN)
+	part(m, "Jaw", Vector3.new(9.6, 2.6, 7), CFrame.new(0, 4.6, -6.9), MAT_DARK)
+	part(m, "Stalk", Vector3.new(0.8, 4, 0.8), CFrame.new(0, 14, -4), MAT_FIN)
+	part(m, "Stalk2", Vector3.new(0.7, 0.7, 4), CFrame.new(0, 16, -6), MAT_FIN)
+	local lure = part(m, "Lure", Vector3.new(2.2, 2.2, 2.2), CFrame.new(LURE_REST), MAT_GLOW, Enum.Material.Neon, Enum.PartType.Ball)
+	local light = Instance.new("PointLight")
+	light.Color = MAT_GLOW
+	light.Range = 22
+	light.Brightness = 2
+	light.Parent = lure
+	part(m, "TailFin", Vector3.new(0.8, 8, 5), CFrame.new(0, 7.5, 9.5), MAT_FIN)
+	for _, side in { -1, 1 } do
+		part(m, "Fin", Vector3.new(4, 0.5, 3), CFrame.new(side * 7, 6.5, 0), MAT_FIN)
+		part(m, "Eye", Vector3.new(1.6, 1.6, 1.6), CFrame.new(side * 4.9, 10.6, -5.2), rgb(255, 245, 150), Enum.Material.Neon)
+	end
+	m:SetAttribute("BoxMob", "The Lantern Matriarch")
+	m:SetAttribute("MobScale", MAT_SCALE)
+	m:SetAttribute("Anim", "Idle")
+	m:SetAttribute("Dark", 1) -- clients turn the trench dark (client/BossMob)
+	CollectionService:AddTag(m, "BossBody")
+	m.Parent = parent
+	return m
+end
+
+local function lurePos(api): Vector3
+	return api.bodyCF() * (LURE_REST * MAT_SCALE)
+end
+
+-- waits, but gives up early when the fight ends or two jellies just stunned her
+local function mwait(api, fight, seconds: number): boolean
+	local t0 = os.clock()
+	while os.clock() - t0 < seconds do
+		if api.over() or fight.stunNow then
+			return false
+		end
+		task.wait(0.05)
+	end
+	return true
+end
+
+local function matriarchSetup(api, fight)
+	local round, centre, R = api.round, api.centre, api.R
+	-- cover rocks: the lure pulse can't pull you from behind one
+	fight.rocks = {}
+	for k = 1, 5 do
+		local a = k / 5 * math.pi * 2 + 0.3
+		local p = centre + Vector3.new(math.cos(a), 0, math.sin(a)) * R * 0.5
+		local rock = api.part(round.folder, "ShelterRock", Vector3.new(8, 8, 5), CFrame.lookAt(p + Vector3.new(0, 4, 0), centre + Vector3.new(0, 4, 0)), rgb(70, 72, 88), Enum.Material.Slate)
+		rock.CanCollide = true
+		rock.CanQuery = true
+		CollectionService:AddTag(rock, "ShelterRock")
+		table.insert(fight.rocks, rock)
+	end
+	-- four floating lantern jellies between the rocks
+	fight.jellies = {}
+	fight.carrying = {} :: { [Player]: any }
+	fight.fed, fight.lastFed = 0, -math.huge
+	for k = 1, 4 do
+		local a = k / 4 * math.pi * 2 + math.pi / 4
+		local home = centre + Vector3.new(math.cos(a), 0, math.sin(a)) * R * 0.62 + Vector3.new(0, 3.5, 0)
+		local j = api.part(round.folder, "LanternJelly", Vector3.new(2.6, 2.6, 2.6), CFrame.new(home), MAT_GLOW, Enum.Material.Neon, Enum.PartType.Ball)
+		j.Transparency = 0.15
+		local l = Instance.new("PointLight")
+		l.Color = MAT_GLOW
+		l.Range = 18
+		l.Brightness = 2
+		l.Parent = j
+		CollectionService:AddTag(j, "LanternJelly")
+		table.insert(fight.jellies, { part = j, light = l, home = home, holder = nil :: Player?, back = 0, k = k })
+	end
+
+	local function show(j, on: boolean)
+		j.part.Transparency = if on then 0.15 else 1
+		j.light.Enabled = on
+	end
+	local function release(j)
+		local p = j.holder
+		if p then
+			fight.carrying[p] = nil
+			Powerups.emote(p, nil)
+			p:SetAttribute("CarryJelly", nil)
+		end
+		j.holder = nil
+		local w = j.part:FindFirstChild("CarryWeld")
+		if w then
+			w:Destroy()
+		end
+		j.part.Anchored = true
+		j.part.CFrame = CFrame.new(j.home)
+	end
+	local function drop(j, respawnIn: number)
+		release(j)
+		show(j, false)
+		j.back = os.clock() + respawnIn
+	end
+	local function take(j, p: Player, hrp: BasePart)
+		j.holder = p
+		fight.carrying[p] = j
+		j.part.Anchored = false
+		j.part.Massless = true
+		j.part.CFrame = hrp.CFrame * CFrame.new(0, 3.6, 0)
+		local w = Instance.new("WeldConstraint")
+		w.Name = "CarryWeld"
+		w.Part0 = hrp
+		w.Part1 = j.part
+		w.Parent = j.part
+		Powerups.emote(p, "PearlCarry")
+		p:SetAttribute("CarryJelly", true)
+		Net.notify(p, "You've got a lantern jelly! Carry it to her glowing lure!", MAT_GLOW, "big")
+	end
+	-- getting hit (or knocked by fry) drops the jelly; it floats home a few seconds later
+	fight.onToRock = function(p: Player)
+		local j = fight.carrying[p]
+		if j then
+			drop(j, 3)
+		end
+	end
+	fight.dropJelly = fight.onToRock
+
+	task.spawn(function()
+		while not api.over() do
+			task.wait(0.1)
+			local now = os.clock()
+			for _, j in fight.jellies do
+				if j.holder then
+					local p = j.holder
+					local hrp = api.isOn(p)
+					if not hrp then
+						drop(j, 3)
+					elseif not fight.stunned then
+						local lp = lurePos(api)
+						if Vector3.new(hrp.Position.X - lp.X, 0, hrp.Position.Z - lp.Z).Magnitude < JELLY_FEED_RANGE then
+							-- fed! the jelly flies up into her lure
+							round:fireNear("jellythrow", { from = hrp.Position + Vector3.new(0, 3.6, 0), to = lp })
+							drop(j, 7)
+							fight.tags[p] += 1
+							fight.fed = if now - fight.lastFed <= JELLY_COMBO then fight.fed + 1 else 1
+							fight.lastFed = now
+							round:fireNear("lurefed", { count = fight.fed, need = 2, by = p.DisplayName })
+							if fight.fed >= 2 then
+								fight.fed = 0
+								fight.stunNow = true
+							end
+						end
+					end
+				elseif j.back > 0 then
+					if now >= j.back then
+						j.back = 0
+						show(j, true)
+					end
+				else
+					j.part.CFrame = CFrame.new(j.home + Vector3.new(0, math.sin(now * 2 + j.k) * 0.6, 0))
+					for _, p in round.players do
+						local hrp = api.isOn(p)
+						if hrp and not fight.carrying[p] and (hrp.Position - j.part.Position).Magnitude < 5 then
+							take(j, p, hrp)
+							break
+						end
+					end
+				end
+			end
+		end
+		for _, j in fight.jellies do
+			release(j)
+		end
+	end)
+end
+
+-- lure pulse: her lure blazes and drags everyone toward her jaws (the client does the pull,
+-- unless a rock is between you and the lure); then she chomps whoever got close
+local function lurePulse(api, fight)
+	local round = api.round
+	once(fight, "Pulse")
+	local mouth = fight.pos + fight.facing * 10 * MAT_SCALE
+	api.warnCircle(mouth, 12)
+	round:fireNear("lurepulse", { from = lurePos(api), delay = 1.2, seconds = 2.4, pull = 20 })
+	if not mwait(api, fight, 3.2) then
+		api.clearWarnings()
+		return
+	end
+	once(fight, "Lunge")
+	if not mwait(api, fight, 0.4) then
+		api.clearWarnings()
+		return
+	end
+	api.clearWarnings()
+	round:fireNear("bossslam", { targets = { mouth } })
+	api.hitCircles({ mouth }, 12)
+end
+
+-- bite lunge: a warned line, then she shoots along it jaws first (dodge sideways)
+local function biteLunge(api, fight, target: Vector3)
+	local round = api.round
+	api.face(target)
+	local dir = fight.facing
+	local stop = api.clamp(fight.pos + dir * 46, 12)
+	local length = (stop - fight.pos).Magnitude
+	if length < 6 then
+		return
+	end
+	local mid = (fight.pos + stop) / 2
+	local strip = api.part(api.folder, "Warning", Vector3.new(12, 0.3, length + 10), CFrame.lookAt(mid + Vector3.new(0, 0.3, 0), stop + Vector3.new(0, 0.3, 0)), rgb(255, 50, 50), Enum.Material.Neon)
+	strip.Transparency = 0.45
+	round:fireNear("lunge", { delay = 1.1 })
+	if not mwait(api, fight, 1.1) then
+		api.clearWarnings()
+		return
+	end
+	api.clearWarnings()
+	once(fight, "Lunge")
+	local hitAlready: { [Player]: boolean } = {}
+	while not api.over() do
+		local flat = Vector3.new(stop.X - fight.pos.X, 0, stop.Z - fight.pos.Z)
+		if flat.Magnitude < 1 then
+			break
+		end
+		fight.pos += flat.Unit * math.min(flat.Magnitude, 60 * 0.03)
+		local head = fight.pos + dir * 8 * MAT_SCALE
+		for _, p in round.players do
+			local hrp = not hitAlready[p] and api.isOn(p)
+			if hrp then
+				local d = Vector3.new(hrp.Position.X - head.X, 0, hrp.Position.Z - head.Z).Magnitude
+				if d < 7 and hrp.Position.Y - api.centre.Y < 12 then
+					hitAlready[p] = true
+					api.toRock(p, head)
+				end
+			end
+		end
+		task.wait(0.03)
+	end
+end
+
+-- lantern fry: little glowing fish that home in and knock you back (and make you drop a jelly)
+local function frySwarm(api, fight, count: number)
+	local round = api.round
+	once(fight, "Summon")
+	round:fireNear("fry", { count = count })
+	local mouth = fight.pos + fight.facing * 9 * MAT_SCALE + Vector3.new(0, 3, 0)
+	for k = 1, count do
+		local pos = mouth + Vector3.new(rng:NextNumber(-4, 4), 0, rng:NextNumber(-4, 4))
+		local fry = api.part(round.folder, "LanternFry", Vector3.new(1.2, 1, 1.8), CFrame.new(pos), rgb(255, 240, 120), Enum.Material.Neon)
+		local l = Instance.new("PointLight")
+		l.Color = rgb(255, 240, 150)
+		l.Range = 7
+		l.Parent = fry
+		task.spawn(function()
+			local born = os.clock()
+			local wob = rng:NextNumber(0, 6)
+			while fry.Parent and os.clock() - born < 9 and not api.over() do
+				local best, bestD = nil, math.huge
+				for _, p in round.players do
+					local hrp = api.isOn(p)
+					if hrp then
+						local d = (hrp.Position - pos).Magnitude
+						if d < bestD then
+							best, bestD = p, d
+						end
+					end
+				end
+				if not best then
+					break
+				end
+				local hrp = Powerups.hrp(best) :: BasePart
+				if bestD < 3.2 then
+					Net.MiniGame:FireClient(best, "knock", { from = pos })
+					if fight.carrying[best] then
+						fight.dropJelly(best)
+					end
+					break
+				end
+				local to = (hrp.Position - pos).Unit
+				local side = Vector3.new(-to.Z, 0, to.X) * math.sin(os.clock() * 6 + wob) * 0.6
+				pos += (to + side).Unit * 15 * 0.1
+				fry.CFrame = CFrame.lookAt(pos, pos + to)
+				task.wait(0.1)
+			end
+			fry:Destroy()
+		end)
+		task.wait(0.08)
+	end
+	mwait(api, fight, 1.4)
+end
+
+local function matriarchBrain(api, fight)
+	fight.cycle = (fight.cycle or 0) + 1
+	-- two jellies in her lure: she's stunned, the lure droops to the floor, everyone hits it
+	if fight.stunNow then
+		fight.stunNow = false
+		fight.stunned = true
+		api.clearWarnings()
+		anim(fight, "Stunned")
+		api.fire("matstun", {})
+		api.weakSpot(api.bodyCF() * (LURE_STUN * MAT_SCALE), 6, "She's stunned! Hit her drooping lure!")
+		fight.stunned = false
+		anim(fight, "Idle")
+		return
+	end
+	local target = api.target()
+	if target then
+		api.walkTo(target, 2.2, 11, 20)
+	end
+	if api.over() or fight.stunNow then
+		return
+	end
+	lurePulse(api, fight)
+	if api.over() or fight.stunNow then
+		return
+	end
+	biteLunge(api, fight, api.target() or api.centre)
+	if fight.phase == 2 and not api.over() and not fight.stunNow then
+		biteLunge(api, fight, api.target() or api.centre)
+	end
+	if api.over() or fight.stunNow then
+		return
+	end
+	if fight.cycle % 2 == 0 or fight.phase == 2 then
+		frySwarm(api, fight, math.min(10, (if fight.phase == 2 then 6 else 4) + #api.alive()))
+	end
+end
+
+local function matriarchPhase2(fight)
+	local m = fight.model
+	if m then
+		m:SetAttribute("Dark", 2) -- darker: only players near a jelly glow
+	end
+	once(fight, "Rage")
+end
+
+---------------------------------------------------------------------------
 -- the stand-in boss (kept for testing the framework)
 ---------------------------------------------------------------------------
 local function standInBrain(api, fight)
@@ -215,6 +562,20 @@ local BOSSES = {
 		brain = clamjawBrain,
 		onPhase2 = clamjawPhase2,
 	},
+	Matriarch = {
+		name = "The Lantern Matriarch",
+		hp = function(players: number): number
+			return 10 + 6 * players
+		end,
+		body = matriarchBody,
+		brain = matriarchBrain,
+		onPhase2 = matriarchPhase2,
+		setup = matriarchSetup,
+		walkClip = "Swim",
+		hint = "Carry 2 lantern jellies into her lure to stun her!",
+		tagLabel = "Jellies fed",
+		tagWord = "jellies",
+	},
 	StandIn = {
 		name = "The Big Crab (stand-in)",
 		hp = function(players: number): number
@@ -224,8 +585,16 @@ local BOSSES = {
 		brain = standInBrain,
 	},
 }
-Boss.order = { "Clamjaw" } -- surfaces in turn (the Lantern Matriarch and Old Tidewyrm join later)
+Boss.order = { "Clamjaw", "Matriarch" } -- surfaces in turn (Old Tidewyrm joins later)
 local nextIndex = 1
+
+-- Studio testing: make `id` the next boss to surface
+function Boss.forceNext(id: string)
+	local i = table.find(Boss.order, id)
+	if i then
+		nextIndex = i
+	end
+end
 
 -- the name of the boss that surfaces next
 function Boss.nextName(): string
@@ -265,6 +634,8 @@ function Boss.run(round)
 		clawAt = nil :: Vector3?,
 		model = nil :: Model?,
 		cycle = 0,
+		walkClip = def.walkClip or "Walk",
+		onToRock = nil :: ((Player) -> ())?, -- a boss's hook when someone is sent to the rock
 	}
 	for _, p in round.players do
 		fight.hits[p] = 0
@@ -392,8 +763,8 @@ function Boss.run(round)
 	function api.walkTo(goal: Vector3, seconds: number, speed: number, stopAt: number)
 		local t0 = os.clock()
 		goal = clamp(goal, 10)
-		anim(fight, "Walk")
-		while os.clock() - t0 < seconds and not api.over() do
+		anim(fight, fight.walkClip)
+		while os.clock() - t0 < seconds and not api.over() and not fight.stunNow do
 			local flat = Vector3.new(goal.X - fight.pos.X, 0, goal.Z - fight.pos.Z)
 			if flat.Magnitude <= stopAt then
 				break
@@ -420,6 +791,9 @@ function Boss.run(round)
 		Powerups.emote(p, "Dizzy", B.respawn)
 		round:respawn(p, Layout.bossRockCF() * CFrame.new(rng:NextNumber(-3, 3), 0, rng:NextNumber(-2, 2)))
 		Net.MiniGame:FireClient(p, "rock", { seconds = B.respawn, from = from })
+		if fight.onToRock then
+			fight.onToRock(p)
+		end
 	end
 	api.toRock = toRock
 
@@ -494,10 +868,10 @@ function Boss.run(round)
 	end
 
 	-- the weak spot glows at `pos` for `seconds`: touch it to hit the boss
-	function api.weakSpot(pos: Vector3, seconds: number)
+	function api.weakSpot(pos: Vector3, seconds: number, msg: string?)
 		local w = part(round.folder, "WeakSpot", Vector3.new(3.4, 3.4, 3.4), CFrame.new(pos), rgb(255, 230, 90), Enum.Material.Neon, Enum.PartType.Ball)
 		weak = w
-		round:fireNear("stun", { pos = pos, seconds = seconds })
+		round:fireNear("stun", { pos = pos, seconds = seconds, msg = msg })
 		api.wait(seconds)
 		w:Destroy()
 		weak = nil
@@ -658,14 +1032,33 @@ function Boss.run(round)
 						bossHp = math.max(0, fight.hp),
 						bossMax = fight.maxHp,
 						bossName = def.name,
-						stat = if fight.onRock[p] then "On the respawn rock..." else "Dodge, then hit the glowing weak spot!",
-						mine = string.format("Your hits: %d   Crabs tagged: %d", fight.hits[p], fight.tags[p]),
+						stat = if fight.onRock[p] then "On the respawn rock..." else (def.hint or "Dodge, then hit the glowing weak spot!"),
+						mine = string.format("Your hits: %d   %s: %d", fight.hits[p], def.tagLabel or "Crabs tagged", fight.tags[p]),
 					})
 				end
 			end
 			task.wait(0.15)
 		end
 	end)
+
+	-- what a boss's own code (setup + moves) needs beyond the shared moves
+	api.round = round
+	api.R = R
+	api.folder = folder
+	api.part = part
+	api.bodyCF = bodyCF
+	api.clamp = clamp
+	api.warnCircle = warnCircle
+	api.hitCircles = hitCircles
+	function api.isOn(p: Player): BasePart?
+		return if round.active[p] and not fight.onRock[p] then Powerups.hrp(p) else nil
+	end
+	function api.clearWarnings()
+		folder:ClearAllChildren()
+	end
+	if def.setup then
+		def.setup(api, fight)
+	end
 
 	while not api.over() do
 		def.brain(api, fight)
@@ -689,7 +1082,7 @@ function Boss.run(round)
 	for _, p in round.players do
 		local h = fight.hits[p] + fight.tags[p]
 		local tier = if won then (if h >= 3 then "Gold" elseif h >= 1 then "Silver" else "Bronze") else (if h >= 3 then "Silver" else "Bronze")
-		table.insert(results, { player = p, value = h, text = string.format("%d hits, %d crabs", fight.hits[p], fight.tags[p]), tier = tier })
+		table.insert(results, { player = p, value = h, text = string.format("%d hits, %d %s", fight.hits[p], fight.tags[p], def.tagWord or "crabs"), tier = tier })
 	end
 	table.sort(results, function(a, b)
 		return a.value > b.value

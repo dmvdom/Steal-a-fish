@@ -662,6 +662,11 @@ function MiniGameService.debugStart(player: Player, which: any)
 		MiniGameService.callBoss()
 		return
 	end
+	-- "Boss:Matriarch" / "Boss:Clamjaw": fight that boss next
+	if type(which) == "string" and string.sub(which, 1, 5) == "Boss:" then
+		require(script.Games.Boss).forceNext(string.sub(which, 6))
+		which = "Boss"
+	end
 	local id = if type(which) == "string" and zones[which] then which elseif which == "pearl" then "Pearl" else "Dodge"
 	local z = zones[id]
 	if z.status == "running" or MiniGameService.inGame(player) then

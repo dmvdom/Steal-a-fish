@@ -18,7 +18,8 @@ local BoxMob = {}
 local SPECIES: { [string]: { template: string, clips: string } } = {
 	["Giant Sea Turtle"] = { template = "SeaTurtle", clips = "TurtleClips" },
 	["Astro Turtle"] = { template = "AstroTurtle", clips = "TurtleClips" },
-	["Captain Clamjaw"] = { template = "Clamjaw", clips = "ClamjawClips" }, -- Boss Lagoon (client/ClamjawMob)
+	["Captain Clamjaw"] = { template = "Clamjaw", clips = "ClamjawClips" }, -- Boss Lagoon (client/BossMob)
+	["The Lantern Matriarch"] = { template = "Matriarch", clips = "MatriarchClips" }, -- Boss Lagoon (client/BossMob)
 }
 
 local FADE = 0.22 -- seconds to blend from one clip to the next

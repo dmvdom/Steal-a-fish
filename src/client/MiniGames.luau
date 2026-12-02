@@ -870,7 +870,109 @@ remote.OnClientEvent:Connect(function(kind, info)
 			Debris:AddItem(ring, 0.5)
 		end
 	elseif kind == "stun" then
-		Hud.notify("It's stuck! Hit the glowing weak spot!", Color3.fromRGB(255, 230, 90), "big")
+		Hud.notify(info.msg or "It's stuck! Hit the glowing weak spot!", Color3.fromRGB(255, 230, 90), "big")
+	-- the Lantern Matriarch -------------------------------------------------
+	elseif kind == "lurepulse" then
+		Hud.notify("Her lure is pulling you in! Hide behind a rock!", Color3.fromRGB(150, 255, 240), "banner")
+		-- glowing rings swell out of the lure, then the pull starts
+		for k = 0, 2 do
+			task.delay(k * 0.4, function()
+				local ring = Instance.new("Part")
+				ring.Shape = Enum.PartType.Ball
+				ring.Anchored = true
+				ring.CanCollide = false
+				ring.CanQuery = false
+				ring.CanTouch = false
+				ring.Material = Enum.Material.Neon
+				ring.Color = Color3.fromRGB(150, 255, 240)
+				ring.Transparency = 0.5
+				ring.Size = Vector3.new(2, 2, 2)
+				ring.CFrame = CFrame.new(info.from)
+				ring.Parent = PropAnim.localFolder()
+				TweenService:Create(ring, TweenInfo.new(1.2), { Size = Vector3.new(40, 40, 40), Transparency = 1 }):Play()
+				Debris:AddItem(ring, 1.3)
+			end)
+		end
+		task.delay(info.delay, function()
+			local t0 = os.clock()
+			local params = RaycastParams.new()
+			params.FilterType = Enum.RaycastFilterType.Include
+			params.FilterDescendantsInstances = CollectionService:GetTagged("ShelterRock")
+			local conn
+			conn = RunService.Heartbeat:Connect(function()
+				if os.clock() - t0 > info.seconds then
+					conn:Disconnect()
+					return
+				end
+				local c = player.Character
+				local root = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+				if not root or player:GetAttribute("OnRock") or not player:GetAttribute("InMiniGame") then
+					return
+				end
+				if workspace:Raycast(info.from, root.Position - info.from, params) then
+					return -- behind a rock: safe
+				end
+				local d = Vector3.new(info.from.X - root.Position.X, 0, info.from.Z - root.Position.Z)
+				if d.Magnitude < 6 then
+					return
+				end
+				local v = root.AssemblyLinearVelocity
+				local pull = d.Unit * info.pull
+				root.AssemblyLinearVelocity = Vector3.new(pull.X + v.X * 0.5, v.Y, pull.Z + v.Z * 0.5)
+			end)
+		end)
+	elseif kind == "lunge" then
+		Hud.notify("SHE'S LUNGING! Get out of the red line!", Color3.fromRGB(255, 90, 60), "big")
+	elseif kind == "fry" then
+		Hud.notify("Lantern fry! They knock you back and make you drop your jelly!", Color3.fromRGB(255, 240, 120), "big")
+	elseif kind == "lurefed" then
+		Effects.sound(SFX.coin, 0.5)
+		if info.count >= info.need then
+			Hud.notify(info.by .. " fed her lure! STUNNED!", Color3.fromRGB(150, 255, 240), "banner")
+		else
+			Hud.notify(string.format("%s fed her a jelly! %d / %d - one more to stun her!", info.by, info.count, info.need), Color3.fromRGB(150, 255, 240), "big")
+		end
+	elseif kind == "matstun" then
+		Effects.shake(0.3, 0.8)
+	elseif kind == "jellythrow" then
+		-- the jelly arcs up into her lure
+		local ball = Instance.new("Part")
+		ball.Shape = Enum.PartType.Ball
+		ball.Size = Vector3.new(2.6, 2.6, 2.6)
+		ball.Color = Color3.fromRGB(150, 255, 240)
+		ball.Material = Enum.Material.Neon
+		ball.Anchored = true
+		ball.CanCollide = false
+		ball.CanQuery = false
+		ball.CanTouch = false
+		ball.CFrame = CFrame.new(info.from)
+		ball.Parent = PropAnim.localFolder()
+		local mid = (info.from + info.to) / 2 + Vector3.new(0, 8, 0)
+		TweenService:Create(ball, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = CFrame.new(mid) }):Play()
+		task.delay(0.3, function()
+			TweenService:Create(ball, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = CFrame.new(info.to), Size = Vector3.new(1, 1, 1) }):Play()
+		end)
+		task.delay(0.6, function()
+			Effects.burst(info.to, Color3.fromRGB(150, 255, 240), 1)
+		end)
+		Debris:AddItem(ball, 0.65)
+	elseif kind == "knock" then
+		-- a lantern fry bumped into you
+		Effects.sound(SFX.hit, 0.5)
+		Effects.shake(0.2, 0.6)
+		local c = player.Character
+		local root = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local humanoid = c and c:FindFirstChildOfClass("Humanoid")
+		if root and humanoid then
+			local away = Vector3.new(root.Position.X - info.from.X, 0, root.Position.Z - info.from.Z)
+			if away.Magnitude < 0.1 then
+				away = Vector3.new(1, 0, 0)
+			end
+			humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+			task.defer(function()
+				root.AssemblyLinearVelocity = away.Unit * 32 + Vector3.new(0, 22, 0)
+			end)
+		end
 	elseif kind == "bosshit" then
 		Effects.sound(SFX.coin, 0.5)
 		floatText(info.pos, "HIT!", Color3.fromRGB(255, 230, 90))
