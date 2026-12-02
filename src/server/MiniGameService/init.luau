@@ -67,6 +67,7 @@ local zones: { [string]: ZoneState } = {}
 local zoneIds = table.clone(Layout.order)
 table.insert(zoneIds, Layout.bossId)
 local nextBossAt = os.clock() + MG.boss.first
+local nextFeaturedAt = os.clock() + MG.featuredInterval
 for _, id in zoneIds do
 	local lobby = island:FindFirstChild(id .. "Lobby")
 	local status = lobby and lobby:FindFirstChild("PadStatus")
@@ -554,6 +555,7 @@ end)
 
 task.spawn(function()
 	while true do
+		nextFeaturedAt = os.clock() + MG.featuredInterval
 		task.wait(MG.featuredInterval)
 		if #Players:GetPlayers() == 0 then
 			continue
@@ -705,6 +707,26 @@ DataService.onLoaded(function(player, profile)
 		player:SetAttribute("GiftEggs", #profile.giftEggs)
 	end
 end)
+
+-- What's going on, for the lobby's What's On board (LobbyService).
+function MiniGameService.status()
+	local z = zones[Layout.bossId]
+	local featured = nil
+	for _, zz in zones do
+		if zz.featured then
+			featured = zz
+		end
+	end
+	return {
+		boss = z.status, -- idle | countdown | running
+		bossName = GAMES.Boss.nextName(),
+		bossIn = math.max(0, nextBossAt - os.clock()),
+		callLeft = if z.status == "countdown" then math.max(0, z.countdownEnd - os.clock()) else nil,
+		fightLeft = if z.round then math.max(0, z.round:timeLeft()) else nil,
+		featured = if featured then MG.games[featured.id].name else nil,
+		featuredIn = math.max(0, nextFeaturedAt - os.clock()),
+	}
+end
 
 MiniGameService.Gifts = Gifts
 MiniGameService.zones = zones

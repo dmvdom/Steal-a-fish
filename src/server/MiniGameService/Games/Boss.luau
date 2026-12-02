@@ -189,6 +189,11 @@ local BOSSES = {
 Boss.order = { "Clamjaw" } -- surfaces in turn (the Lantern Matriarch and Old Tidewyrm join later)
 local nextIndex = 1
 
+-- the name of the boss that surfaces next
+function Boss.nextName(): string
+	return BOSSES[Boss.order[nextIndex]].name
+end
+
 function Boss.spawn(round, i: number, n: number): CFrame
 	return round:ringSpot(i, n, 44)
 end

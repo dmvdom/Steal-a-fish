@@ -15,6 +15,7 @@ local SpeedService = require(script.SpeedService)
 local Format = require(ReplicatedStorage.Shared.Format)
 local WorldService = require(script.WorldService)
 local MiniGameService = require(script.MiniGameService)
+require(script.LobbyService) -- Shell Square boards + top-thief hat (mini-games chat)
 local DecorService = require(script.DecorService)
 local RunService = game:GetService("RunService")
 

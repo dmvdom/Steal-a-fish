@@ -187,6 +187,7 @@ local function makeEgg(spot: Spot, r: string, v: string, cf: CFrame, withPrompt:
 	clamBillboard(model, r, v, Config.Biomes[spot.biome].world)
 	model:SetAttribute("Biome", spot.biome)
 	model:SetAttribute("Special", isSpecial(r, v))
+	model:SetAttribute("Lair", spot.nest ~= nil and spot.nest.boss ~= nil) -- boss-lair egg (lobby What's On board)
 	if isSpecial(r, v) then
 		-- always sent to every player (even far away) so its light beacon can be spotted
 		model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
@@ -351,6 +352,7 @@ function ClamService.trySteal(player: Player, spot: Spot)
 	carries[player] = { rarity = rarity, variant = variant, chased = not onBeach, biome = spot.biome, nest = spot.nest, world = world }
 	player:SetAttribute("Carrying", ClamBuilder.displayName(rarity, variant, world))
 	attachCarried(player, rarity, variant)
+	profile.stolen = (profile.stolen or 0) + 1 -- lobby Top Thieves board (LobbyService)
 	if profile.tutorial == 1 then
 		profile.tutorial = if onBeach then 3 else 2
 	end

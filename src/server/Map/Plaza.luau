@@ -55,6 +55,49 @@ local function spot(f: Instance, name: string, cf: CFrame, size: Vector2, label:
 	m.Parent = f
 end
 
+-- A tall board on two posts with a title and ROWS text rows; LobbyService fills the rows.
+-- The screen faces the fountain (cf looks at it).
+local ROWS = 9
+Plaza.boardRows = ROWS
+local function board(f: Instance, name: string, cf: CFrame, title: string, color: Color3, y: number): Model
+	local m = Instance.new("Model")
+	m.Name = name
+	local base = cf + Vector3.new(0, y, 0)
+	for _, side in { -1, 1 } do
+		P({ Name = "BoardPost", Size = Vector3.new(0.9, 14, 0.9), CFrame = base * CFrame.new(side * 4.9, 7, 0.4), Color = WOOD_D, Material = Enum.Material.Wood, Parent = m })
+	end
+	P({ Name = "BoardFrame", Size = Vector3.new(10.4, 11.4, 0.6), CFrame = base * CFrame.new(0, 8.3, 0.25), Color = color, Parent = m })
+	local screen = P({ Name = "Screen", Size = Vector3.new(9.6, 10.6, 0.3), CFrame = base * CFrame.new(0, 8.3, -0.2), Color = rgb(20, 28, 50), Parent = m })
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Gui"
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.LightInfluence = 0
+	local function label(n: string, pos: number, h: number, text: string, c: Color3)
+		local t = Instance.new("TextLabel")
+		t.Name = n
+		t.BackgroundTransparency = 1
+		t.Position = UDim2.new(0.04, 0, pos, 0)
+		t.Size = UDim2.new(0.92, 0, h, 0)
+		t.Font = Enum.Font.FredokaOne
+		t.TextScaled = true
+		t.TextColor3 = c
+		t.TextStrokeTransparency = 0
+		t.TextXAlignment = Enum.TextXAlignment.Left
+		t.Text = text
+		t.Parent = gui
+	end
+	label("Title", 0.02, 0.13, title, color:Lerp(Color3.new(1, 1, 1), 0.35))
+	for i = 1, ROWS do
+		label("Row" .. i, 0.17 + (i - 1) * 0.09, 0.08, "", Color3.new(1, 1, 1))
+	end
+	gui.Parent = screen
+	m:SetAttribute("Board", name)
+	m.Parent = f
+	return m
+end
+
 function Plaza.ensure(map: Instance): Folder
 	local existing = map:FindFirstChild("ShellSquare")
 	if existing then
@@ -168,9 +211,20 @@ function Plaza.ensure(map: Instance): Folder
 		DailyChest = "DAILY CHEST (soon)",
 	}
 	local sizes = { OddsWall = Vector2.new(12, 3), GemHut = Vector2.new(8, 7), DecorHut = Vector2.new(8, 7), RebirthStatue = Vector2.new(6, 6), DailyChest = Vector2.new(8, 8) }
+	-- the boards (step 2): LobbyService writes their rows
+	local BOARDS = {
+		LeaderThieves = { "TOP THIEVES", rgb(255, 120, 80) },
+		LeaderRich = { "RICHEST ($/s)", rgb(110, 220, 110) },
+		LeaderFast = { "FASTEST (Speed)", rgb(255, 210, 70) },
+		WhatsOn = { "WHAT'S ON", rgb(120, 200, 255) },
+	}
 	for name, cf in spots do
-		local ground = if name == "DailyChest" then lift else y
-		spot(f, name, cf, sizes[name] or Vector2.new(6, 2), labels[name] or name, ground)
+		if BOARDS[name] then
+			board(f, name, cf, BOARDS[name][1], BOARDS[name][2], y)
+		else
+			local ground = if name == "DailyChest" then lift else y
+			spot(f, name, cf, sizes[name] or Vector2.new(6, 2), labels[name] or name, ground)
+		end
 	end
 	local portalLabels = { MiniGames = "MINI-GAME ISLAND (soon)", World2 = "COSMIC DEPTHS (soon)", World3 = "DREAM RIFT (soon)", Boss = "BOSS LAGOON (soon)" }
 	for id, cf in HubLayout.portals do
