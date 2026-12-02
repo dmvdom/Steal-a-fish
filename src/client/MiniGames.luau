@@ -35,7 +35,9 @@ local SFX = {
 local gui = Ui.new("ScreenGui", { Name = "MiniGames", ResetOnSpawn = false, DisplayOrder = 8, IgnoreGuiInset = false, Parent = player:WaitForChild("PlayerGui") })
 
 -- Our own button (works with either HUD layout): sits just right of the bottom hotbar. Key G.
-local gamesHolder = Ui.new("Frame", { Name = "GamesHolder", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, 222, 1, -20), Size = UDim2.fromOffset(84, 70), Parent = gui })
+-- (its own low ScreenGui so the Shop and other panels draw over it)
+local buttonGui = Ui.new("ScreenGui", { Name = "MiniGamesButton", ResetOnSpawn = false, DisplayOrder = 1, IgnoreGuiInset = false, Parent = player:WaitForChild("PlayerGui") })
+local gamesHolder = Ui.new("Frame", { Name = "GamesHolder", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, 222, 1, -20), Size = UDim2.fromOffset(84, 70), Parent = buttonGui })
 local gamesButton = Ui.button({
 	Name = "GamesButton",
 	Size = UDim2.fromScale(1, 1),
@@ -101,11 +103,20 @@ Ui.new("UIListLayout", { Padding = UDim.new(0, 2), Parent = board })
 local goalLabel = Ui.label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 150), Size = UDim2.fromOffset(640, 34), TextColor3 = Color3.fromRGB(255, 255, 255), Visible = false, Parent = gui })
 local big = Ui.label({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.fromOffset(420, 130), TextColor3 = Color3.fromRGB(255, 230, 90), StrokeThickness = 4, Visible = false, Parent = gui })
 
--- boss health bar (Boss Lagoon)
-local bossBar = Ui.panel({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 104), Size = UDim2.fromOffset(460, 44), Visible = false, Parent = gui }, Color3.fromRGB(40, 20, 30))
-local bossFill = Ui.new("Frame", { BackgroundColor3 = Color3.fromRGB(240, 70, 60), BorderSizePixel = 0, Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 1, -12), Parent = bossBar })
-Ui.corner(10).Parent = bossFill
-local bossLabel = Ui.label({ Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = bossBar })
+-- boss progress bar (Boss Lagoon): pinned to the top of the screen, fills left to right as the
+-- team lands hits (a loading bar toward beating the boss), with a marker where phase 2 starts
+local bossBar =Ui.panel({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.new(0.6, 0, 0, 58), Visible = false, ZIndex = 5, Parent = gui }, Color3.fromRGB(30, 18, 28))
+Ui.new("UISizeConstraint", { MinSize = Vector2.new(320, 58), MaxSize = Vector2.new(760, 58), Parent = bossBar })
+local bossLabel = Ui.label({ Position = UDim2.fromOffset(12, 2), Size = UDim2.new(1, -24, 0, 22), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(255, 220, 90), ZIndex = 6, Parent = bossBar })
+local bossPct = Ui.label({ Position = UDim2.fromOffset(12, 2), Size = UDim2.new(1, -24, 0, 22), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 6, Parent = bossBar })
+local bossTrack = Ui.new("Frame", { BackgroundColor3 = Color3.fromRGB(60, 40, 55), BorderSizePixel = 0, Position = UDim2.new(0, 10, 0, 27), Size = UDim2.new(1, -20, 0, 22), ZIndex = 6, Parent = bossBar })
+Ui.corner(11).Parent = bossTrack
+local bossFill = Ui.new("Frame", { BackgroundColor3 = Color3.fromRGB(255, 255, 255), BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), ZIndex = 7, Parent = bossTrack })
+Ui.corner(11).Parent = bossFill
+Ui.new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(80, 220, 120), Color3.fromRGB(255, 215, 70)), Parent = bossFill })
+Ui.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = Color3.fromRGB(255, 120, 60), BorderSizePixel = 0, Position = UDim2.new(0.5, 0, 0, -3), Size = UDim2.new(0, 3, 1, 6), ZIndex = 8, Parent = bossTrack }) -- phase 2
+local bossText = Ui.label({ Size = UDim2.fromScale(1, 1), TextSize = 16, TextScaled = false, ZIndex = 9, Parent = bossTrack })
+local bossDone = -1
 
 ---------------------------------------------------------------------------
 -- hearts (Shark Dodge): pixel hearts above the round panel; a lost heart shakes, cracks,
@@ -754,9 +765,25 @@ remote.OnClientEvent:Connect(function(kind, info)
 			setHearts(info.hearts, info.hearts < heartCount)
 		end
 		if info.bossHp then
-			bossBar.Visible = true
-			bossFill.Size = UDim2.new(math.clamp(info.bossHp / math.max(info.bossMax, 1), 0, 1), -12, 1, -12)
-			bossLabel.Text = string.format("%s   %d / %d", string.upper(info.bossName or "BOSS"), info.bossHp, info.bossMax)
+			local maxHp = math.max(info.bossMax or 1, 1)
+			local done = math.clamp(maxHp - info.bossHp, 0, maxHp)
+			if not bossBar.Visible then
+				bossBar.Visible = true
+				bossDone = -1
+			end
+			if done ~= bossDone then
+				local grew = bossDone >= 0 and done > bossDone
+				bossDone = done
+				TweenService:Create(bossFill, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.fromScale(done / maxHp, 1) }):Play()
+				if grew then -- a little pulse on every hit
+					local sc = bossBar:FindFirstChildOfClass("UIScale") or Ui.new("UIScale", { Parent = bossBar })
+					sc.Scale = 1.08
+					TweenService:Create(sc, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+				end
+			end
+			bossLabel.Text = "DEFEAT " .. string.upper(info.bossName or "THE BOSS")
+			bossPct.Text = string.format("%d%%", math.floor(done / maxHp * 100 + 0.5))
+			bossText.Text = string.format("%d / %d hits", done, maxHp)
 		end
 		timer.Text = string.format("Time left: %ds", math.max(0, math.ceil(info.timeLeft or 0)))
 		statLabel.Text = info.stat or ""

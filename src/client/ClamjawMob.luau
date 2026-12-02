@@ -12,7 +12,7 @@ local RunService = game:GetService("RunService")
 
 local BoxMob = require(script.Parent.BoxMob)
 
-local CLAW_TIP = Vector3.new(6.6, 0, -11.2) -- where the big claw hits the floor in the Stuck pose (model space)
+local CLAW_TIP = Vector3.new(7.0, 0, -10.0) -- where the big claw's tip is in the Stuck pose (model space, scale 1; measured in Studio)
 
 local active: { [Model]: () -> () } = {}
 
@@ -28,7 +28,9 @@ local function attach(body: Instance)
 	if not core then
 		return
 	end
-	local ok, model, mob = pcall(BoxMob.build, species, 1)
+	local scale = tonumber(body:GetAttribute("MobScale")) or 1
+	local clawTip = CLAW_TIP * scale
+	local ok, model, mob = pcall(BoxMob.build, species, scale)
 	if not ok then
 		warn("[ClamjawMob]", model)
 		return
@@ -78,7 +80,7 @@ local function attach(body: Instance)
 		local want = if typeof(clawAt) == "Vector3" and (cur == "Stuck" or cur == "Slam") then 1 else 0
 		shift += (want - shift) * math.min(1, dt * 6)
 		if shift > 0.001 and typeof(clawAt) == "Vector3" then
-			local tip = base:PointToWorldSpace(CLAW_TIP)
+			local tip = base:PointToWorldSpace(clawTip)
 			local off = Vector3.new(clawAt.X - tip.X, 0, clawAt.Z - tip.Z)
 			base += off * shift
 		end

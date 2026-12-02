@@ -55,6 +55,10 @@ end
 ---------------------------------------------------------------------------
 local WOOD, WOOD_D, CRAB, CRAB_L = rgb(130, 85, 50), rgb(95, 60, 35), rgb(215, 85, 45), rgb(255, 150, 100)
 
+-- the box-mob is drawn this much bigger than the greybox (you asked for a bigger boss); the
+-- hit areas stay the greybox's, only the weak spot on its back follows the bigger model
+local CLAMJAW_SCALE = 1.4
+
 -- greybox body: parts placed relative to a pivot at the floor, front = -Z
 local function clamjawBody(parent: Instance): Model
 	local m = Instance.new("Model")
@@ -88,6 +92,7 @@ local function clamjawBody(parent: Instance): Model
 	end
 	-- the Blender box-mob (client/ClamjawMob) draws over this greybox on clients that have it
 	m:SetAttribute("BoxMob", "Captain Clamjaw")
+	m:SetAttribute("MobScale", CLAMJAW_SCALE)
 	m:SetAttribute("Anim", "Idle")
 	CollectionService:AddTag(m, "BossBody")
 	m.Parent = parent
@@ -151,7 +156,8 @@ local function clamjawBrain(api, fight)
 		if api.over() then
 			return
 		end
-		api.weakSpot(fight.pos - fight.facing * 2.5 + Vector3.new(0, 5.5, 0), 3)
+		local k = if fight.model then CLAMJAW_SCALE else 1
+		api.weakSpot(fight.pos - fight.facing * 2.5 * k + Vector3.new(0, 5.5 * k, 0), 3)
 		anim(fight, "Idle")
 		if api.over() then
 			return
