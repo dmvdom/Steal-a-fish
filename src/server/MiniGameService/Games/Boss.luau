@@ -1469,6 +1469,15 @@ function Boss.run(round)
 	for _, p in round.players do
 		local h = fight.hits[p] + fight.tags[p]
 		local tier = if won then (if h >= 3 then "Gold" elseif h >= 1 then "Silver" else "Bronze") else (if h >= 3 then "Silver" else "Bronze")
+		if won and h >= 1 then
+			-- the boss's trophy Big Tank skin (TankSkinService, the tank skins chat); once per player
+			local svc = script:FindFirstAncestor("MiniGameService").Parent:FindFirstChild("TankSkinService")
+			if svc then
+				pcall(function()
+					require(svc).grantTrophy(p, def.name)
+				end)
+			end
+		end
 		table.insert(results, { player = p, value = h, text = string.format("%d hits, %d %s", fight.hits[p], fight.tags[p], def.tagWord or "crabs"), tier = tier })
 	end
 	table.sort(results, function(a, b)

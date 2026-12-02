@@ -34,6 +34,7 @@ HubLayout.spots = {
 	LeaderRich = rim(172),
 	LeaderFast = rim(194),
 	WhatsOn = rim(30),
+	LeaderTank = rim(90, 31), -- Fanciest Tank (Big Tank skins), between the huts on the inland side
 	-- step 3: the Egg Odds Wall (east rim)
 	OddsWall = rim(6),
 	-- step 4: stalls on the inland side, the Rebirth Statue, the Daily Chest dock by the shore

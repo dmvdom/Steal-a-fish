@@ -424,6 +424,7 @@ function Plaza.ensure(map: Instance): Folder
 		LeaderRich = { "RICHEST ($/s)", rgb(110, 220, 110) },
 		LeaderFast = { "FASTEST (Speed)", rgb(255, 210, 70) },
 		WhatsOn = { "WHAT'S ON", rgb(120, 200, 255) },
+		LeaderTank = { "FANCIEST TANK", rgb(200, 140, 255) },
 	}
 	for name, cf in spots do
 		if BOARDS[name] then

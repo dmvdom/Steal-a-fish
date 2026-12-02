@@ -536,6 +536,20 @@ task.spawn(function()
 				return if profile then profile.speed else 0
 			end, Format.short))
 			write("WhatsOn", whatsOn())
+			-- Fanciest Tank (Big Tank skins): best skin shine, then skins owned
+			local svc = script.Parent:FindFirstChild("TankSkinService")
+			if svc then
+				local Skins = require(ReplicatedStorage.Shared.TankSkins)
+				local lines = {}
+				for i, r in require(svc).ranking(8) do
+					local skin = Skins[r.skin]
+					table.insert(lines, { string.format("%d. %s   %s", i, r.name, if skin then skin.name else r.skin), if i == 1 then GOLD else WHITE })
+				end
+				if #lines == 0 then
+					lines = { { "Nobody yet!", WHITE } }
+				end
+				write("LeaderTank", lines)
+			end
 			-- hat for the top thief in this server (needs at least one steal)
 			local best, bestN = nil, 0
 			for _, p in Players:GetPlayers() do
