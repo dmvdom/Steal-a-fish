@@ -956,6 +956,82 @@ remote.OnClientEvent:Connect(function(kind, info)
 			Effects.burst(info.to, Color3.fromRGB(150, 255, 240), 1)
 		end)
 		Debris:AddItem(ball, 0.65)
+	-- Old Tidewyrm ----------------------------------------------------------
+	elseif kind == "tailsweep" then
+		Hud.notify("TAIL SWEEP! Jump over its tail!", Color3.fromRGB(255, 90, 60), "banner")
+	elseif kind == "waverings" then
+		Hud.notify("Waves! Jump each ring as it reaches you!", Color3.fromRGB(140, 210, 255), "big")
+		Effects.sound(SFX.slam, 0.3)
+		-- each ring = a circle of foam blocks rolling outward
+		for i = 1, info.count do
+			task.delay((i - 1) * info.gap, function()
+				local N = 48
+				local blocks = {}
+				for k = 1, N do
+					local b = Instance.new("Part")
+					b.Anchored = true
+					b.CanCollide = false
+					b.CanQuery = false
+					b.CanTouch = false
+					b.Material = Enum.Material.Neon
+					b.Color = Color3.fromRGB(200, 235, 255)
+					b.Transparency = 0.25
+					b.Size = Vector3.new(1, 1.6, 2)
+					b.Parent = PropAnim.localFolder()
+					blocks[k] = b
+				end
+				local t0 = os.clock()
+				local conn
+				conn = RunService.RenderStepped:Connect(function()
+					local r = info.start + info.speed * (os.clock() - t0)
+					if r > info.maxR then
+						conn:Disconnect()
+						for _, b in blocks do
+							b:Destroy()
+						end
+						return
+					end
+					local w = math.max(1, 2 * math.pi * r / N)
+					for k, b in blocks do
+						local a = k / N * math.pi * 2
+						local pos = info.centre + Vector3.new(math.cos(a) * r, 0.8, math.sin(a) * r)
+						b.Size = Vector3.new(1.2, 1.6, w)
+						b.CFrame = CFrame.lookAt(pos, info.centre + Vector3.new(0, 0.8, 0))
+					end
+				end)
+			end)
+		end
+	elseif kind == "lightwarn" then
+		Hud.notify("Lightning! Get out of the glowing puddles!", Color3.fromRGB(255, 240, 90), "big")
+	elseif kind == "lightning" then
+		Effects.sound(SFX.slam, 0.4)
+		Effects.shake(0.25, 0.7)
+		for _, pos in info.targets do
+			local bolt = Instance.new("Part")
+			bolt.Anchored = true
+			bolt.CanCollide = false
+			bolt.CanQuery = false
+			bolt.CanTouch = false
+			bolt.Material = Enum.Material.Neon
+			bolt.Color = Color3.fromRGB(255, 250, 200)
+			bolt.Size = Vector3.new(1.4, 80, 1.4)
+			bolt.CFrame = CFrame.new(pos + Vector3.new(0, 40, 0)) * CFrame.Angles(0, 0, math.rad(math.random(-6, 6)))
+			bolt.Parent = PropAnim.localFolder()
+			local l = Instance.new("PointLight")
+			l.Range = 40
+			l.Brightness = 6
+			l.Color = Color3.fromRGB(255, 250, 220)
+			l.Parent = bolt
+			TweenService:Create(bolt, TweenInfo.new(0.35), { Transparency = 1 }):Play()
+			Debris:AddItem(bolt, 0.4)
+			Effects.burst(pos, Color3.fromRGB(255, 240, 120), 1)
+		end
+	elseif kind == "bell" then
+		Effects.sound(SFX.coin, 0.8)
+		Effects.shake(0.3, 0.6)
+		Hud.notify(if info.top then (info.by or "Someone") .. " rang the top bell! STUNNED!" else "DONG! All three bells rang! STUNNED!", Color3.fromRGB(255, 215, 70), "banner")
+	elseif kind == "twclimb" then
+		Hud.notify("It's climbing the lighthouse! Ride the bubble elevator up and ring the top bell!", Color3.fromRGB(150, 225, 255), "banner")
 	elseif kind == "knock" then
 		-- a lantern fry bumped into you
 		Effects.sound(SFX.hit, 0.5)

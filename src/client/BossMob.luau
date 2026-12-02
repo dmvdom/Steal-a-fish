@@ -181,6 +181,29 @@ local function setDark(want: number)
 	end
 end
 
+local rainPart = Instance.new("Part")
+rainPart.Name = "BossRain"
+rainPart.Anchored = true
+rainPart.CanCollide = false
+rainPart.CanQuery = false
+rainPart.CanTouch = false
+rainPart.Transparency = 1
+rainPart.Size = Vector3.new(90, 1, 90)
+rainPart.Parent = workspace
+local rain = Instance.new("ParticleEmitter")
+rain.Enabled = false
+rain.Rate = 500
+rain.Lifetime = NumberRange.new(0.9, 1.1)
+rain.Speed = NumberRange.new(55, 65)
+rain.EmissionDirection = Enum.NormalId.Bottom
+rain.SpreadAngle = Vector2.new(4, 4)
+rain.Orientation = Enum.ParticleOrientation.FacingCameraWorldUp
+rain.Size = NumberSequence.new(0.12)
+rain.Squash = NumberSequence.new(3)
+rain.Color = ColorSequence.new(Color3.fromRGB(190, 210, 240))
+rain.Transparency = NumberSequence.new(0.45)
+rain.Parent = rainPart
+
 local function glowOf(char: Model, on: boolean)
 	local hrp = char:FindFirstChild("HumanoidRootPart")
 	if not hrp then
@@ -215,6 +238,13 @@ task.spawn(function()
 			end
 		end
 		setDark(want)
+		-- the Tidewyrm's storm: rain round the camera
+		local storm = darkBody ~= nil and darkBody:GetAttribute("Storm") == true
+		rain.Enabled = storm
+		local cam = workspace.CurrentCamera
+		if storm and cam then
+			rainPart.CFrame = CFrame.new(cam.CFrame.Position + Vector3.new(0, 25, 0))
+		end
 		-- glows: everyone near the fight in phase 1; only near a jelly in phase 2
 		local jellies = CollectionService:GetTagged("LanternJelly")
 		for _, p in Players:GetPlayers() do

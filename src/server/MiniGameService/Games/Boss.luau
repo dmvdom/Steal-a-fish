@@ -537,6 +537,375 @@ local function matriarchPhase2(fight)
 end
 
 ---------------------------------------------------------------------------
+-- Old Tidewyrm: an ancient sea serpent coiled round a lighthouse in a storm. Its tail sweeps
+-- the arena (jump it), wave rings roll out from the tower (jump them), lightning strikes the
+-- puddles. Light all three bell pads at once to ring the bell and stun it (a pad stays lit a
+-- while after you step off, longer with fewer players, so a solo player can still do it).
+-- Phase 2: it climbs the lighthouse; ride the bubble elevator up and ring the top bell.
+---------------------------------------------------------------------------
+local TW_LIFT = 25 -- how high phase 2 lifts the serpent up the tower
+local TW_HEAD_GROUND = Vector3.new(0, 2.2, -15) -- its head when stunned on the ground (make_tidewyrm.py)
+local TW_HEAD_HIGH = Vector3.new(0, 9.6, -10) -- its head drooped onto the gallery (phase 2, lifted)
+local TOWER_H, TOWER_R, GALLERY_R = 32, 4, 9
+local TW_SCALE, TW_DARK, TW_BELLY = rgb(40, 110, 110), rgb(22, 70, 75), rgb(215, 205, 160)
+local PAD_OFF, PAD_ON = rgb(110, 90, 50), rgb(255, 215, 70)
+
+local function tidewyrmBody(parent: Instance): Model
+	local m = Instance.new("Model")
+	m.Name = "Tidewyrm"
+	local core = part(m, "Core", Vector3.new(1, 1, 1), CFrame.new(), Color3.new(1, 1, 1))
+	core.Transparency = 1
+	m.PrimaryPart = core
+	part(m, "CoilF", Vector3.new(17, 3, 3), CFrame.new(0, 1.5, -7), TW_SCALE)
+	part(m, "CoilB", Vector3.new(17, 3, 3), CFrame.new(0, 1.5, 7), TW_SCALE)
+	part(m, "CoilL", Vector3.new(3, 3, 11), CFrame.new(-7, 1.5, 0), TW_SCALE)
+	part(m, "CoilR", Vector3.new(3, 3, 11), CFrame.new(7, 1.5, 0), TW_SCALE)
+	part(m, "Neck", Vector3.new(3, 18, 3), CFrame.new(0, 14.5, -7.5), TW_SCALE)
+	part(m, "Head", Vector3.new(4, 3, 6), CFrame.new(0, 24, -10), TW_DARK)
+	part(m, "Horns", Vector3.new(5.6, 1.4, 1), CFrame.new(0, 25.7, -6.5), TW_BELLY)
+	part(m, "Tail", Vector3.new(2.4, 2, 30), CFrame.new(0, 2, 23.5), TW_SCALE)
+	m:SetAttribute("BoxMob", "Old Tidewyrm")
+	m:SetAttribute("Anim", "Idle")
+	m:SetAttribute("Dark", 1) -- a stormy night on the fighters' screens (client/BossMob)
+	m:SetAttribute("Storm", true)
+	CollectionService:AddTag(m, "BossBody")
+	m.Parent = parent
+	return m
+end
+
+local function flatAngle(v: Vector3): number
+	return math.atan2(v.X, v.Z)
+end
+
+local function tidewyrmSetup(api, fight)
+	local round, centre, R = api.round, api.centre, api.R
+	local f = round.folder
+	fight.floor = centre
+	-- the lighthouse: red and white tower, a gallery round the top, the lamp room
+	for k = 0, 3 do
+		local seg = api.part(f, "Tower", Vector3.new(TOWER_H / 4, TOWER_R * 2, TOWER_R * 2), CFrame.new(centre + Vector3.new(0, TOWER_H / 8 + k * TOWER_H / 4, 0)) * CFrame.Angles(0, 0, math.rad(90)), if k % 2 == 0 then rgb(240, 240, 235) else rgb(200, 50, 45), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+		seg.CanCollide = true
+	end
+	local gallery = api.part(f, "Gallery", Vector3.new(1, GALLERY_R * 2, GALLERY_R * 2), CFrame.new(centre + Vector3.new(0, TOWER_H + 0.5, 0)) * CFrame.Angles(0, 0, math.rad(90)), rgb(60, 60, 70), Enum.Material.Metal, Enum.PartType.Cylinder)
+	gallery.CanCollide = true
+	local lamp = api.part(f, "Lamp", Vector3.new(5, 4, 5), CFrame.new(centre + Vector3.new(0, TOWER_H + 3, 0)), rgb(255, 235, 150), Enum.Material.Neon)
+	lamp.CanCollide = true
+	local light = Instance.new("PointLight")
+	light.Color = rgb(255, 235, 150)
+	light.Range = 40
+	light.Brightness = 2
+	light.Parent = lamp
+	api.part(f, "Roof", Vector3.new(6, 1.2, 6), CFrame.new(centre + Vector3.new(0, TOWER_H + 5.6, 0)), rgb(200, 50, 45)).CanCollide = true
+	-- the bubble elevator up to the gallery (client/MiniGames lifts anyone inside)
+	local liftDir = Vector3.new(1, 0, 0)
+	local liftPos = centre + liftDir * (GALLERY_R + 4)
+	local column = api.part(f, "BubbleLift", Vector3.new(TOWER_H + 2, 5, 5), CFrame.new(liftPos + Vector3.new(0, (TOWER_H + 2) / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)), rgb(150, 225, 255), Enum.Material.Glass, Enum.PartType.Cylinder)
+	column.Transparency = 0.7
+	column:SetAttribute("Lift", 42)
+	column:SetAttribute("Height", TOWER_H + 2)
+	column:SetAttribute("Radius", 2.5)
+	column:SetAttribute("Push", 14)
+	column:SetAttribute("PushDir", -liftDir)
+	CollectionService:AddTag(column, "BubbleLift")
+	api.part(f, "LiftPad", Vector3.new(0.3, 6, 6), CFrame.new(liftPos + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.rad(90)), rgb(120, 220, 255), Enum.Material.Neon, Enum.PartType.Cylinder)
+	-- the top bell, on the far side of the gallery (phase 2)
+	fight.topBell = api.part(f, "TopBell", Vector3.new(2.2, 2.6, 2.2), CFrame.new(centre - liftDir * (GALLERY_R - 2) + Vector3.new(0, TOWER_H + 2.3, 0)), PAD_OFF, Enum.Material.Metal)
+	-- three bell pads round the tower, and puddles further out for the lightning
+	fight.pads = {}
+	for k = 0, 2 do
+		local a = math.rad(90 + k * 120)
+		local pos = centre + Vector3.new(math.cos(a), 0, math.sin(a)) * 20
+		local pad = api.part(f, "BellPad", Vector3.new(0.4, 8, 8), CFrame.new(pos + Vector3.new(0, 0.25, 0)) * CFrame.Angles(0, 0, math.rad(90)), PAD_OFF, Enum.Material.Neon, Enum.PartType.Cylinder)
+		local bell = api.part(f, "PadBell", Vector3.new(1.6, 2, 1.6), CFrame.new(pos + Vector3.new(0, 6, 0)), PAD_OFF, Enum.Material.Metal)
+		local post = api.part(f, "PadPost", Vector3.new(0.4, 5, 0.4), CFrame.new(pos + Vector3.new(0, 4.5, 3.6)), rgb(80, 60, 40))
+		local _ = post
+		local pl = Instance.new("PointLight")
+		pl.Color = PAD_ON
+		pl.Range = 14
+		pl.Enabled = false
+		pl.Parent = pad
+		table.insert(fight.pads, { part = pad, bell = bell, light = pl, pos = pos, litUntil = 0, by = {} :: { [Player]: boolean } })
+	end
+	fight.puddles = {}
+	for k = 0, 5 do
+		local a = math.rad(k * 60)
+		local pos = centre + Vector3.new(math.cos(a), 0, math.sin(a)) * 33
+		local pud = api.part(f, "Puddle", Vector3.new(0.2, 12, 12), CFrame.new(pos + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, 0, math.rad(90)), rgb(70, 130, 190), Enum.Material.Glass, Enum.PartType.Cylinder)
+		pud.Transparency = 0.25
+		table.insert(fight.puddles, { part = pud, pos = pos })
+	end
+
+	-- bells: a pad lights while someone stands on it and stays lit `latch` seconds after
+	local function latch(): number
+		local n = #api.alive()
+		return if n <= 1 then 12 elseif n == 2 then 8 elseif n == 3 then 5 else 3
+	end
+	task.spawn(function()
+		while not api.over() do
+			task.wait(0.1)
+			local now = os.clock()
+			local groundBells = fight.phase == 1 and not fight.stunned and not fight.stunNow
+			local allLit = true
+			for _, pad in fight.pads do
+				if groundBells then
+					for _, p in round.players do
+						local hrp = api.isOn(p)
+						if hrp and Vector3.new(hrp.Position.X - pad.pos.X, 0, hrp.Position.Z - pad.pos.Z).Magnitude < 4.5 and hrp.Position.Y - centre.Y < 8 then
+							if now >= pad.litUntil then
+								pad.by = {}
+							end
+							pad.litUntil = now + latch()
+							pad.by[p] = true
+						end
+					end
+				else
+					pad.litUntil = 0
+				end
+				local lit = now < pad.litUntil
+				pad.part.Color = if lit then PAD_ON else PAD_OFF
+				pad.bell.Color = if lit then PAD_ON else PAD_OFF
+				pad.light.Enabled = lit
+				allLit = allLit and lit
+			end
+			if groundBells and allLit then
+				-- DONG! everyone who lit a pad gets the credit
+				local ringers: { [Player]: boolean } = {}
+				for _, pad in fight.pads do
+					for p in pad.by do
+						ringers[p] = true
+					end
+					pad.litUntil = 0
+					pad.by = {}
+				end
+				for p in ringers do
+					if fight.tags[p] then
+						fight.tags[p] += 1
+					end
+				end
+				round:fireNear("bell", { pos = centre + Vector3.new(0, TOWER_H + 3, 0), top = false })
+				fight.stunNow = true
+			end
+			-- the top bell (phase 2): touch it once you're up on the gallery
+			local top = fight.topBell
+			local ready = fight.phase == 2 and fight.high and not fight.stunned and not fight.stunNow
+			top.Color = if ready then PAD_ON else PAD_OFF
+			top.Material = if ready then Enum.Material.Neon else Enum.Material.Metal
+			if ready then
+				for _, p in round.players do
+					local hrp = api.isOn(p)
+					if hrp and (hrp.Position - top.Position).Magnitude < 5 then
+						if fight.tags[p] then
+							fight.tags[p] += 1
+						end
+						round:fireNear("bell", { pos = top.Position, top = true, by = p.DisplayName })
+						fight.stunNow = true
+						break
+					end
+				end
+			end
+		end
+	end)
+end
+
+local function feetLow(api, hrp: BasePart, h: number?): boolean
+	return hrp.Position.Y - api.centre.Y < (h or 4.4)
+end
+
+-- the tail sweeps a full circle round the tower: jump it
+local function tailSweep(api, fight)
+	local round = api.round
+	anim(fight, "Sweep")
+	api.warnCircle(api.centre, 41)
+	round:fireNear("tailsweep", { delay = 1.3 })
+	if not mwait(api, fight, 1.3) then
+		api.clearWarnings()
+		anim(fight, "Idle")
+		return
+	end
+	api.clearWarnings()
+	local speed = 2.6 -- radians a second
+	local swept = 0
+	local last = os.clock()
+	while swept < math.pi * 2 and not api.over() and not fight.stunNow do
+		task.wait(0.03)
+		local now = os.clock()
+		local step = math.min(0.1, now - last) * speed
+		last = now
+		local prevTail = flatAngle(api.bodyCF():VectorToWorldSpace(Vector3.new(0, 0, 1)))
+		fight.spin += step
+		swept += step
+		for _, p in round.players do
+			local hrp = api.isOn(p)
+			if hrp and feetLow(api, hrp) then
+				local rel = Vector3.new(hrp.Position.X - api.centre.X, 0, hrp.Position.Z - api.centre.Z)
+				local d = rel.Magnitude
+				if d > 8 and d < 41 then
+					local delta = (flatAngle(rel) - prevTail) % (math.pi * 2)
+					if delta <= step + 0.05 then
+						api.toRock(p, hrp.Position)
+					end
+				end
+			end
+		end
+	end
+	-- keep it facing where the sweep left it, with no spin offset
+	local head = api.bodyCF():VectorToWorldSpace(Vector3.new(0, 0, -1))
+	fight.spin = 0
+	fight.facing = Vector3.new(head.X, 0, head.Z).Unit
+	anim(fight, if fight.high then "High" else "Idle")
+end
+
+-- wave rings roll out from the tower: jump each one as it reaches you
+local function waveRings(api, fight, count: number)
+	local round, R = api.round, api.R
+	local target = api.target()
+	if target then
+		api.face(target)
+	end
+	once(fight, "Roar")
+	if not mwait(api, fight, 0.9) then
+		return
+	end
+	local START, SPEED, BAND, GAP = 10, 16, 2.2, 1.4
+	round:fireNear("waverings", { centre = api.centre, start = START, speed = SPEED, count = count, gap = GAP, maxR = R })
+	local t0 = os.clock()
+	local hit: { [number]: { [Player]: boolean } } = {}
+	for i = 1, count do
+		hit[i] = {}
+	end
+	while not api.over() and not fight.stunNow do
+		local t = os.clock() - t0
+		local alive = false
+		for i = 1, count do
+			local r = START + SPEED * (t - (i - 1) * GAP)
+			if r < R then
+				alive = true
+			end
+			if r > START and r < R then
+				for _, p in round.players do
+					local hrp = not hit[i][p] and api.isOn(p)
+					if hrp and feetLow(api, hrp) then
+						local d = Vector3.new(hrp.Position.X - api.centre.X, 0, hrp.Position.Z - api.centre.Z).Magnitude
+						if math.abs(d - r) < BAND then
+							hit[i][p] = true
+							api.toRock(p, hrp.Position)
+						end
+					end
+				end
+			end
+		end
+		if not alive then
+			break
+		end
+		task.wait(0.03)
+	end
+end
+
+-- lightning: some puddles glow, then the bolts land on them
+local function lightning(api, fight, count: number)
+	local round = api.round
+	once(fight, "Storm")
+	local list = table.clone(fight.puddles)
+	local picks = {}
+	for _ = 1, math.min(count, #list) do
+		table.insert(picks, table.remove(list, rng:NextInteger(1, #list)))
+	end
+	for _, pud in picks do
+		pud.part.Color = rgb(255, 240, 90)
+		pud.part.Material = Enum.Material.Neon
+	end
+	round:fireNear("lightwarn", {})
+	local ok = mwait(api, fight, 1.3)
+	local targets = {}
+	for _, pud in picks do
+		pud.part.Color = rgb(70, 130, 190)
+		pud.part.Material = Enum.Material.Glass
+		table.insert(targets, pud.pos)
+	end
+	if not ok then
+		return
+	end
+	round:fireNear("lightning", { targets = targets })
+	for _, p in round.players do
+		local hrp = api.isOn(p)
+		if hrp and feetLow(api, hrp, 6) then
+			for _, pos in targets do
+				if Vector3.new(hrp.Position.X - pos.X, 0, hrp.Position.Z - pos.Z).Magnitude < 6.5 then
+					api.toRock(p, pos)
+					break
+				end
+			end
+		end
+	end
+	mwait(api, fight, 0.4)
+end
+
+local function tidewyrmBrain(api, fight)
+	fight.cycle = (fight.cycle or 0) + 1
+	-- phase 2 starts with the climb up the tower
+	if fight.phase == 2 and not fight.high then
+		fight.stunNow = false
+		anim(fight, "Climb")
+		api.fire("twclimb", {})
+		local t0 = os.clock()
+		while os.clock() - t0 < 2.5 and not api.over() do
+			local k = math.min(1, (os.clock() - t0) / 2.5)
+			fight.pos = fight.floor + Vector3.new(0, TW_LIFT * k, 0)
+			task.wait(0.03)
+		end
+		fight.pos = fight.floor + Vector3.new(0, TW_LIFT, 0)
+		fight.high = true
+		anim(fight, "High")
+		return
+	end
+	if fight.stunNow then
+		fight.stunNow = false
+		fight.stunned = true
+		fight.spin = 0
+		api.clearWarnings()
+		anim(fight, if fight.high then "HighStunned" else "Stunned")
+		local head = api.bodyCF() * (if fight.high then TW_HEAD_HIGH else TW_HEAD_GROUND)
+		api.weakSpot(head, 7, if fight.high then "The bell knocked it out! Hit its head on the gallery!" else "DONG! It's stunned! Hit its head!")
+		fight.stunned = false
+		anim(fight, if fight.high then "High" else "Idle")
+		return
+	end
+	if fight.phase == 1 then
+		tailSweep(api, fight)
+		if api.over() or fight.stunNow then
+			return
+		end
+		waveRings(api, fight, 2)
+		if api.over() or fight.stunNow then
+			return
+		end
+		lightning(api, fight, 3)
+	else
+		waveRings(api, fight, 3)
+		if api.over() or fight.stunNow then
+			return
+		end
+		lightning(api, fight, 4)
+		if api.over() or fight.stunNow then
+			return
+		end
+		lightning(api, fight, 3)
+	end
+	mwait(api, fight, 1.5)
+end
+
+local function tidewyrmPhase2(fight)
+	once(fight, "Hurt")
+end
+
+local function tidewyrmEnd(fight, won: boolean)
+	if won and fight.floor then
+		fight.pos = fight.floor -- back down to the rock to collapse
+		fight.spin = 0
+	end
+end
+
+---------------------------------------------------------------------------
 -- the stand-in boss (kept for testing the framework)
 ---------------------------------------------------------------------------
 local function standInBrain(api, fight)
@@ -576,6 +945,20 @@ local BOSSES = {
 		tagLabel = "Jellies fed",
 		tagWord = "jellies",
 	},
+	Tidewyrm = {
+		name = "Old Tidewyrm",
+		hp = function(players: number): number
+			return 10 + 6 * players
+		end,
+		body = tidewyrmBody,
+		brain = tidewyrmBrain,
+		onPhase2 = tidewyrmPhase2,
+		setup = tidewyrmSetup,
+		onEnd = tidewyrmEnd,
+		hint = "Light all 3 bell pads at once to stun it!",
+		tagLabel = "Bells rung",
+		tagWord = "bells",
+	},
 	StandIn = {
 		name = "The Big Crab (stand-in)",
 		hp = function(players: number): number
@@ -585,7 +968,7 @@ local BOSSES = {
 		brain = standInBrain,
 	},
 }
-Boss.order = { "Clamjaw", "Matriarch" } -- surfaces in turn (Old Tidewyrm joins later)
+Boss.order = { "Clamjaw", "Matriarch", "Tidewyrm" } -- surfaces in turn
 local nextIndex = 1
 
 -- Studio testing: make `id` the next boss to surface
@@ -1064,9 +1447,13 @@ function Boss.run(round)
 		def.brain(api, fight)
 		task.wait()
 	end
+	local won = fight.hp <= 0
+	if def.onEnd then
+		def.onEnd(fight, won) -- e.g. the Tidewyrm drops back to the ground before it flops
+		task.wait()
+	end
 	poseConn:Disconnect()
 	folder:ClearAllChildren()
-	local won = fight.hp <= 0
 	if won and fight.model then
 		anim(fight, "Defeat") -- a once-clip used as the loop holds its last pose
 		-- the round folder goes right away; keep the beaten crab a few seconds to flop over
