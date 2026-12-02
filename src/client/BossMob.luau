@@ -20,6 +20,10 @@ local BoxMob = require(script.Parent.BoxMob)
 local player = Players.LocalPlayer
 local CLAW_TIP = Vector3.new(7.0, 0, -10.0) -- Clamjaw: the big claw's tip in the Stuck pose (model space, scale 1; measured in Studio)
 
+-- loops that pin the weak spot in place (Clamjaw's claw, the Matriarch's drooped lure): a hit
+-- doesn't play the Hurt flinch over them, and other one-shots wait until they end
+local HOLD = { Stuck = true, Stunned = true, Dizzy = true }
+
 local active: { [Model]: () -> () } = {}
 
 local function attach(body: Instance)
@@ -65,6 +69,7 @@ local function attach(body: Instance)
 
 	local lastSeq = body:GetAttribute("OnceSeq")
 	local lastAnim = nil
+	local pending: string? = nil
 	local shift = 0 -- 0..1: how far Clamjaw has lunged toward ClawAt
 
 	local function update(dt: number)
@@ -72,16 +77,25 @@ local function attach(body: Instance)
 			return
 		end
 		local loop = body:GetAttribute("Anim") or "Idle"
+		local holding = HOLD[loop] == true
 		if loop ~= lastAnim then
 			lastAnim = loop
 			mob:play(loop)
+			if pending and not holding then -- a one-shot that waited for the hold to end
+				mob:playOnce(pending, loop)
+				pending = nil
+			end
 		end
 		local seq = body:GetAttribute("OnceSeq")
 		if seq ~= lastSeq then
 			lastSeq = seq
 			local name = body:GetAttribute("Once")
 			if type(name) == "string" and loop ~= "Defeat" then
-				mob:playOnce(name, loop)
+				if not holding then
+					mob:playOnce(name, loop)
+				elseif name ~= "Hurt" then
+					pending = name -- e.g. phase 2's Rage/Crack while she's stunned: play it after
+				end
 			end
 		end
 		if cracks then
