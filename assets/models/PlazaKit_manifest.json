@@ -1,0 +1,1259 @@
+{
+ "version": 1,
+ "models": {
+  "PlazaDeck": {
+   "bboxMin": [
+    -35.1997,
+    0.0,
+    -35.1997
+   ],
+   "bboxMax": [
+    35.1997,
+    1.6,
+    35.1997
+   ],
+   "parts": {
+    "Base": {
+     "color": [
+      70,
+      50,
+      35
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 188
+    },
+    "Planks": {
+     "color": [
+      176,
+      128,
+      82
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 4160
+    },
+    "PlanksDark": {
+     "color": [
+      130,
+      88,
+      52
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 3080
+    },
+    "Kerb": {
+     "color": [
+      240,
+      238,
+      230
+     ],
+     "material": "Marble",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1792
+    }
+   },
+   "id": "Deck",
+   "spot": "center",
+   "note": "Round boardwalk deck, radius 34, top at y 1.25, with the white stone kerb.",
+   "screen": null,
+   "deckTop": 1.25
+  },
+  "PlazaFountain": {
+   "bboxMin": [
+    -8.5,
+    0.0,
+    -8.5
+   ],
+   "bboxMax": [
+    8.5,
+    8.8,
+    8.5
+   ],
+   "parts": {
+    "Stone": {
+     "color": [
+      222,
+      210,
+      182
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 1588
+    },
+    "Trim": {
+     "color": [
+      185,
+      172,
+      145
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1248
+    },
+    "Water": {
+     "color": [
+      70,
+      175,
+      230
+     ],
+     "material": "Glass",
+     "transparency": 0.3,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 156
+    },
+    "Shells": {
+     "color": [
+      255,
+      200,
+      185
+     ],
+     "material": "Marble",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 352
+    },
+    "Spray": {
+     "color": [
+      190,
+      235,
+      255
+     ],
+     "material": "Glass",
+     "transparency": 0.45,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 416
+    }
+   },
+   "id": "Fountain",
+   "spot": "fountain",
+   "note": "Stone fountain basin, radius 8, 2.4 tall, with water, a carved centre pedestal and shell spouts. Sits on the deck top.",
+   "screen": null,
+   "eggMount": [
+    0,
+    8.8,
+    0
+   ],
+   "water": "Water"
+  },
+  "PlazaGoldenEgg": {
+   "bboxMin": [
+    -2.4456,
+    0.0,
+    -2.4456
+   ],
+   "bboxMax": [
+    2.4456,
+    7.6,
+    2.4456
+   ],
+   "parts": {
+    "Gold": {
+     "color": [
+      255,
+      196,
+      60
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 1408
+    },
+    "Band": {
+     "color": [
+      255,
+      235,
+      150
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 320
+    }
+   },
+   "id": "GoldenEgg",
+   "spot": "fountain",
+   "note": "The polished Golden Egg that sits on the fountain pedestal (eggMount). 4.8 wide, 7.6 tall.",
+   "screen": null
+  },
+  "PlazaArch": {
+   "bboxMin": [
+    -15.1,
+    0.0,
+    -2.1
+   ],
+   "bboxMax": [
+    15.1,
+    23.8,
+    2.1
+   ],
+   "parts": {
+    "Posts": {
+     "color": [
+      242,
+      230,
+      200
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 352
+    },
+    "Accent": {
+     "color": [
+      40,
+      150,
+      220
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 168,
+     "accent": true
+    },
+    "Frame": {
+     "color": [
+      130,
+      88,
+      52
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 380
+    },
+    "Footings": {
+     "color": [
+      185,
+      172,
+      145
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 176
+    },
+    "Gold": {
+     "color": [
+      255,
+      196,
+      60
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 248
+    },
+    "Rope": {
+     "color": [
+      215,
+      190,
+      135
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 252
+    },
+    "Floats": {
+     "color": [
+      240,
+      70,
+      60
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 320
+    }
+   },
+   "id": "Arch",
+   "spot": "arch",
+   "note": "Seaward entrance arch: painted striped posts at x +-13, sign beam frame at y 18. The text panel stays a part (screen).",
+   "screen": {
+    "center": [
+     0,
+     19.0,
+     -0.75
+    ],
+    "size": [
+     28.0,
+     3.6
+    ]
+   }
+  },
+  "PlazaLampPost": {
+   "bboxMin": [
+    -0.6657,
+    0.0,
+    -0.7
+   ],
+   "bboxMax": [
+    0.6657,
+    7.8851,
+    0.7
+   ],
+   "parts": {
+    "Iron": {
+     "color": [
+      45,
+      48,
+      55
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 464
+    },
+    "Glass": {
+     "color": [
+      255,
+      245,
+      210
+     ],
+     "material": "Glass",
+     "transparency": 0.35,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "Bulb": {
+     "color": [
+      255,
+      232,
+      165
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 80
+    },
+    "Brass": {
+     "color": [
+      205,
+      160,
+      70
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 92
+    }
+   },
+   "id": "LampPost",
+   "spot": "lamps",
+   "note": "Cast-iron lamp post, 7.8 tall, lantern glass + glowing bulb (put the PointLight in Bulb).",
+   "screen": null
+  },
+  "PlazaSignpost": {
+   "bboxMin": [
+    -7.0,
+    0.0,
+    -0.75
+   ],
+   "bboxMax": [
+    7.0,
+    12.85,
+    0.75
+   ],
+   "parts": {
+    "Post": {
+     "color": [
+      130,
+      88,
+      52
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 88
+    },
+    "Boards": {
+     "color": [
+      205,
+      160,
+      105
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 48
+    },
+    "Cap": {
+     "color": [
+      255,
+      196,
+      60
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 200
+    }
+   },
+   "id": "Signpost",
+   "spot": "signposts",
+   "note": "Wooden signpost, 12 tall, with three arrow boards behind the text signs (text signs stay parts, 11 x 1.8, at y 10.5 / 8.3 / 6.1, front face at z -0.15).",
+   "screen": {
+    "center": [
+     0,
+     10.5,
+     -0.2
+    ],
+    "size": [
+     11,
+     1.8
+    ],
+    "rows": 3,
+    "rowStep": -2.2
+   }
+  },
+  "PlazaLeaderboard": {
+   "bboxMin": [
+    -5.5,
+    0.0,
+    -0.8
+   ],
+   "bboxMax": [
+    5.5,
+    13.65,
+    0.8
+   ],
+   "parts": {
+    "Frame": {
+     "color": [
+      130,
+      88,
+      52
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 116
+    },
+    "Trim": {
+     "color": [
+      176,
+      128,
+      82
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 352
+    },
+    "Accent": {
+     "color": [
+      40,
+      150,
+      220
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 44,
+     "accent": true
+    },
+    "Gold": {
+     "color": [
+      255,
+      196,
+      60
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 160
+    },
+    "Footings": {
+     "color": [
+      185,
+      172,
+      145
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 88
+    }
+   },
+   "id": "Leaderboard",
+   "spot": "LeaderThieves / LeaderRich / LeaderFast",
+   "note": "Leaderboard frame: carved posts, moulded frame, small roof. Screen 7 x 9 stays a part.",
+   "screen": {
+    "center": [
+     0,
+     6.7,
+     -0.35
+    ],
+    "size": [
+     7.0,
+     9.0
+    ]
+   }
+  },
+  "PlazaWhatsOnBoard": {
+   "bboxMin": [
+    -6.0,
+    0.0,
+    -0.8
+   ],
+   "bboxMax": [
+    6.0,
+    10.65,
+    0.8
+   ],
+   "parts": {
+    "Frame": {
+     "color": [
+      130,
+      88,
+      52
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 116
+    },
+    "Trim": {
+     "color": [
+      176,
+      128,
+      82
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 352
+    },
+    "Accent": {
+     "color": [
+      40,
+      150,
+      220
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 44,
+     "accent": true
+    },
+    "Gold": {
+     "color": [
+      255,
+      196,
+      60
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 160
+    },
+    "Footings": {
+     "color": [
+      185,
+      172,
+      145
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 88
+    }
+   },
+   "id": "WhatsOnBoard",
+   "spot": "WhatsOn",
+   "note": "What's On board frame. Screen 8 x 6 stays a part.",
+   "screen": {
+    "center": [
+     0,
+     5.2,
+     -0.35
+    ],
+    "size": [
+     8.0,
+     6.0
+    ]
+   }
+  },
+  "PlazaOddsWallFrame": {
+   "bboxMin": [
+    -7.5,
+    0.0,
+    -0.8
+   ],
+   "bboxMax": [
+    7.5,
+    11.15,
+    0.8
+   ],
+   "parts": {
+    "Frame": {
+     "color": [
+      130,
+      88,
+      52
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 116
+    },
+    "Trim": {
+     "color": [
+      176,
+      128,
+      82
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 352
+    },
+    "Accent": {
+     "color": [
+      40,
+      150,
+      220
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 44,
+     "accent": true
+    },
+    "Gold": {
+     "color": [
+      255,
+      196,
+      60
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 160
+    },
+    "Footings": {
+     "color": [
+      185,
+      172,
+      145
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 88
+    }
+   },
+   "id": "OddsWallFrame",
+   "spot": "OddsWall",
+   "note": "Egg Odds Wall frame. Screen 11 x 6.5 stays a part.",
+   "screen": {
+    "center": [
+     0,
+     5.45,
+     -0.35
+    ],
+    "size": [
+     11.0,
+     6.5
+    ]
+   }
+  },
+  "PlazaGemHut": {
+   "bboxMin": [
+    -5.1125,
+    0.0,
+    -4.6136
+   ],
+   "bboxMax": [
+    5.1115,
+    9.4,
+    4.6143
+   ],
+   "parts": {
+    "Floor": {
+     "color": [
+      130,
+      88,
+      52
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 704
+    },
+    "Walls": {
+     "color": [
+      176,
+      128,
+      82
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1584
+    },
+    "Posts": {
+     "color": [
+      150,
+      110,
+      70
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 176
+    },
+    "Counter": {
+     "color": [
+      232,
+      214,
+      170
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 88
+    },
+    "SignFrame": {
+     "color": [
+      130,
+      88,
+      52
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "Thatch": {
+     "color": [
+      205,
+      170,
+      100
+     ],
+     "material": "Grass",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 672
+    }
+   },
+   "id": "GemHut",
+   "spot": "GemHut",
+   "note": "Beach hut shop, 8 x 7 footprint, counter on the front (-Z, faces the fountain). Sign panel over the counter stays a part.",
+   "screen": {
+    "center": [
+     0,
+     6.0,
+     -3.55
+    ],
+    "size": [
+     5.6,
+     1.2
+    ]
+   }
+  },
+  "PlazaDecorHut": {
+   "bboxMin": [
+    -4.6,
+    0.0,
+    -4.62
+   ],
+   "bboxMax": [
+    4.6,
+    9.6,
+    4.2
+   ],
+   "parts": {
+    "Floor": {
+     "color": [
+      130,
+      88,
+      52
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 704
+    },
+    "Walls": {
+     "color": [
+      176,
+      128,
+      82
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1584
+    },
+    "Posts": {
+     "color": [
+      150,
+      110,
+      70
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 192
+    },
+    "Counter": {
+     "color": [
+      232,
+      214,
+      170
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 88
+    },
+    "SignFrame": {
+     "color": [
+      130,
+      88,
+      52
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "Accent": {
+     "color": [
+      40,
+      150,
+      220
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 194,
+     "accent": true
+    },
+    "Canvas": {
+     "color": [
+      250,
+      248,
+      240
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 196
+    }
+   },
+   "id": "DecorHut",
+   "spot": "DecorHut",
+   "note": "Beach hut shop, 8 x 7 footprint, counter on the front (-Z, faces the fountain). Sign panel over the counter stays a part.",
+   "screen": {
+    "center": [
+     0,
+     6.0,
+     -3.55
+    ],
+    "size": [
+     5.6,
+     1.2
+    ]
+   }
+  },
+  "PlazaDailyChestDock": {
+   "bboxMin": [
+    -4.0,
+    -0.4,
+    -4.0
+   ],
+   "bboxMax": [
+    4.64,
+    4.0831,
+    4.0
+   ],
+   "parts": {
+    "Deck": {
+     "color": [
+      176,
+      128,
+      82
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 484
+    },
+    "Posts": {
+     "color": [
+      130,
+      88,
+      52
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 336
+    },
+    "Rope": {
+     "color": [
+      215,
+      190,
+      135
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 332
+    },
+    "Chest": {
+     "color": [
+      140,
+      85,
+      45
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 44
+    },
+    "Bands": {
+     "color": [
+      255,
+      196,
+      60
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 176
+    },
+    "Lid": {
+     "color": [
+      140,
+      85,
+      45
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 80
+    },
+    "LidTrim": {
+     "color": [
+      255,
+      196,
+      60
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 318
+    }
+   },
+   "id": "DailyChestDock",
+   "spot": "DailyChest",
+   "note": "Little wooden dock on posts with the Daily Chest (lid = Lid/LidTrim, hinge at the back top edge). Stands on the sand, not the deck.",
+   "screen": null,
+   "lid": {
+    "parts": [
+     "Lid",
+     "LidTrim"
+    ],
+    "hinge": [
+     0,
+     3.0,
+     1.9
+    ],
+    "axis": "X"
+   }
+  },
+  "PlazaRebirthStatue": {
+   "bboxMin": [
+    -2.9,
+    0.0,
+    -2.9
+   ],
+   "bboxMax": [
+    2.9,
+    10.15,
+    2.9
+   ],
+   "parts": {
+    "Plinth": {
+     "color": [
+      222,
+      210,
+      182
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 176
+    },
+    "Fish": {
+     "color": [
+      245,
+      244,
+      240
+     ],
+     "material": "Marble",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 810
+    },
+    "Gold": {
+     "color": [
+      255,
+      196,
+      60
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 68
+    },
+    "Accent": {
+     "color": [
+      40,
+      150,
+      220
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28,
+     "accent": true
+    }
+   },
+   "id": "RebirthStatue",
+   "spot": "RebirthStatue",
+   "note": "Marble fish statue on a stepped plinth, 6 x 6 footprint, about 10 tall. Plaque on the front stays a part.",
+   "screen": {
+    "center": [
+     0,
+     2.3,
+     -1.66
+    ],
+    "size": [
+     2.6,
+     0.8
+    ]
+   }
+  },
+  "PlazaPortalFrame": {
+   "bboxMin": [
+    -6.2,
+    0.0,
+    -1.5
+   ],
+   "bboxMax": [
+    6.2,
+    14.78,
+    1.5
+   ],
+   "parts": {
+    "Stone": {
+     "color": [
+      175,
+      168,
+      155
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 616
+    },
+    "StoneDark": {
+     "color": [
+      120,
+      112,
+      100
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 616
+    },
+    "Accent": {
+     "color": [
+      40,
+      150,
+      220
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 212,
+     "accent": true
+    },
+    "Moss": {
+     "color": [
+      90,
+      150,
+      80
+     ],
+     "material": "Grass",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 120
+    }
+   },
+   "id": "PortalFrame",
+   "spot": "portals",
+   "note": "Stone portal arch, 10 x 3 footprint, opening 8 wide x 11 tall for the glowing PortalCore (a part). Accent = rune stones, tint per destination.",
+   "screen": {
+    "center": [
+     0,
+     6.5,
+     0
+    ],
+    "size": [
+     8,
+     11
+    ]
+   }
+  }
+ }
+}
