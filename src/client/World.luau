@@ -54,6 +54,22 @@ local bubbles = Ui.new("ParticleEmitter", {
 	LightEmission = 0.5,
 	Parent = bubblePart,
 })
+-- tiny specks of plankton drifting slowly around the camera while it's underwater
+local planktonPart = Ui.new("Part", { Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = Vector3.new(44, 22, 44), Parent = workspace })
+local plankton = Ui.new("ParticleEmitter", {
+	Color = ColorSequence.new(Color3.fromRGB(235, 255, 245)),
+	Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.55), NumberSequenceKeypoint.new(0.8, 0.55), NumberSequenceKeypoint.new(1, 1) }),
+	Size = NumberSequence.new(0.08, 0.12),
+	Lifetime = NumberRange.new(5, 8),
+	Speed = NumberRange.new(0.3, 0.9),
+	SpreadAngle = Vector2.new(180, 180),
+	Acceleration = Vector3.new(0, 0.15, 0),
+	Rate = 0,
+	LightEmission = 0.6,
+	Shape = Enum.ParticleEmitterShape.Box,
+	ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
+	Parent = planktonPart,
+})
 
 local function playSound(id: string, volume: number)
 	local s = Instance.new("Sound")
@@ -79,6 +95,7 @@ local function setTint(zone: number?)
 		TweenService:Create(atmosphere, info, SURFACE):Play()
 		TweenService:Create(cc, info, { TintColor = Color3.new(1, 1, 1), Saturation = 0.1, Brightness = 0 }):Play()
 		bubbles.Rate = 0
+		plankton.Rate = 0
 	else
 		local b = Config.Biomes[zone]
 		-- fog thickens with depth inside each world (not with the global area number)
@@ -87,6 +104,7 @@ local function setTint(zone: number?)
 		TweenService:Create(atmosphere, info, { Density = density, Color = b.water, Decay = b.water:Lerp(Color3.new(0, 0, 0), 0.35), Haze = 1.5 }):Play()
 		TweenService:Create(cc, info, { TintColor = Color3.new(1, 1, 1):Lerp(b.water, 0.3), Saturation = 0.15, Brightness = if b.cave then 0.05 else -0.008 * depthIndex }):Play()
 		bubbles.Rate = 25
+		plankton.Rate = 60
 	end
 	-- caves block the sun: lift the ambient light while you're inside one
 	local inCave = zone ~= nil and Config.Biomes[zone].cave == true
@@ -615,12 +633,19 @@ RunService.RenderStepped:Connect(function()
 	end
 	if cam then
 		local cp = cam.CFrame.Position
-		setTint(if cp.Y < Config.WATER_Y then Config.biomeAtZ(cp.Z) else nil)
+		-- below the surface counts as underwater even on the beach side of the safe line: the
+		-- camera trailing a player at the water's edge is often there, and it used to look dry
+		local zone = nil
+		if cp.Y < Config.WATER_Y then
+			zone = Config.biomeAtZ(cp.Z) or Config.biomeAtZ(Config.safeZAt(cp.Z) - 1)
+		end
+		setTint(zone)
 	end
 	animateBelt(t)
 	smoothSharks()
 	if cam then
 		bubblePart.CFrame = CFrame.new(cam.CFrame.Position - Vector3.new(0, 12, 0))
+		planktonPart.CFrame = CFrame.new(cam.CFrame.Position + cam.CFrame.LookVector * 14)
 	end
 	local camPos = if cam then cam.CFrame.Position else Vector3.zero
 	for m, base in bobbing do

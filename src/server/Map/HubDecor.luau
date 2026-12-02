@@ -3,7 +3,9 @@
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local HubLayout = require(game.ReplicatedStorage.Shared.HubLayout) -- keeps props out of Shell Square
 local Util = require(script.Parent.Util)
+local Models = require(script.Parent.Models)
 local D = Util.D
+local PALMS = { "PalmTall", "PalmLean", "PalmTwin", "PalmShort", "PalmTall", "PalmLean" }
 
 return function(hub: Folder)
 	local f = Util.folder("Decor", hub)
@@ -21,8 +23,13 @@ return function(hub: Folder)
 		D({ Name = "PierRail", Size = Vector3.new(0.6, 0.6, 60), Position = Vector3.new(sx * 7.6, 3.6, Config.SAFE_Z - 26), Color = woodDark, Material = Enum.Material.Wood, Parent = f })
 	end
 
-	-- pixel palm trees
+	-- palm trees: Blender palms (random variant, turn and size), pixel palms as the fallback
 	local function palm(x: number, z: number, segs: number)
+		if Models.has("PalmTall") then
+			local cf = CFrame.new(x, 0, z) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0)
+			Models.place(PALMS[rng:NextInteger(1, #PALMS)], cf, f, { scale = 0.75 + segs * 0.05 + rng:NextNumber(-0.05, 0.1) })
+			return
+		end
 		local lean = rng:NextInteger(-1, 1) * 0.35
 		local px = x
 		for s = 0, segs - 1 do
@@ -57,7 +64,7 @@ return function(hub: Folder)
 			D({ Size = Vector3.new(0.5, 8, 0.5), Position = Vector3.new(x, 4, z), Color = Color3.new(1, 1, 1), Parent = f })
 			D({ Size = Vector3.new(9, 0.8, 9), Position = Vector3.new(x, 8.2, z), Color = cols[rng:NextInteger(1, #cols)], Parent = f })
 			D({ Size = Vector3.new(5, 0.8, 5), Position = Vector3.new(x, 9, z), Color = Color3.new(1, 1, 1), Parent = f })
-			D({ Size = Vector3.new(4, 0.15, 7), Position = Vector3.new(x + 4, 0.08, z + 1), Color = cols[rng:NextInteger(1, #cols)], Material = Enum.Material.Fabric, Parent = f })
+			D({ Size = Vector3.new(4, 0.15, 7), Position = Vector3.new(x + 4, 0.08 + Models.groundLift(), z + 1), Color = cols[rng:NextInteger(1, #cols)], Material = Enum.Material.Fabric, Parent = f })
 		end
 	end
 
@@ -72,6 +79,24 @@ return function(hub: Folder)
 			end
 			D({ Size = Vector3.new(2.4, 4, 2.4), Position = Vector3.new(x, 4, z), Color = sand, Material = Enum.Material.Sand, Parent = f })
 			D({ Size = Vector3.new(0.2, 1.5, 0.8), Position = Vector3.new(x, 6.7, z), Color = Color3.fromRGB(255, 60, 60), Parent = f })
+		end
+	end
+
+	-- starfish and conch shells scattered on the sand (between the shore and the promenade,
+	-- and behind the bases)
+	if Models.has("Starfish") then
+		local starCols = { Color3.fromRGB(255, 120, 80), Color3.fromRGB(255, 110, 170), Color3.fromRGB(170, 110, 255), Color3.fromRGB(255, 200, 60) }
+		for k = 1, 70 do
+			local x = rng:NextNumber(-340, 340)
+			local z = if k % 3 == 0 then rng:NextNumber(222, 262) else rng:NextNumber(18, 104)
+			if math.abs(x) > 16 and not HubLayout.inPlaza(x, z, 0) then
+				local cf = CFrame.new(x, 0.05, z) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0)
+				if k % 4 == 0 then
+					Models.place("Conch", cf * CFrame.Angles(0, 0, math.rad(rng:NextNumber(-12, 12))), f, { scale = rng:NextNumber(0.8, 1.3) })
+				else
+					Models.place("Starfish", cf, f, { scale = rng:NextNumber(0.8, 1.5), parts = { Body = { Color = starCols[rng:NextInteger(1, #starCols)] } } })
+				end
+			end
 		end
 	end
 

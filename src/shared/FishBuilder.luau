@@ -159,10 +159,23 @@ local function buildMesh(template: Model, spec, mutation: string?, extraScale: n
 				c:Clone().Parent = p
 			end
 		end
+		-- name tokens after "__": w<0-100> swim weight, c<RRGGBB> colour, n = glowing (neon)
 		local raw = src.Name
-		local base, w = raw:match("^(.-)__w(%d+)$")
-		base = base or raw
-		local limb, seg = base:match("^(%a+%d+)_(%d+)$")
+		local base = raw:match("^(.-)__") or raw
+		local w = raw:match("__w(%d+)")
+		local hex = raw:match("__c(%x%x%x%x%x%x)")
+		if hex then
+			p.Color = Color3.fromHex(hex)
+			p.Material = Enum.Material.SmoothPlastic
+		end
+		if raw:find("__n", 1, true) then
+			p.Material = Enum.Material.Neon
+		elseif raw:find("__g", 1, true) then
+			p.Material = Enum.Material.Glass
+			p.Transparency = 0.25
+		end
+		-- "Spine1_2" or "Spine1_2_stripe": limb Spine1, segment 2 (several parts can share a segment)
+		local limb, seg = base:match("^(%a+%d+)_(%d+)")
 		p:SetAttribute("Piece", base)
 		if limb then
 			p:SetAttribute("Arm", limb)

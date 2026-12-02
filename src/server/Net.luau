@@ -153,6 +153,8 @@ local function snapshot(player: Player, profile)
 		income = Net.totalIncome(profile),
 		tankContent = tanks,
 		fish = fish,
+		decor = profile.decor,
+		decorOwned = profile.decorOwned,
 		bigTankLevel = tl,
 		bigTankCap = Config.bigTankCap(tl),
 		bigTankCost = if tl < Config.BIG_TANK_MAX_LEVEL then Config.bigTankCost(tl) else nil,

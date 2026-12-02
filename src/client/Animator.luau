@@ -8,7 +8,9 @@ local CollectionService = game:GetService("CollectionService")
 local Animator = {}
 
 -- A limb (e.g. a tentacle) of mesh segments that curls as a chain of joints.
-type Arm = { parts: { BasePart }, rels: { CFrame }, joints: { Vector3 }, axis: Vector3, phase: number }
+-- A spine ("Spine1") bends side to side instead, so a fish's body and tail swish as one.
+-- Several parts can share a segment (e.g. a body piece and its stripe); they move together.
+type Arm = { parts: { BasePart }, rels: { CFrame }, segOf: { number }, joints: { Vector3 }, axis: Vector3, phase: number, spine: boolean }
 type Entry = { model: Model, parts: { BasePart }, rels: { CFrame }, w: { number }, kind: string, phase: number, halfLen: number, arms: { Arm } }
 local entries: { [Model]: Entry } = {}
 
@@ -51,18 +53,37 @@ function Animator.register(model: Model)
 	-- limbs: segments sorted from the body out; joints sit between neighbouring segments
 	local arms = {}
 	local n = 0
-	for _, segs in limbs do
+	for name, segParts in limbs do
 		n += 1
-		table.sort(segs, function(a, b)
-			return (a:GetAttribute("Seg") or 0) < (b:GetAttribute("Seg") or 0)
-		end)
-		local arm: Arm = { parts = segs, rels = {}, joints = {}, axis = Vector3.xAxis, phase = n * 0.9 }
-		local cs = {}
-		for i, sp in segs do
-			arm.rels[i] = root.CFrame:ToObjectSpace(sp.CFrame)
-			cs[i] = arm.rels[i].Position
+		-- group by segment number, then order segments from the body out
+		local bySeg: { [number]: { BasePart } } = {}
+		local order = {}
+		for _, sp in segParts do
+			local k = sp:GetAttribute("Seg") or 0
+			if not bySeg[k] then
+				bySeg[k] = {}
+				table.insert(order, k)
+			end
+			table.insert(bySeg[k], sp)
 		end
-		for i = 1, #segs do
+		table.sort(order)
+		local arm: Arm = { parts = {}, rels = {}, segOf = {}, joints = {}, axis = Vector3.xAxis, phase = n * 0.9, spine = name:match("^Spine") ~= nil }
+		local cs = {}
+		for i, k in order do
+			local sum, cnt = Vector3.zero, 0
+			for _, sp in bySeg[k] do
+				local rel = root.CFrame:ToObjectSpace(sp.CFrame)
+				table.insert(arm.parts, sp)
+				table.insert(arm.rels, rel)
+				table.insert(arm.segOf, i)
+				-- the biggest part of a segment decides where its centre is
+				local vol = sp.Size.X * sp.Size.Y * sp.Size.Z
+				sum += rel.Position * vol
+				cnt += vol
+			end
+			cs[i] = sum / math.max(cnt, 1e-6)
+		end
+		for i = 1, #order do
 			if i == 1 then
 				local nxt = cs[2] or (cs[1] * 1.2)
 				arm.joints[i] = cs[1] - (nxt - cs[1]) / 2
@@ -70,11 +91,16 @@ function Animator.register(model: Model)
 				arm.joints[i] = (cs[i - 1] + cs[i]) / 2
 			end
 		end
-		-- curl up and down around a horizontal axis across the limb
-		local out = cs[#cs] - arm.joints[1]
-		local flat = Vector3.new(out.X, 0, out.Z)
-		if flat.Magnitude > 0.01 then
-			arm.axis = flat.Unit:Cross(Vector3.yAxis)
+		if arm.spine then
+			-- "SpineV" (whales, axolotls...) undulates up and down; "Spine" swishes side to side
+			arm.axis = if name:match("^SpineV") then Vector3.xAxis else Vector3.yAxis
+		else
+			-- curl up and down around a horizontal axis across the limb
+			local out = cs[#cs] - arm.joints[1]
+			local flat = Vector3.new(out.X, 0, out.Z)
+			if flat.Magnitude > 0.01 then
+				arm.axis = flat.Unit:Cross(Vector3.yAxis)
+			end
 		end
 		table.insert(arms, arm)
 	end
@@ -136,13 +162,25 @@ RunService.RenderStepped:Connect(function()
 		end
 		-- limbs: each joint bends a little, with the wave travelling out to the tip
 		for _, arm in e.arms do
-			local m = CFrame.identity
 			table.clear(cfs)
-			for i, rel in arm.rels do
-				local j = arm.joints[i]
-				local ang = math.sin(tt * 0.55 - i * 0.7 + arm.phase) * (0.07 + i * 0.025)
+			-- one transform per segment, built joint by joint from the body out
+			local segM = {}
+			local m = CFrame.identity
+			local nj = #arm.joints
+			for i, j in arm.joints do
+				local ang
+				if arm.spine then
+					-- the bends add up along the body, so scale them by the number of joints:
+					-- a 4-piece fish and a 10-piece serpent both end up with a similar tail swing
+					ang = math.sin(tt - i * (3.6 / nj)) * (0.24 / nj + 1.4 * i / (nj * (nj + 1)))
+				else
+					ang = math.sin(tt * 0.55 - i * 0.7 + arm.phase) * (0.07 + i * 0.025)
+				end
 				m = m * CFrame.new(j) * CFrame.fromAxisAngle(arm.axis, ang) * CFrame.new(-j)
-				cfs[i] = base * m * rel
+				segM[i] = m
+			end
+			for i, rel in arm.rels do
+				cfs[i] = base * segM[arm.segOf[i]] * rel
 			end
 			workspace:BulkMoveTo(arm.parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
 		end

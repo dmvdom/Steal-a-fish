@@ -287,7 +287,7 @@ def scallop_shell(part, center, tangent, normal, size=0.85):
     part.dquad(P(-0.3, -0.62, 0.05), P(0.3, -0.62, 0.05), P(0.22, -0.4, 0.1), P(-0.22, -0.4, 0.1))
 
 
-def rope_loop(part, hx, hz, y, corner, r_lo=0.15, r_hi=0.19, step=0.22):
+def rope_loop(part, hx, hz, y, corner, r_lo=0.15, r_hi=0.19, step=0.3):
     """Twisted-looking rope around a rounded rectangle (alternating radius bumps)."""
     pts = []
     sides = [((hx - corner, -hz), (-hx + corner, -hz)), ((-hx, -hz + corner), (-hx, hz - corner)),
@@ -306,7 +306,7 @@ def rope_loop(part, hx, hz, y, corner, r_lo=0.15, r_hi=0.19, step=0.22):
             a = start_ang[s] - (math.pi / 2) * i / 4
             pts.append((cx + corner * math.cos(a), y, cz + corner * math.sin(a)))
     radii = [r_hi if i % 2 == 0 else r_lo for i in range(len(pts))]
-    part.tube(pts, radii, segs=6, loop=True, up=(0, 1, 0))
+    part.tube(pts, radii, segs=5, loop=True, up=(0, 1, 0))
 
 
 # ---------------------------------------------------------------------------------------------
@@ -317,10 +317,10 @@ def build_sand():
     p = m.part("Sand", (240, 220, 165), "Sand")
 
     def h(u, v):
-        dune = 0.16 * math.sin(TAU * (u + 2 * v)) * math.cos(TAU * (2 * u - v))
+        dune = 0.13 * math.sin(TAU * (u + 2 * v)) * math.cos(TAU * (2 * u - v))
         warp = 0.9 * math.sin(TAU * (2 * u - v))
-        ripple = ((math.sin(TAU * (5 * u + 3 * v) + warp) + 1) / 2) ** 3
-        return 0.3 + dune + 0.24 * ripple
+        ripple = ((math.sin(TAU * (5 * u + 3 * v) + warp) + 1) / 2) ** 2.5
+        return 0.22 + dune + 0.32 * ripple
 
     heightfield(p, 90, 30, h, zjit=0.04, xyjit=0.28, seed=11)
 
@@ -333,24 +333,26 @@ def build_water():
     water = m.part("Water", (40, 160, 215), "Glass", transparency=0.45)
     foam = m.part("Foam", (245, 252, 255), "SmoothPlastic", transparency=0.1)
 
-    def sharp(theta):
-        return (((math.sin(theta) + 1) / 2) ** 1.6) * 2 - 0.8
+    def crest(theta):
+        return (((math.sin(theta) + 1) / 2) ** 3) * 2 - 0.45
 
+    # rolling wave ridges (wobbly, so they read as cartoon swells) + a cross chop
     def h(u, v):
-        return (0.30 * sharp(TAU * (2 * u + v))
-                + 0.18 * sharp(TAU * (-u + 3 * v) + 1.3)
-                + 0.08 * math.sin(TAU * (5 * u - 2 * v) + 0.7))
+        warp = 0.7 * math.sin(TAU * (u + 2 * v)) + 0.4 * math.sin(TAU * (3 * u - v))
+        swell = crest(TAU * (u + 6 * v) + warp)
+        chop = 0.5 + 0.5 * math.sin(TAU * (3 * u + v) + 0.4)
+        return 0.42 * swell * (0.55 + 0.45 * chop) + 0.08 * math.sin(TAU * (-4 * u + 3 * v))
 
-    grid = heightfield(water, 120, 40, h, zjit=0.03, xyjit=0.3, seed=21)
+    grid = heightfield(water, 120, 40, h, zjit=0.03, xyjit=0.22, seed=21)
     n = 40
-    # foam caps: copy crest triangles a little higher
+    # foam: white streaks along the wave crests, copied a little higher
     for i in range(n):
         for j in range(n):
             q = [grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]]
             tris = [(q[0], q[1], q[2]), (q[0], q[2], q[3])] if (i + j) % 2 == 0 else [(q[0], q[1], q[3]), (q[1], q[2], q[3])]
             for t in tris:
-                if sum(p[1] for p in t) / 3 > 0.36:
-                    foam.f([foam.v(p[0], p[1] + 0.07, p[2]) for p in t])
+                if sum(p[1] for p in t) / 3 > 0.42:
+                    foam.f([foam.v(p[0], p[1] + 0.06, p[2]) for p in t])
     # flat underside so the surface is visible from below the water
     y = -0.85
     a, b, c, d = water.v(-60, y, -60), water.v(60, y, -60), water.v(60, y, 60), water.v(-60, y, 60)
@@ -453,7 +455,7 @@ def frond(part, origin, ang, length, rise, droop, width, segs=10, fold=0.35, twi
 def palm_crown(model, light, dark, coco, top, n_upper, n_lower, size=1.0, seed=0):
     r = random.Random(seed)
     top = Vector(top)
-    dark.ico(top + Vector((0, 0.1, 0)), 0.75 * size, 1, scale=(1, 0.8, 1), jitter=0.08)
+    dark.ico(top + Vector((0, 0.1, 0)), 0.75 * size, 2, scale=(1, 0.8, 1), jitter=0.06)
     base_ang = r.uniform(0, TAU)
     for k in range(n_upper):
         a = base_ang + TAU * k / n_upper + r.uniform(-0.15, 0.15)
@@ -465,8 +467,8 @@ def palm_crown(model, light, dark, coco, top, n_upper, n_lower, size=1.0, seed=0
               twist=r.uniform(-0.3, 0.3))
     for k in range(3):
         a = base_ang + TAU * k / 3 + 0.4
-        coco.ico(top + Vector((math.cos(a) * 0.6 * size, -0.75 * size, math.sin(a) * 0.6 * size)), 0.5 * size, 1,
-                 scale=(1, 1.1, 1), jitter=0.07)
+        coco.ico(top + Vector((math.cos(a) * 0.6 * size, -0.75 * size, math.sin(a) * 0.6 * size)), 0.5 * size, 2,
+                 scale=(1, 1.1, 1), jitter=0.05)
 
 
 def palm_parts(name, note):
@@ -554,7 +556,7 @@ def build_tank_stand():
         rot = side * math.pi / 2
         nx, nz = roty(0, -1, rot)
         tx, tz = roty(1, 0, rot)
-        scallop_shell(shell, (nx * 4.2, 1.62, nz * 4.2), (tx, 0, tz), (nx, 0, nz), size=0.8)
+        scallop_shell(shell, (nx * 4.2, 1.7, nz * 4.2), (tx, 0, tz), (nx, 0, nz), size=1.05)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -599,7 +601,7 @@ def build_big_stand():
             k += 1
     trim.cbox(0, 2.75, 0, 52.6, 0.5, 19.1, cut=0.5, bevel=0.12)
     trim.cbox(0, 0.36, 0, 52.0, 0.24, 18.6, cut=0.35, bevel=0.04)
-    rope_loop(rope, HX + 0.15, HZ + 0.15, 2.5, 0.25, r_lo=0.15, r_hi=0.2, step=0.3)
+    rope_loop(rope, HX + 0.15, HZ + 0.15, 2.5, 0.25, r_lo=0.15, r_hi=0.2, step=0.42)
     # portholes along the front (-Z)
     zf = -9.1
     for x in (-20, -12, -4, 4, 12, 20):
@@ -622,7 +624,7 @@ def fish_shape(part, eyes, c, length, height, width, head_dir=(-1, 0, 0), up=(0,
     side = fwd.cross(upv).normalized()
     # body: icosphere stretched along fwd
     tmp = bmesh.new()
-    bmesh.ops.create_icosphere(tmp, subdivisions=1, radius=1.0)
+    bmesh.ops.create_icosphere(tmp, subdivisions=2, radius=1.0)
     mp = {}
     for vert in tmp.verts:
         x, y, z = vert.co
@@ -754,61 +756,36 @@ def build_starfish():
     m = Model("Starfish", "Puffy starfish lying on the sand.")
     body = m.part("Body", (255, 120, 80), "SmoothPlastic")
     dots = m.part("Dots", (255, 235, 200), "SmoothPlastic")
-    outline = []
-    for k in range(10):
-        a = TAU * k / 10
-        rr = 1.0 if k % 2 == 0 else 0.42
-        y = 0.1 if k % 2 == 0 else 0.06
-        outline.append((math.cos(a) * rr, y, math.sin(a) * rr))
-    ridge = []
+    # puffy centre + five plump arms (squashed ellipsoids)
+    body.ico((0, 0.16, 0), 0.4, 2, scale=(1, 0.5, 1))
     for k in range(5):
         a = TAU * k / 5
-        ridge.append((math.cos(a) * 0.55, 0.28, math.sin(a) * 0.55))
-    top = body.v(0, 0.4, 0)
-    bot = body.v(0, 0.0, 0)
-    O = [body.v(*p) for p in outline]
-    Rv = [body.v(*p) for p in ridge]
-    faces = []
-    for k in range(10):
-        k1 = (k + 1) % 10
-        arm = (k // 2) if k % 2 == 0 else None
-        # triangles from the outline up to the ridge / centre
-        if k % 2 == 0:
-            ri = k // 2
-            faces.append(body.f([O[k], O[k1], Rv[ri]]))
-            faces.append(body.f([O[k1], top, Rv[ri]]))
-        else:
-            ri = ((k + 1) // 2) % 5
-            faces.append(body.f([O[k], O[k1], Rv[ri]]))
-            faces.append(body.f([O[k], Rv[ri], top]))
-        faces.append(body.f([O[k1], O[k], bot]))
-    body._closed(faces)
-    for k in range(5):
-        a = TAU * k / 5
-        for t in (0.3, 0.55, 0.78):
-            dots.ico((math.cos(a) * t, 0.36 - 0.25 * t, math.sin(a) * t), 0.06, 0)
+        body.ico((math.cos(a) * 0.45, 0.13, math.sin(a) * 0.45), 1.0, 2, scale=(0.58, 0.14, 0.24), rot=-a)
+        for t in (0.35, 0.6, 0.82):
+            dots.ico((math.cos(a) * t, 0.26 - 0.14 * t, math.sin(a) * t), 0.055, 1)
 
 
 def build_conch():
     m = Model("Conch", "Spiral conch shell lying on its side.")
     shell = m.part("Shell", (255, 205, 185), "SmoothPlastic")
     inner = m.part("Inner", (255, 140, 160), "SmoothPlastic")
+    # whorls: a tube spiralling around the X axis, tight enough that the turns touch
     pts, radii = [], []
-    N = 26
+    N, turns = 56, 4.5
     for i in range(N):
         t = i / (N - 1)
-        th = t * 3.4 * math.pi
-        sr = 0.85 * (1 - t) + 0.05
-        # spiral axis along X, lying on the sand
-        pts.append((t * 1.9 - 0.9, 0.6 + sr * math.sin(th) * 0.6, sr * math.cos(th) * 0.6))
-        radii.append(0.62 * (1 - t) ** 1.1 + 0.04)
+        th = t * turns * TAU
+        hr = 0.42 * (1 - t) + 0.02
+        pts.append((t * 2.0 - 0.9, 0.5 + hr * math.sin(th), hr * math.cos(th)))
+        radii.append(0.4 * (1 - t) ** 1.05 + 0.03)
     shell.tube(pts, radii, segs=7)
-    # spikes along the spiral
-    for i in range(3, N - 4, 3):
+    # knobbly spikes on the first whorls
+    for i in range(4, 30, 4):
         p = Vector(pts[i])
-        shell.cyl(p, p + Vector((0, radii[i] + 0.25, 0)), 0.1, 0.01, segs=5)
-    # pink opening
-    inner.cyl((pts[0][0] - 0.02, pts[0][1], pts[0][2]), (pts[0][0] - 0.06, pts[0][1], pts[0][2]), radii[0] * 0.8, radii[0] * 0.8, segs=7)
+        outward = Vector((0, p.y - 0.5, p.z)).normalized()
+        shell.cyl(p + outward * radii[i] * 0.8, p + outward * (radii[i] + 0.22), 0.09, 0.01, segs=5)
+    # pink flared opening at the wide end
+    inner.ico((-0.98, 0.42, 0.05), 0.4, 2, scale=(0.25, 1.0, 0.8))
 
 
 # ---------------------------------------------------------------------------------------------
@@ -928,4 +905,6 @@ def render_previews(manifest):
         o.hide_render = False
 
 
-main()
+# make_decor.py imports this file for its Model/Part helpers
+if __name__ == "__main__":
+    main()

@@ -15,6 +15,7 @@ local SpeedService = require(script.SpeedService)
 local Format = require(ReplicatedStorage.Shared.Format)
 local WorldService = require(script.WorldService)
 local MiniGameService = require(script.MiniGameService)
+local DecorService = require(script.DecorService)
 local RunService = game:GetService("RunService")
 
 local lastRequest: { [Player]: number } = {}
@@ -167,8 +168,17 @@ function handlers.Debug(player: Player, what: any, arg: any)
 			profile.tankContent[tostring(n)] = nil
 		end
 		PlotService.renderAll(player)
+	elseif what == "decor" then
+		DecorService.grantAll(player, tonumber(arg))
+	elseif what == "decorRebuild" then
+		DecorService.render(player) -- the same rebuild that runs when you join
 	end
 	Net.dirty(player)
+end
+
+-- Base decorating: ("place", id, zone, x, z, rot) | ("move", key, x, z, rot) | ("store", key)
+function handlers.Decor(player: Player, action: any, ...)
+	DecorService.request(player, action, ...)
 end
 
 function handlers.Sync(player: Player)

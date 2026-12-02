@@ -315,7 +315,8 @@ local function refresh(state)
 		potionExpiry[id] = os.time() + left
 	end
 
-	local tut = TUTORIAL[state.tutorial]
+	-- step 0 of the tutorial: you need a base before anything else (the server refuses eggs until then)
+	local tut = if state.plot == nil then { "CLAIM A BASE", "Walk to a free aquarium and hold E at its entrance" } else TUTORIAL[state.tutorial]
 	if tut then
 		bannerTitle.Text = tut[1]
 		bannerSub.Text = tut[2]

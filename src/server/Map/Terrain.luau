@@ -2,6 +2,8 @@
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local Format = require(game.ReplicatedStorage.Shared.Format)
 local Util = require(script.Parent.Util)
+local Models = require(script.Parent.Models)
+local Mobs = require(game.ReplicatedStorage.Shared.Mobs)
 local P = Util.P
 
 local FLOOR_LOOK = {
@@ -23,18 +25,29 @@ return function(map: Folder)
 	local biomes = map:FindFirstChild("Biomes") :: Folder
 	local bounds = map:FindFirstChild("Bounds") :: Folder
 	local sandColor = Color3.fromRGB(245, 225, 175)
+	-- Blender sand tiles sit on top of the flat collision parts; markers get lifted above them
+	local LIFT = Models.groundLift()
+
+	local function sandTiles(parent: Instance, cf: CFrame, sizeX: number, sizeZ: number, color: Color3, mat: Enum.Material)
+		Models.tiles("SandTile", cf, sizeX, sizeZ, parent, { Sand = { Color = color, Material = mat } }, Models.SAND_SCALE_Y)
+	end
 
 	local function slope(parent: Instance, zTop: number, zLow: number, yTop: number, yLow: number, color: Color3, mat: Enum.Material)
 		local len, drop = zTop - zLow, yTop - yLow
 		P({ Class = "WedgePart", Name = "Slope", Size = Vector3.new(W, drop, len), Position = Vector3.new(0, yLow + drop / 2, (zTop + zLow) / 2), Color = color, Material = mat, Parent = parent })
 		P({ Name = "SlopeBase", Size = Vector3.new(W, 6, len), Position = Vector3.new(0, yLow - 3, (zTop + zLow) / 2), Color = color, Material = mat, Parent = parent })
+		local along = math.sqrt(len * len + drop * drop)
+		sandTiles(parent, CFrame.new(0, (yTop + yLow) / 2, (zTop + zLow) / 2) * CFrame.Angles(-math.asin(drop / along), 0, 0), W, along, color, mat)
 	end
 
 	-- Beach
 	P({ Name = "HubSand", Size = Vector3.new(W, 6, 262), Position = Vector3.new(0, -3, 139), Color = sandColor, Material = Enum.Material.Sand, Parent = hub })
-	P({ Name = "WetSand", Size = Vector3.new(W, 0.2, 10), Position = Vector3.new(0, 0.05, 13), Color = Color3.fromRGB(215, 190, 140), Material = Enum.Material.Sand, CanCollide = false, Parent = hub })
-	P({ Name = "Boardwalk", Size = Vector3.new(24, 0.6, 112), Position = Vector3.new(0, 0.3, 66), Color = Color3.fromRGB(170, 120, 75), Material = Enum.Material.WoodPlanks, Parent = hub })
-	P({ Name = "Promenade", Size = Vector3.new(2 * HALF, 0.3, 14), Position = Vector3.new(0, 0.15, 112), Color = Color3.fromRGB(170, 120, 75), Material = Enum.Material.WoodPlanks, Parent = hub })
+	sandTiles(hub, CFrame.new(0, 0, 139), W, 262, sandColor, Enum.Material.Sand)
+	if LIFT == 0 then
+		P({ Name = "WetSand", Size = Vector3.new(W, 0.2, 10), Position = Vector3.new(0, 0.05, 13), Color = Color3.fromRGB(215, 190, 140), Material = Enum.Material.Sand, CanCollide = false, Parent = hub })
+	end
+	P({ Name = "Boardwalk", Size = Vector3.new(24, 0.6 + LIFT, 112), Position = Vector3.new(0, (0.6 + LIFT) / 2, 66), Color = Color3.fromRGB(170, 120, 75), Material = Enum.Material.WoodPlanks, Parent = hub })
+	P({ Name = "Promenade", Size = Vector3.new(2 * HALF, 0.3 + LIFT, 14), Position = Vector3.new(0, (0.3 + LIFT) / 2, 112), Color = Color3.fromRGB(170, 120, 75), Material = Enum.Material.WoodPlanks, Parent = hub })
 	local spawn = P({ Class = "SpawnLocation", Name = "HubSpawn", Size = Vector3.new(12, 1, 12), Position = Vector3.new(0, 0.5, 70), Color = Color3.fromRGB(80, 200, 255), Material = Enum.Material.Neon, Parent = hub }) :: SpawnLocation
 	spawn.Neutral = true
 	spawn.Duration = 0
@@ -45,9 +58,9 @@ return function(map: Folder)
 	slope(hub, Config.SAFE_Z, -50, 0, Config.Biomes[1].floorY, FLOOR_LOOK[1][1], FLOOR_LOOK[1][2])
 
 	-- Safe zone line at the waterline
-	P({ Name = "SafeLine", Size = Vector3.new(2 * HALF, 0.25, 2.5), Position = Vector3.new(0, 0.13, Config.SAFE_Z), Color = Color3.fromRGB(255, 40, 40), Material = Enum.Material.Neon, CanCollide = false, Parent = hub })
+	P({ Name = "SafeLine", Size = Vector3.new(2 * HALF, 0.25 + LIFT, 2.5), Position = Vector3.new(0, (0.25 + LIFT) / 2, Config.SAFE_Z), Color = Color3.fromRGB(255, 40, 40), Material = Enum.Material.Neon, CanCollide = false, Parent = hub })
 	for x = -HALF + 75, HALF - 75, 140 do
-		local plate = P({ Name = "SafeZoneText", Size = Vector3.new(70, 0.1, 14), Position = Vector3.new(x, 0.08, Config.SAFE_Z + 10), Transparency = 1, CanCollide = false, CanQuery = false, Parent = hub })
+		local plate = P({ Name = "SafeZoneText", Size = Vector3.new(70, 0.1, 14), Position = Vector3.new(x, 0.08 + LIFT, Config.SAFE_Z + 10), Transparency = 1, CanCollide = false, CanQuery = false, Parent = hub })
 		Util.surfaceText(plate, Enum.NormalId.Top, "SAFE ZONE", Color3.new(1, 1, 1), 20, 180)
 	end
 
@@ -56,18 +69,44 @@ return function(map: Folder)
 	local WATER_COLORS = { Color3.fromRGB(40, 160, 215), Color3.fromRGB(130, 80, 220), Color3.fromRGB(255, 160, 215) }
 	local SAND_COLORS = { sandColor, Color3.fromRGB(70, 55, 120), Color3.fromRGB(255, 220, 240) }
 	local portals = map:FindFirstChild("Portals") or Util.folder("Portals", map)
+	-- themed Blender palms for the Cosmic Depths and Dream Rift beaches
+	local rgb = Color3.fromRGB
+	local PALM_LOOKS = {
+		[2] = { Trunk = { Color = rgb(85, 60, 140) }, LeavesLight = { Color = rgb(110, 235, 255) }, LeavesDark = { Color = rgb(165, 85, 255) }, Coconuts = { Color = rgb(255, 235, 120), Material = Enum.Material.Neon }, Mound = { Color = SAND_COLORS[2] } },
+		[3] = { Trunk = { Color = rgb(255, 240, 248) }, LeavesLight = { Color = rgb(255, 150, 210) }, LeavesDark = { Color = rgb(195, 120, 255) }, Coconuts = { Color = rgb(120, 230, 255) }, Mound = { Color = SAND_COLORS[3] } },
+	}
+	local PALMS = { "PalmTall", "PalmLean", "PalmTwin", "PalmShort" }
 	for wi, w in Config.Worlds do
 		local top = w.safeZ - 2
 		local len = top - w.zBottom
-		P({ Name = "Surface", Size = Vector3.new(W, 0.4, len), Position = Vector3.new(0, Config.WATER_Y, top - len / 2), Color = WATER_COLORS[wi], Material = Enum.Material.Glass, Transparency = 0.5, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Parent = water })
-		P({ Name = "Foam", Size = Vector3.new(W, 0.3, 3), Position = Vector3.new(0, Config.WATER_Y + 0.05, top - 1), Color = Color3.fromRGB(240, 250, 255), Transparency = 0.2, CanCollide = false, CanQuery = false, CastShadow = false, Parent = water })
+		local surfaceCF = CFrame.new(0, Config.WATER_Y, top - len / 2)
+		if not Models.tiles("WaterTile", surfaceCF, W, len, water, { Water = { Color = WATER_COLORS[wi], Transparency = 0.55 } }) then
+			P({ Name = "Surface", Size = Vector3.new(W, 0.4, len), Position = Vector3.new(0, Config.WATER_Y, top - len / 2), Color = WATER_COLORS[wi], Material = Enum.Material.Glass, Transparency = 0.5, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Parent = water })
+		end
+		if Models.has("ShoreFoam") then
+			for x = -W / 2 + 30, W / 2 - 30, 60 do
+				Models.place("ShoreFoam", CFrame.new(x, Config.WATER_Y + 0.3, top - 1), water)
+			end
+		else
+			P({ Name = "Foam", Size = Vector3.new(W, 0.3, 3), Position = Vector3.new(0, Config.WATER_Y + 0.05, top - 1), Color = Color3.fromRGB(240, 250, 255), Transparency = 0.2, CanCollide = false, CanQuery = false, CastShadow = false, Parent = water })
+		end
 		if wi > 1 then
 			local beach = Util.folder("Beach" .. wi, hub)
 			local depth = w.zTop - w.safeZ + 4
 			P({ Name = "Sand", Size = Vector3.new(W, 6, depth), Position = Vector3.new(0, -3, w.safeZ + depth / 2 - 2), Color = SAND_COLORS[wi], Material = Enum.Material.Sand, Parent = beach })
-			P({ Name = "SafeLine", Size = Vector3.new(2 * HALF, 0.25, 2.5), Position = Vector3.new(0, 0.13, w.safeZ), Color = Color3.fromRGB(255, 40, 40), Material = Enum.Material.Neon, CanCollide = false, Parent = beach })
+			sandTiles(beach, CFrame.new(0, 0, w.safeZ + depth / 2 - 2), W, depth, SAND_COLORS[wi], Enum.Material.Sand)
+			if PALM_LOOKS[wi] and Models.has("PalmTall") then
+				local prng = Random.new(wi * 31)
+				for k = 1, 10 do
+					local side = if k % 2 == 0 then 1 else -1
+					local x = side * prng:NextNumber(45, HALF - 20)
+					local z = w.safeZ + prng:NextNumber(22, depth - 14)
+					Models.place(PALMS[prng:NextInteger(1, #PALMS)], CFrame.new(x, 0, z) * CFrame.Angles(0, prng:NextNumber(0, 2 * math.pi), 0), beach, { scale = prng:NextNumber(0.85, 1.15), parts = PALM_LOOKS[wi] })
+				end
+			end
+			P({ Name = "SafeLine", Size = Vector3.new(2 * HALF, 0.25 + LIFT, 2.5), Position = Vector3.new(0, (0.25 + LIFT) / 2, w.safeZ), Color = Color3.fromRGB(255, 40, 40), Material = Enum.Material.Neon, CanCollide = false, Parent = beach })
 			for x = -HALF + 75, HALF - 75, 140 do
-				local plate = P({ Name = "SafeZoneText", Size = Vector3.new(70, 0.1, 14), Position = Vector3.new(x, 0.08, w.safeZ + 10), Transparency = 1, CanCollide = false, CanQuery = false, Parent = beach })
+				local plate = P({ Name = "SafeZoneText", Size = Vector3.new(70, 0.1, 14), Position = Vector3.new(x, 0.08 + LIFT, w.safeZ + 10), Transparency = 1, CanCollide = false, CanQuery = false, Parent = beach })
 				Util.surfaceText(plate, Enum.NormalId.Top, "SAFE ZONE", Color3.new(1, 1, 1), 20, 180)
 			end
 			P({ Name = "BackWall", Size = Vector3.new(2 * HALF, 120, 4), Position = Vector3.new(0, 40, w.zTop + 2), Transparency = 1, Parent = bounds })
@@ -130,6 +169,7 @@ return function(map: Folder)
 			slope(f, zStart, flatStart, Config.Biomes[i - 1].floorY, b.floorY, look[1], look[2])
 		end
 		P({ Name = "Floor", Size = Vector3.new(W, 6, flatStart - zEnd), Position = Vector3.new(0, b.floorY - 3, (flatStart + zEnd) / 2), Color = look[1], Material = look[2], Parent = f })
+		sandTiles(f, CFrame.new(0, b.floorY, (flatStart + zEnd) / 2), W, flatStart - zEnd, look[1], look[2])
 
 		-- "Recommended Speed" signs where each area begins (no hard requirement)
 		if not firstInWorld then
@@ -148,6 +188,10 @@ return function(map: Folder)
 		-- Egg nests: a ring of pebbles, egg spots, and the spot where the guardian sleeps
 		local nests = Util.folder("Nests", f)
 		local zTop, zBottom = flatStart - 18, zEnd + 25
+		local boss = Mobs.Bosses[i]
+		if boss then
+			zBottom = zEnd + 75 -- leave the deep end clear for the boss lair
+		end
 		for n = 1, NESTS do
 			local nest = Util.folder("Nest" .. n, nests)
 			local cx = -HALF + 50 + (n - 0.5) * ((2 * HALF - 100) / NESTS) + rng:NextNumber(-15, 15)
@@ -165,7 +209,38 @@ return function(map: Folder)
 				local ang = a * math.pi / 5
 				Util.D({ Name = "NestStone", Size = Vector3.new(1.4, 1, 1.4), Position = Vector3.new(cx + math.cos(ang) * 11, y + 0.5, cz + math.sin(ang) * 6), Color = stone, Material = Enum.Material.Slate, Parent = nest })
 			end
-			Util.D({ Name = "NestBed", Size = Vector3.new(20, 0.3, 10), Position = Vector3.new(cx, y + 0.15, cz), Color = look[1]:Lerp(Color3.new(1, 1, 1), 0.15), Material = Enum.Material.Sand, Parent = nest })
+			Util.D({ Name = "NestBed", Size = Vector3.new(20, 0.3, 10), Position = Vector3.new(cx, y + 0.15 + LIFT, cz), Color = look[1]:Lerp(Color3.new(1, 1, 1), 0.15), Material = Enum.Material.Sand, Parent = nest })
+		end
+
+		-- Boss lair at the deep end: a ring of glowing pillars round a big nest with the best eggs.
+		-- ClamService reads the GuardianHome's Boss attribute and always puts the boss there.
+		if boss then
+			local nest = Util.folder("BossNest", nests)
+			local cx, cz, y = 0, zEnd + 45, b.floorY
+			for k = 1, boss.eggs do
+				local ox = (k - (boss.eggs + 1) / 2) * 8
+				P({ Name = "Spot" .. k, Size = Vector3.new(1, 1, 1), Position = Vector3.new(cx + ox, y + 0.5 + LIFT, cz), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, Parent = nest })
+			end
+			local home = Vector3.new(cx, y, cz - 26)
+			local homePart = P({ Name = "GuardianHome", Size = Vector3.new(1, 1, 1), CFrame = CFrame.lookAt(home, Vector3.new(cx, y, cz)), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, Parent = nest })
+			homePart:SetAttribute("Boss", boss.species)
+			Util.D({ Name = "NestBed", Size = Vector3.new(34, 0.6, 16), Position = Vector3.new(cx, y + 0.3 + LIFT, cz), Color = boss.glow:Lerp(Color3.new(0, 0, 0), 0.6), Material = Enum.Material.Slate, Parent = nest })
+			for a = 0, 11 do
+				local ang = a * math.pi / 6
+				local h = 10 + (a % 3) * 4
+				local px, pz = cx + math.cos(ang) * 42, cz - 12 + math.sin(ang) * 30
+				Util.D({ Name = "LairPillar", Size = Vector3.new(4, h, 4), CFrame = CFrame.new(px, y + h / 2, pz) * CFrame.Angles(0, ang, math.rad(rng:NextNumber(-8, 8))), Color = Color3.fromRGB(35, 30, 50), Material = Enum.Material.Slate, CanCollide = true, Parent = nest })
+				local cap = Util.D({ Name = "LairGlow", Size = Vector3.new(2.4, 2.4, 2.4), Position = Vector3.new(px, y + h + 1.2, pz), Color = boss.glow, Material = Enum.Material.Neon, Parent = nest })
+				if a % 3 == 0 then
+					local l = Instance.new("PointLight")
+					l.Color = boss.glow
+					l.Range = 30
+					l.Brightness = 2
+					l.Parent = cap
+				end
+			end
+			local sign = Util.D({ Name = "BossSign", Size = Vector3.new(30, 7, 0.6), Position = Vector3.new(cx, y + 24, cz + 26), Color = Color3.fromRGB(20, 10, 30), Parent = nest })
+			Util.surfaceText(sign, Enum.NormalId.Back, "BOSS: " .. string.upper(boss.species), boss.glow, 20)
 		end
 
 		-- Crystal Cave: rock ceiling, cave mouths at both ends

@@ -22,6 +22,17 @@ local folder = Instance.new("Folder")
 folder.Name = "BigTankFish"
 folder.Parent = workspace
 
+-- Download the Blender fish meshes up front, so the first time one is shown (tank, menu,
+-- hatch screen) it isn't drawn half-loaded.
+task.spawn(function()
+	local models = ReplicatedStorage:WaitForChild("FishModels", 30)
+	if models then
+		pcall(function()
+			game:GetService("ContentProvider"):PreloadAsync({ models })
+		end)
+	end
+end)
+
 type Swimmer = {
 	model: Model,
 	half: Vector3, -- half extents (after fitting)

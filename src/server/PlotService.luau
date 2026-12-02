@@ -666,7 +666,11 @@ end
 function PlotService.teleportHome(player: Player)
 	local plot = plotOf[player]
 	local character = player.Character
-	if not plot or not character then
+	if not plot then
+		Net.notify(player, "Claim a base first!", Color3.fromRGB(255, 200, 80))
+		return
+	end
+	if not character then
 		return
 	end
 	local spawn = plot:FindFirstChild("Spawn") :: BasePart?
@@ -721,23 +725,108 @@ local function onCharacter(player: Player, character: Model)
 	PlotService.refreshFollowers(player)
 end
 
-DataService.onLoaded(function(player, profile)
-	local plot: Model? = nil
+---------------------------------------------------------------------------
+-- Claiming a base: nobody gets a plot on join. Free bases show a glowing pad, a
+-- "CLAIM THIS BASE" sign and a hold-E prompt at their entrance; claiming one moves your saved
+-- aquarium (fish, hatcheries, decor) into it. Returning players who don't pick one within
+-- AUTO_CLAIM_SECONDS get the nearest free base, so AFK players still earn.
+---------------------------------------------------------------------------
+local AUTO_CLAIM_SECONDS = 45
+local CLAIM_RANGE = 18
+local claimedEvent = Instance.new("BindableEvent")
+PlotService.Claimed = claimedEvent.Event -- (player, plot)
+
+local function claimUi(plot: Model): (BasePart?, ProximityPrompt?, BillboardGui?)
+	local floor = plot:FindFirstChild("Floor") :: BasePart?
+	if not floor then
+		return nil, nil, nil
+	end
+	local pad = plot:FindFirstChild("ClaimPad") :: BasePart?
+	if not pad then
+		local p = Instance.new("Part")
+		p.Name = "ClaimPad"
+		p.Size = Vector3.new(12, 0.3, 6)
+		p.Position = floor.Position + Vector3.new(0, floor.Size.Y / 2 + 0.16, -40)
+		p.Color = Color3.fromRGB(255, 215, 80)
+		p.Material = Enum.Material.Neon
+		p.Transparency = 0.25
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Parent = plot
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "ClaimPrompt"
+		prompt.ActionText = "Claim Base"
+		prompt.ObjectText = "Free Aquarium"
+		prompt.HoldDuration = 0.5
+		prompt.MaxActivationDistance = 14
+		prompt.RequiresLineOfSight = false
+		prompt.KeyboardKeyCode = Enum.KeyCode.E
+		prompt.Parent = p
+		local g = Instance.new("BillboardGui")
+		g.Name = "ClaimGui"
+		g.Size = UDim2.fromScale(18, 5)
+		g.StudsOffsetWorldSpace = Vector3.new(0, 10, 0)
+		g.MaxDistance = 250
+		g.LightInfluence = 0
+		local title = label(g, "Title", UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.6), 60)
+		title.Text = "CLAIM THIS BASE"
+		title.TextColor3 = Color3.fromRGB(255, 225, 90)
+		label(g, "Hint", UDim2.fromScale(0, 0.6), UDim2.fromScale(1, 0.4), 34).Text = "Hold E on the glowing pad"
+		g.Parent = p
+		pad = p
+	end
+	return pad, (pad :: BasePart):FindFirstChild("ClaimPrompt") :: ProximityPrompt?, (pad :: BasePart):FindFirstChild("ClaimGui") :: BillboardGui?
+end
+
+local function showClaim(plot: Model, free: boolean)
+	local pad, prompt, gui = claimUi(plot)
+	if pad then
+		pad.Transparency = if free then 0.25 else 1
+	end
+	if prompt then
+		prompt.Enabled = free
+	end
+	if gui then
+		gui.Enabled = free
+	end
+end
+
+local function freePlots(): { Model }
+	local out = {}
 	for i = 1, #Config.PLOT_XS do
 		local p = plotsFolder:FindFirstChild("Plot" .. i) :: Model?
 		if p and (p:GetAttribute("Owner") or 0) == 0 then
-			plot = p
-			break
+			table.insert(out, p)
 		end
 	end
-	if not plot then
-		player:Kick("This server is full, please join another one!")
-		return
+	return out
+end
+
+local function nearestFree(pos: Vector3): Model?
+	local best, bestDist = nil, math.huge
+	for _, p in freePlots() do
+		local floor = p:FindFirstChild("Floor") :: BasePart?
+		local d = if floor then (floor.Position - pos).Magnitude else math.huge
+		if d < bestDist then
+			best, bestDist = p, d
+		end
+	end
+	return best
+end
+
+-- Gives `plot` to `player`: everything that used to happen on join.
+local function claim(player: Player, plot: Model, profile): boolean
+	if plotOf[player] or (plot:GetAttribute("Owner") or 0) ~= 0 then
+		return false
 	end
 	plot:SetAttribute("Owner", player.UserId)
 	plotOf[player] = plot
 	player:SetAttribute("PlotIndex", plot:GetAttribute("Index"))
 	setSign(plot, player.DisplayName .. "'s Aquarium")
+	showClaim(plot, false)
 
 	-- offline earnings
 	if profile.lastOnline > 0 then
@@ -745,7 +834,7 @@ DataService.onLoaded(function(player, profile)
 		local earned = math.floor(Net.totalIncome(profile) * elapsed * Config.OFFLINE_RATE)
 		if earned > 0 then
 			profile.pending += earned
-			task.delay(3, function()
+			task.delay(2, function()
 				Net.notify(player, "You earned " .. Format.cash(earned) .. " while you were away!", Color3.fromRGB(120, 255, 140), "big")
 			end)
 		end
@@ -758,12 +847,66 @@ DataService.onLoaded(function(player, profile)
 	end
 
 	PlotService.renderAll(player)
+	PlotService.refreshFollowers(player)
 	Net.dirty(player)
+	claimedEvent:Fire(player, plot)
+	return true
+end
+
+-- Server-side checks for the claim prompt: one base each, only free bases, in range.
+local function onClaimPrompt(player: Player, plot: Model)
+	local profile = DataService.get(player)
+	if not profile then
+		return
+	end
+	if plotOf[player] then
+		Net.notify(player, "You already have a base!", Color3.fromRGB(255, 200, 80))
+		return
+	end
+	if (plot:GetAttribute("Owner") or 0) ~= 0 then
+		Net.notify(player, "Someone already claimed this base", Color3.fromRGB(255, 120, 90))
+		return
+	end
+	local pad = plot:FindFirstChild("ClaimPad") :: BasePart?
+	local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not pad or not hrp or (hrp.Position - pad.Position).Magnitude > CLAIM_RANGE then
+		return
+	end
+	if claim(player, plot, profile) then
+		Net.notify(player, "This base is yours! Now go steal your first egg", Color3.fromRGB(255, 225, 90), "big")
+	end
+end
+
+DataService.onLoaded(function(player, profile)
+	if #Players:GetPlayers() > #Config.PLOT_XS or #freePlots() == 0 then
+		player:Kick("This server is full, please join another one!")
+		return
+	end
 	player.CharacterAdded:Connect(function(c)
 		onCharacter(player, c)
 	end)
 	if player.Character then
 		task.spawn(onCharacter, player, player.Character)
+	end
+	Net.dirty(player)
+	task.delay(4, function()
+		if player.Parent and not plotOf[player] then
+			Net.notify(player, "Walk to a free aquarium and hold E at its entrance to claim it!", Color3.fromRGB(255, 225, 90))
+		end
+	end)
+	-- returning players who wander off or go AFK still get a base (and their income)
+	local returning = profile.tutorial > 1 or next(profile.fish) ~= nil
+	if returning then
+		task.delay(AUTO_CLAIM_SECONDS, function()
+			if not player.Parent or plotOf[player] then
+				return
+			end
+			local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local plot = nearestFree(if hrp then hrp.Position else Vector3.zero)
+			if plot and claim(player, plot, profile) then
+				Net.notify(player, "We gave you the nearest free base. Press Home to go there!", Color3.fromRGB(255, 225, 90), "big")
+			end
+		end)
 	end
 end)
 
@@ -775,6 +918,7 @@ Players.PlayerRemoving:Connect(function(player)
 	plotOf[player] = nil
 	plot:SetAttribute("Owner", 0)
 	setSign(plot, "Empty Aquarium")
+	showClaim(plot, true)
 	for n = 1, Config.MAX_TANKS do
 		renderTank(plot, n, nil)
 	end
@@ -810,6 +954,13 @@ for _, plot in plotsFolder:GetChildren() do
 		local stand = plot:FindFirstChild("SellStand")
 		addPrompt(stand and stand:FindFirstChild("PromptPart") :: BasePart?, "SellPrompt", "Sell Fish", "Sell Stand", 10)
 		PlotService.refreshBigTank(plot, nil)
+		local _, claimPrompt = claimUi(plot)
+		if claimPrompt then
+			claimPrompt.Triggered:Connect(function(player)
+				onClaimPrompt(player, plot)
+			end)
+		end
+		showClaim(plot, true)
 		plot:SetAttribute("Owner", 0)
 		setSign(plot, "Empty Aquarium")
 		for n = 1, Config.MAX_TANKS do

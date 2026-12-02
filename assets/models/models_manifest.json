@@ -21,12 +21,12 @@
    },
    "bboxMin": [
     -45.0,
-    0.1135,
+    0.0627,
     -45.0
    ],
    "bboxMax": [
     45.0,
-    0.7328,
+    0.7035,
     45.0
    ]
   },
@@ -57,7 +57,7 @@
      "transparency": 0.1,
      "collide": false,
      "fidelity": "Box",
-     "tris": 352
+     "tris": 215
     }
    },
    "bboxMin": [
@@ -67,7 +67,7 @@
    ],
    "bboxMax": [
     60.0,
-    0.7426,
+    0.7724,
     60.0
    ]
   },
@@ -139,7 +139,7 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 420
+     "tris": 480
     },
     "Coconuts": {
      "object": "PalmTall__Coconuts",
@@ -152,7 +152,7 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 60
+     "tris": 240
     },
     "Mound": {
      "object": "PalmTall__Mound",
@@ -219,7 +219,7 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 420
+     "tris": 480
     },
     "Coconuts": {
      "object": "PalmLean__Coconuts",
@@ -232,7 +232,7 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 60
+     "tris": 240
     },
     "Mound": {
      "object": "PalmLean__Mound",
@@ -299,7 +299,7 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 680
+     "tris": 800
     },
     "Coconuts": {
      "object": "PalmTwin__Coconuts",
@@ -312,7 +312,7 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 120
+     "tris": 480
     },
     "Mound": {
      "object": "PalmTwin__Mound",
@@ -379,7 +379,7 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 340
+     "tris": 400
     },
     "Coconuts": {
      "object": "PalmShort__Coconuts",
@@ -392,7 +392,7 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 60
+     "tris": 240
     },
     "Mound": {
      "object": "PalmShort__Mound",
@@ -460,7 +460,7 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 1872
+     "tris": 1160
     },
     "Shell": {
      "object": "TankStand__Shell",
@@ -528,7 +528,7 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 5784
+     "tris": 3480
     },
     "Brass": {
      "object": "BigStand__Brass",
@@ -558,14 +558,14 @@
     }
    },
    "bboxMin": [
-    -26.3232,
+    -26.3402,
     0.0,
-    -9.5732
+    -9.5902
    ],
    "bboxMax": [
-    26.3232,
+    26.3402,
     3.25,
-    9.5732
+    9.5902
    ]
   },
   "SellStand": {
@@ -660,7 +660,7 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 30
+     "tris": 90
     },
     "Dark": {
      "object": "SellStand__Dark",
@@ -699,7 +699,7 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 30
+     "tris": 90
     },
     "FishB": {
      "object": "SellStand__FishB",
@@ -712,7 +712,7 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 30
+     "tris": 90
     },
     "FishC": {
      "object": "SellStand__FishC",
@@ -725,7 +725,7 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 30
+     "tris": 90
     },
     "Gold": {
      "object": "SellStand__Gold",
@@ -766,7 +766,7 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 30
+     "tris": 480
     },
     "Dots": {
      "object": "Starfish__Dots",
@@ -783,14 +783,14 @@
     }
    },
    "bboxMin": [
-    -0.809,
-    0.0,
-    -0.9511
+    -0.8468,
+    -0.04,
+    -0.9526
    ],
    "bboxMax": [
-    1.0,
-    0.4,
-    0.9511
+    1.0016,
+    0.36,
+    0.9545
    ]
   },
   "Conch": {
@@ -807,7 +807,7 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 472
+     "tris": 892
     },
     "Inner": {
      "object": "Conch__Inner",
@@ -820,20 +820,20 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 24
+     "tris": 80
     }
    },
    "bboxMin": [
-    -1.4635,
-    -0.0549,
-    -0.8498
+    -1.2823,
+    -0.3045,
+    -0.7738
    ],
    "bboxMax": [
-    1.0129,
-    1.8876,
-    1.1403
+    1.1104,
+    1.4145,
+    0.9024
    ]
   }
  },
- "totalTris": 31786
+ "totalTris": 30999
 }

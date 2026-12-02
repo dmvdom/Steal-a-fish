@@ -73,6 +73,15 @@ Mobs.Specs = {
 	["Static Oarfish"] = { sprite = "Oarfish", c1 = rgb(230, 230, 235), c2 = rgb(255, 255, 255), c3 = rgb(120, 120, 130), scale = 1.6 },
 	["The Watcher"] = { sprite = "Kraken", c1 = rgb(250, 250, 255), c2 = rgb(20, 20, 25), c3 = rgb(200, 200, 210), scale = 1.6 },
 	["Deep-Sea Hatchetfish"] = { c1 = rgb(190, 200, 215), c2 = rgb(90, 200, 255), c3 = rgb(120, 130, 145), scale = 2.2 },
+	-- Bosses (see Mobs.Bosses)
+	["Loch Ness Monster"] = { c1 = rgb(60, 125, 105), c2 = rgb(150, 195, 145), c3 = rgb(25, 60, 50), scale = 2.4 },
+}
+
+-- Boss lairs: the last area of a world can have a boss guarding a big nest at its deep end.
+-- species = the guardian (always the same, never re-rolled), eggs = egg spots in the lair,
+-- clams = egg rarity weights for the lair (better than the area's), glow = lair light colour.
+Mobs.Bosses = {
+	[7] = { species = "Loch Ness Monster", eggs = 3, clams = { Mythic = 55, Secret = 45 }, glow = rgb(90, 255, 190) },
 }
 
 -- Which guardians protect each area (index matches Config.Biomes).

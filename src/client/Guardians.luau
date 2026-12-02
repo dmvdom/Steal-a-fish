@@ -3,6 +3,9 @@
 --   Alert  - startled awake: jumps up, shakes, big red "!"
 --   Chase  - swims after the thief with a fast tail wiggle and glowing red eyes
 --   Return - swims calmly back home, then falls asleep again
+-- Species with a Blender box-mob (client/BoxMob.luau, e.g. the turtles) play Blender clips instead:
+-- Sleep -> "Sleep", Alert -> "Wake" then "Idle", Chase -> "Chase", Return -> "Swim", and "Attack"
+-- when the server bumps the guardian's "Attacks" counter (it caught someone). Others use the voxel sprite.
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -10,6 +13,7 @@ local Shared = ReplicatedStorage.Shared
 local FishBuilder = require(Shared.FishBuilder)
 local Mobs = require(Shared.Mobs)
 local Animator = require(script.Parent.Animator)
+local BoxMob = require(script.Parent.BoxMob)
 
 local Guardians = {}
 
@@ -31,6 +35,8 @@ type Visual = {
 	zzz: BillboardGui,
 	zs: { TextLabel },
 	alert: BillboardGui,
+	mob: any?, -- box-mob clip player, when this species has one
+	attacks: number,
 }
 local visuals: { [BasePart]: Visual } = {}
 
@@ -73,7 +79,19 @@ local function build(part: BasePart)
 	if not species then
 		return
 	end
-	local model = FishBuilder.buildSpec(Mobs.spec(species), "Normal")
+	local spec = Mobs.Specs[species]
+	local model, mob
+	if BoxMob.has(species) then
+		local ok, m, player = pcall(BoxMob.build, species, if spec then spec.scale else 1)
+		if ok then
+			model, mob = m, player
+		else
+			warn("[Guardians] box-mob failed for", species, m)
+		end
+	end
+	if not model then
+		model = FishBuilder.buildSpec(Mobs.spec(species), "Normal")
+	end
 	model.Name = species
 	local _, size = model:GetBoundingBox()
 	local root = model.PrimaryPart :: BasePart
@@ -113,10 +131,14 @@ local function build(part: BasePart)
 	label(alert, "!", Color3.fromRGB(255, 60, 60)).Size = UDim2.fromScale(1, 1)
 	alert.Parent = root
 
-	model:PivotTo(part.CFrame)
 	model.Parent = folder
-	Animator.register(model)
-	local spec = Mobs.Specs[species]
+	if mob then
+		mob:play("Sleep")
+		mob:step(0, part.CFrame * CFrame.new(0, -size.Y / 2, 0))
+	else
+		model:PivotTo(part.CFrame)
+		Animator.register(model)
+	end
 	local v: Visual = {
 		model = model,
 		species = species,
@@ -131,6 +153,8 @@ local function build(part: BasePart)
 		zzz = zzz,
 		zs = zs,
 		alert = alert,
+		mob = mob,
+		attacks = part:GetAttribute("Attacks") or 0,
 	}
 	visuals[part] = v
 end
@@ -174,6 +198,24 @@ RunService.RenderStepped:Connect(function(dt)
 			v.alert.Enabled = state == "Alert"
 			-- tail beats: lazy while asleep, frantic while chasing
 			v.model:SetAttribute("SwimSpeed", if state == "Sleep" then 1.1 elseif state == "Chase" then 7.5 elseif state == "Alert" then 5 else 3.5)
+			if v.mob then
+				if state == "Sleep" then
+					v.mob:play("Sleep")
+				elseif state == "Alert" then
+					v.mob:playOnce("Wake", "Idle")
+				elseif state == "Chase" then
+					v.mob:play("Chase")
+				else
+					v.mob:play("Swim")
+				end
+			end
+		end
+		local attacks = part:GetAttribute("Attacks") or 0
+		if attacks ~= v.attacks then
+			v.attacks = attacks
+			if v.mob then
+				v.mob:playOnce("Attack", if state == "Chase" then "Chase" else nil)
+			end
 		end
 		local target = part.CFrame
 		local far = (target.Position - camPos).Magnitude > 260
@@ -207,7 +249,15 @@ RunService.RenderStepped:Connect(function(dt)
 			local wiggle = if state == "Chase" then 0.16 else 0.08
 			offset = CFrame.new(0, math.sin(t * 3 + v.phase) * 0.3, 0) * CFrame.Angles(0, math.sin(t * wiggleSpeed) * wiggle, 0)
 		end
-		v.model:PivotTo(v.cf * offset)
+		if v.mob then
+			-- the clips do all the moving; the pivot sits under the belly, the server part at the middle
+			if state == "Alert" then
+				v.cf = target
+			end
+			v.mob:step(dt, v.cf * CFrame.new(0, -v.half, 0))
+		else
+			v.model:PivotTo(v.cf * offset)
+		end
 	end
 end)
 

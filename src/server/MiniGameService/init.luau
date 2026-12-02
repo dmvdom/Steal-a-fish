@@ -486,6 +486,72 @@ Net.MiniGame.OnServerEvent:Connect(function(player, action, arg)
 	end
 end)
 
+-- New players aren't invited to anything (featured game, boss) until they've stolen their first
+-- egg or been in the server a few minutes, so the "steal your first egg" quest comes first. They
+-- can still walk to any zone themselves.
+local INVITE_AFTER = 180
+local joinedAt: { [Player]: number } = {}
+local ready: { [Player]: boolean } = {}
+Players.PlayerAdded:Connect(function(p)
+	joinedAt[p] = os.clock()
+end)
+for _, p in Players:GetPlayers() do
+	joinedAt[p] = joinedAt[p] or os.clock()
+end
+
+local function invitable(p: Player): boolean
+	if not ready[p] then
+		local profile = DataService.get(p)
+		local stole = profile ~= nil and (profile.tutorial or 1) >= 2 -- the tutorial moves past 1 on the first steal
+		if stole or os.clock() - (joinedAt[p] or os.clock()) >= INVITE_AFTER then
+			ready[p] = true
+		end
+	end
+	return ready[p] == true
+end
+MiniGameService.invitable = invitable
+
+local soonestHatch: (Player) -> number?
+
+-- the invite for an open zone (featured game or boss), with the seconds left on it
+local function sendInvite(p: Player, z: ZoneState)
+	local left = math.max(1, math.ceil(z.countdownEnd - os.clock()))
+	if z.id == Layout.bossId then
+		Net.MiniGame:FireClient(p, "invite", { zone = z.id, name = "A BOSS SURFACED", boss = true, seconds = left, eggs = soonestHatch(p) })
+	else
+		Net.MiniGame:FireClient(p, "invite", { zone = z.id, name = MG.games[z.id].name, seconds = left })
+	end
+end
+
+local function inviteAll(z: ZoneState)
+	for _, p in Players:GetPlayers() do
+		if invitable(p) then
+			sendInvite(p, z)
+		end
+	end
+end
+
+-- someone who becomes ready while a featured game or boss is calling still gets that invite
+task.spawn(function()
+	while true do
+		task.wait(2)
+		for _, p in Players:GetPlayers() do
+			if not ready[p] and invitable(p) then
+				for _, z in zones do
+					if z.status == "countdown" and (z.featured or z.id == Layout.bossId) and z.countdownEnd - os.clock() > 3 then
+						sendInvite(p, z)
+					end
+				end
+			end
+		end
+	end
+end)
+
+Players.PlayerRemoving:Connect(function(p)
+	joinedAt[p] = nil
+	ready[p] = nil
+end)
+
 task.spawn(function()
 	while true do
 		task.wait(MG.featuredInterval)
@@ -503,14 +569,14 @@ task.spawn(function()
 			z.featured = true
 			z.status = "countdown"
 			z.countdownEnd = os.clock() + MG.featuredWindow
-			Net.MiniGame:FireAllClients("invite", { zone = z.id, name = MG.games[z.id].name, seconds = MG.featuredWindow })
+			inviteAll(z)
 		end
 	end
 end)
 
 -- the boss timer: a boss surfaces every few minutes and everyone gets an invite (players with
 -- eggs hatching are told how long they have)
-local function soonestHatch(p: Player): number?
+function soonestHatch(p: Player): number?
 	local profile = DataService.get(p)
 	local best: number? = nil
 	if profile then
@@ -534,9 +600,7 @@ function MiniGameService.callBoss()
 	nextBossAt = os.clock() + MG.boss.interval
 	z.status = "countdown"
 	z.countdownEnd = os.clock() + MG.boss.callWindow
-	for _, p in Players:GetPlayers() do
-		Net.MiniGame:FireClient(p, "invite", { zone = z.id, name = "A BOSS SURFACED", boss = true, seconds = MG.boss.callWindow, eggs = soonestHatch(p) })
-	end
+	inviteAll(z)
 end
 
 task.spawn(function()
@@ -622,7 +686,7 @@ function MiniGameService.run(gameName: string)
 				z.status = "countdown"
 				z.countdownEnd = os.clock() + MG.featuredWindow
 				z.featured = true
-				Net.MiniGame:FireAllClients("invite", { zone = id, name = def.name, seconds = MG.featuredWindow })
+				inviteAll(z)
 			end
 		end
 	end

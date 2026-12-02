@@ -41,6 +41,9 @@ local function defaultProfile()
 		bigTankLevel = 1,
 		invLevel = 1,
 		equipped = {}, -- list of fish ids
+		decor = {}, -- placed base decor: { {k, id, zone, x, z, rot}, ... } (see shared/Decor.luau)
+		decorOwned = {}, -- [decorId] = how many the player owns
+		decorNext = 1,
 		discovered = {}, -- [fishName] = true
 		potions = {}, -- [id] = expiry unix time
 		streak = 0,

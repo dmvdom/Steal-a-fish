@@ -86,7 +86,9 @@ local function fishViewport(parent: Instance, fishName: string, mutation: string
 	if m:GetAttribute("TopView") then
 		m:PivotTo(CFrame.Angles(math.rad(-65), math.rad(20), 0))
 	else
-		m:PivotTo(CFrame.Angles(0, math.rad(if m:GetAttribute("FaceOn") then 180 else 115), 0))
+		-- voxel front sprites are mirrored, so they turn round; Blender models already face the camera
+		local faceOn = m:GetAttribute("FaceOn")
+		m:PivotTo(CFrame.Angles(0, math.rad(if faceOn and m:GetAttribute("Mesh") then 0 elseif faceOn then 180 else 115), 0))
 	end
 	m.Parent = vp
 	local _, size = m:GetBoundingBox()

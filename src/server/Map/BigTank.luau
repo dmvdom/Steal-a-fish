@@ -3,6 +3,7 @@
 -- so places saved with the old map get them too.
 -- Runtime code relies on: BigTank(Water, Header.Count, PromptPart), SellStand(PromptPart).
 local Util = require(script.Parent.Util)
+local Models = require(script.Parent.Models)
 local P, D = Util.P, Util.D
 
 local DARKWOOD = Color3.fromRGB(130, 90, 55)
@@ -22,9 +23,14 @@ local function buildTank(plot: Model, at: (number, number, number) -> Vector3, a
 	local cz = (Z0 + Z1) / 2
 	local midY = FLOOR_Y + H / 2
 
-	-- stand + sand
-	P({ Name = "Stand", Size = Vector3.new(W + 2, 3, Dp + 2), Position = at(0, 2.3, cz), Color = DARKWOOD, Material = Enum.Material.WoodPlanks, Parent = m })
-	P({ Name = "StandTrim", Size = Vector3.new(W + 2.6, 0.5, Dp + 2.6), Position = at(0, 3.8, cz), Color = accent, Parent = m })
+	-- stand (Blender ship-hull stand with portholes on the front, or plain parts) + sand
+	local stand = Models.place("BigStand", CFrame.new(at(0, 0.8, cz)), nil, { accent = accent })
+	if stand then
+		Models.unpack(stand, m, { Glass = "PortholeGlass" })
+	else
+		P({ Name = "Stand", Size = Vector3.new(W + 2, 3, Dp + 2), Position = at(0, 2.3, cz), Color = DARKWOOD, Material = Enum.Material.WoodPlanks, Parent = m })
+		P({ Name = "StandTrim", Size = Vector3.new(W + 2.6, 0.5, Dp + 2.6), Position = at(0, 3.8, cz), Color = accent, Parent = m })
+	end
 	P({ Name = "Sand", Size = Vector3.new(W, 0.5, Dp), Position = at(0, 4, cz), Color = SAND, Material = Enum.Material.Sand, Parent = m })
 
 	-- back wall (deep water colour, lighter towards the top) and the water itself
@@ -120,6 +126,17 @@ local function buildSellStand(plot: Model, at: (number, number, number) -> Vecto
 	local m = Instance.new("Model")
 	m.Name = "SellStand"
 	local x, z = 24, -30
+	-- Blender fish-market stall (customer side faces -X, sign board on top of the awning)
+	local stall = Models.place("SellStand", CFrame.new(at(x, 0.8, z)), nil)
+	if stall then
+		Models.unpack(stall, m)
+		local sign = P({ Name = "Sign", Size = Vector3.new(0.05, 2.3, 7), Position = at(x + 2.27, 0.8 + 12.15, z), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, Parent = m })
+		Util.surfaceText(sign, Enum.NormalId.Left, "SELL FISH  $$$", Color3.fromRGB(255, 240, 120), 30)
+		P({ Name = "PromptPart", Size = Vector3.new(1, 1, 1), Position = at(x - 3, 4, z), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, Parent = m })
+		m.PrimaryPart = m:FindFirstChild("Wood") :: BasePart
+		m.Parent = plot
+		return
+	end
 	P({ Name = "Counter", Size = Vector3.new(4, 3.5, 9), Position = at(x, 2.55, z), Color = DARKWOOD, Material = Enum.Material.WoodPlanks, Parent = m })
 	P({ Name = "CounterTop", Size = Vector3.new(4.6, 0.5, 9.6), Position = at(x, 4.55, z), Color = Color3.fromRGB(255, 205, 60), Parent = m })
 	for _, dz in { -4.2, 4.2 } do

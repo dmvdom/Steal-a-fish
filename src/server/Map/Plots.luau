@@ -6,6 +6,7 @@ local Config = require(game.ReplicatedStorage.Shared.Config)
 local Util = require(script.Parent.Util)
 local P, D = Util.P, Util.D
 local BigTank = require(script.Parent.BigTank)
+local Models = require(script.Parent.Models)
 
 local ACCENTS = {
 	Color3.fromRGB(60, 150, 255),
@@ -87,8 +88,14 @@ local function buildPlot(i: number, cx: number, parent: Folder)
 			tank.Name = "Tank" .. n
 			tank:SetAttribute("Index", n)
 			local tx = side * 37
-			P({ Name = "Base", Size = Vector3.new(8, 3, 8), Position = at(tx, 2.3, tz), Color = DARKWOOD, Material = Enum.Material.WoodPlanks, Parent = tank })
-			P({ Name = "BaseTrim", Size = Vector3.new(8.4, 0.5, 8.4), Position = at(tx, 3.8, tz), Color = accent, Parent = tank })
+			-- Blender plank stand (parts Base, BaseTrim, Rope, Shell; top of the trim at y 4.05)
+			local stand = Models.place("TankStand", CFrame.new(at(tx, 0.8, tz)), nil, { accent = accent })
+			if stand then
+				Models.unpack(stand, tank)
+			else
+				P({ Name = "Base", Size = Vector3.new(8, 3, 8), Position = at(tx, 2.3, tz), Color = DARKWOOD, Material = Enum.Material.WoodPlanks, Parent = tank })
+				P({ Name = "BaseTrim", Size = Vector3.new(8.4, 0.5, 8.4), Position = at(tx, 3.8, tz), Color = accent, Parent = tank })
+			end
 			P({ Name = "Sand", Size = Vector3.new(6.8, 0.5, 6.8), Position = at(tx, 4.25, tz), Color = Color3.fromRGB(240, 220, 170), Material = Enum.Material.Sand, Parent = tank })
 			P({ Name = "Glass", Size = Vector3.new(7.2, 6.4, 7.2), Position = at(tx, 7.3, tz), Color = Color3.fromRGB(140, 220, 255), Material = Enum.Material.Glass, Transparency = 0.55, CastShadow = false, Parent = tank })
 			P({ Name = "Rim", Size = Vector3.new(7.8, 0.5, 7.8), Position = at(tx, 10.7, tz), Color = accent, Parent = tank })

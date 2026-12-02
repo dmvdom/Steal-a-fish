@@ -40,7 +40,7 @@ type Guardian = {
 	half: number, -- half height (keeps it resting on the sea floor)
 	reach: number, -- catch distance
 }
-type Nest = { biome: number, home: CFrame, spots: { any }, guardian: Guardian? }
+type Nest = { biome: number, home: CFrame, spots: { any }, guardian: Guardian?, boss: string? }
 type Spot = { part: BasePart, nest: Nest, biome: number, clam: Model?, rarity: string?, variant: string?, respawnAt: number }
 type Carry = { rarity: string, variant: string, chased: boolean, biome: number, nest: Nest?, world: number }
 type Chase = { guardian: Guardian, speed: number, start: number }
@@ -225,7 +225,8 @@ local function spawnClam(spot: Spot)
 	end
 	local biome = Config.Biomes[spot.biome]
 	local cf = CFrame.new(spot.part.Position - Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, rng:NextNumber() * math.pi * 2, 0)
-	makeEgg(spot, pickWeighted(biome.clams), rollVariant(), cf, true)
+	local lair = spot.nest.boss and Mobs.Bosses[spot.biome] -- boss lairs roll from the boss's better weights
+	makeEgg(spot, pickWeighted(if lair then lair.clams else biome.clams), rollVariant(), cf, true)
 end
 
 -- Read the nests from the map and put a sleeping guardian next to each one.
@@ -236,7 +237,7 @@ for i = 1, #Config.Biomes do
 		for _, nf in nestFolder:GetChildren() do
 			local home = nf:FindFirstChild("GuardianHome") :: BasePart?
 			if home then
-				local nest: Nest = { biome = i, home = home.CFrame, spots = {}, guardian = nil }
+				local nest: Nest = { biome = i, home = home.CFrame, spots = {}, guardian = nil, boss = home:GetAttribute("Boss") :: string? }
 				for _, p in nf:GetChildren() do
 					if p:IsA("BasePart") and p.Name:sub(1, 4) == "Spot" then
 						local spot: Spot = { part = p, nest = nest, biome = i, clam = nil, respawnAt = 0 }
@@ -244,7 +245,7 @@ for i = 1, #Config.Biomes do
 						table.insert(spots, spot)
 					end
 				end
-				nest.guardian = newGuardian(nest, randomSpecies(i), false)
+				nest.guardian = newGuardian(nest, nest.boss or randomSpecies(i), false)
 				table.insert(nests, nest)
 			end
 		end
@@ -328,6 +329,11 @@ function ClamService.trySteal(player: Player, spot: Spot)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if not profile or not spot.clam or not humanoid or humanoid.Health <= 0 then
+		return
+	end
+	-- you need a base to bring the egg home to (PlotService sets PlotIndex when you claim one)
+	if player:GetAttribute("PlotIndex") == nil then
+		Net.notify(player, "Claim a base first!", Color3.fromRGB(255, 200, 80), "big")
 		return
 	end
 	if carries[player] then
@@ -497,6 +503,8 @@ RunService.Heartbeat:Connect(function(dt)
 			local delta = target - g.pos
 			local dist = delta.Magnitude
 			if dist <= g.reach then
+				-- clients play the guardian's attack (box-mobs have a Blender "Attack" clip)
+				g.part:SetAttribute("Attacks", (g.part:GetAttribute("Attacks") or 0) + 1)
 				caught(player, g.pos)
 				continue
 			end
@@ -574,7 +582,7 @@ local function resetAll(announce: boolean)
 	-- sleeping guardians may be replaced by a different species from the area's pool
 	for _, nest in nests do
 		local g = nest.guardian :: Guardian
-		if g.state == "Sleep" then
+		if g.state == "Sleep" and not nest.boss then
 			setSpecies(g, randomSpecies(nest.biome))
 			g.pos = homePose(g).Position
 			g.part.CFrame = homePose(g)
