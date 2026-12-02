@@ -531,6 +531,24 @@ function Config.decorPrice(id: string, day: number?): (number?, string?, boolean
 	return amount, currency, featured
 end
 
+-- Big Tank skins (cosmetic only; models in shared/TankSkins.luau). Bamboo Hut is free, boss
+-- trophies are only won in the Boss Lagoon (no price = can't be bought). `Shine` is the flex
+-- level shown on the base sign and the Fanciest Tank board.
+Config.TankSkins = {
+	DEFAULT = "BambooHut",
+	Order = { "BambooHut", "CoralReef", "PirateGalleon", "SunsetGlass", "CrystalCavern", "AbyssRune", "GoldenThrone", "ClamjawWreck", "MatriarchLantern", "TidewyrmStorm" },
+	Prices = {
+		CoralReef = { cash = 100000 },
+		PirateGalleon = { cash = 500000 },
+		SunsetGlass = { cash = 2000000 },
+		CrystalCavern = { gems = 300 },
+		AbyssRune = { gems = 600 },
+		GoldenThrone = { gems = 1200 },
+	},
+	Shine = { BambooHut = 0, CoralReef = 1, PirateGalleon = 2, SunsetGlass = 3, CrystalCavern = 4, AbyssRune = 5, GoldenThrone = 6, ClamjawWreck = 7, MatriarchLantern = 8, TidewyrmStorm = 9 },
+	COOLDOWN = 0.5, -- seconds between skin buys / switches
+}
+
 ---------------------------------------------------------------------------
 -- Rebirth: resets cash, Speed and treadmill level (fish, tanks and gems are kept) for a
 -- permanent income and Speed boost. Rebirths also unlock new worlds.

@@ -17,6 +17,7 @@ local WorldService = require(script.WorldService)
 local MiniGameService = require(script.MiniGameService)
 require(script.LobbyService) -- Shell Square boards + top-thief hat (mini-games chat)
 local DecorService = require(script.DecorService)
+local TankSkinService = require(script.TankSkinService) -- Big Tank skins (skins chat)
 local RunService = game:GetService("RunService")
 
 local lastRequest: { [Player]: number } = {}
@@ -175,6 +176,10 @@ function handlers.Debug(player: Player, what: any, arg: any)
 		DecorService.grantAll(player, tonumber(arg))
 	elseif what == "decorRebuild" then
 		DecorService.render(player) -- the same rebuild that runs when you join
+	elseif what == "skins" then
+		TankSkinService.grantAll(player)
+	elseif what == "trophy" then
+		TankSkinService.grantTrophy(player, tostring(arg)) -- arg = boss name, e.g. "Captain Clamjaw"
 	end
 	Net.dirty(player)
 end
@@ -187,6 +192,15 @@ end
 -- Decor Shop: buy one item into your Decor storage
 function handlers.DecorBuy(player: Player, id: any)
 	DecorService.buy(player, id)
+end
+
+-- Big Tank skins: ("buy", id) | ("equip", id)
+function handlers.TankSkin(player: Player, action: any, id: any)
+	if action == "buy" then
+		TankSkinService.buy(player, id)
+	elseif action == "equip" then
+		TankSkinService.equip(player, id)
+	end
 end
 
 function handlers.Sync(player: Player)

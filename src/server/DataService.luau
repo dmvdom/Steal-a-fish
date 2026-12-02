@@ -44,6 +44,8 @@ local function defaultProfile()
 		decor = {}, -- placed base decor: { {k, id, zone, x, z, rot}, ... } (see shared/Decor.luau)
 		decorOwned = {}, -- [decorId] = how many the player owns
 		decorNext = 1,
+		tankSkin = "BambooHut", -- Big Tank skin on show (Config.TankSkins)
+		tankSkinsOwned = {}, -- [skinId] = true (bought or won from a boss)
 		discovered = {}, -- [fishName] = true
 		potions = {}, -- [id] = expiry unix time
 		streak = 0,

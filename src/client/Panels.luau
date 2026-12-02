@@ -7,6 +7,7 @@ local Config = require(Shared.Config)
 local Format = require(Shared.Format)
 local FishBuilder = require(Shared.FishBuilder)
 local Decor = require(Shared.Decor)
+local TankSkins = require(Shared.TankSkins)
 local Ui = require(script.Parent.Ui)
 local Store = require(script.Parent.Store)
 local Hud = require(script.Parent.Hud)
@@ -393,9 +394,40 @@ do
 		table.insert(rows, { id = id, owned = owned, buy = buy, where = where .. old, amount = amount, currency = currency })
 	end
 
+	-- Big Tank skins (cosmetic, one each): Buy -> Put on -> On show. Boss trophies can't be bought.
+	local skinRows: { any } = {}
+	local SKIN_C = Color3.fromRGB(255, 190, 60)
+	local function skinRow(order: number, id: string)
+		local def = TankSkins[id]
+		local price = Config.TankSkins.Prices[id]
+		local r = Ui.panel({ LayoutOrder = order, Size = UDim2.new(1, -12, 0, 84), Parent = decorScroll }, if def.trophy then Color3.fromRGB(90, 40, 30) else Color3.fromRGB(25, 55, 85))
+		local tint = def.glassTint or { 170, 230, 245 }
+		local sw = Ui.panel({ Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(68, 68), Parent = r }, Color3.fromRGB(tint[1], tint[2], tint[3]))
+		Ui.label({ Size = UDim2.fromScale(1, 1), Text = tostring(Config.TankSkins.Shine[id] or 0), TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 0, Parent = sw })
+		Ui.label({ Position = UDim2.new(0, 90, 0, 8), Size = UDim2.new(1, -280, 0, 30), Text = def.name, TextXAlignment = Enum.TextXAlignment.Left, Parent = r })
+		local sub = if def.trophy then "Boss trophy: beat " .. def.trophy elseif def.default then "Free starter skin" else "Big Tank skin"
+		local info = Ui.label({ Position = UDim2.new(0, 90, 0, 42), Size = UDim2.new(1, -280, 0, 24), Text = sub, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(210, 210, 230), Parent = r })
+		local row = { id = id, price = price, trophy = def.trophy, default = def.default, info = info, sub = sub }
+		row.buy = Ui.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(170, 50), Text = "" }, SKIN_C, function()
+			local s = Store.state
+			if not s then
+				return
+			end
+			local owned = row.default or (s.tankSkinsOwned and s.tankSkinsOwned[id])
+			if owned then
+				Store.request("TankSkin", "equip", id)
+			elseif price then
+				Store.request("TankSkin", "buy", id)
+			end
+		end)
+		row.buy.Parent = r
+		table.insert(skinRows, row)
+	end
+
 	local function buildDecor()
 		builtDay = today()
 		table.clear(rows)
+		table.clear(skinRows)
 		clear(decorScroll)
 		local featured = Config.decorFeatured(builtDay)
 		Ui.label({ LayoutOrder = 0, Size = UDim2.new(1, -12, 0, 34), Text = "FEATURED TODAY  -  25% OFF", TextColor3 = Color3.fromRGB(255, 210, 90), Parent = decorScroll })
@@ -407,6 +439,12 @@ do
 		for i, id in Decor.Order do
 			if not table.find(featured, id) then
 				decorRow(10 + i, id, false)
+			end
+		end
+		Ui.label({ LayoutOrder = 100, Size = UDim2.new(1, -12, 0, 34), Text = "TANK SKINS  -  flex your Big Tank to visitors", TextColor3 = Color3.fromRGB(255, 210, 120), Parent = decorScroll })
+		for i, id in Config.TankSkins.Order do
+			if TankSkins[id] then
+				skinRow(100 + i, id)
 			end
 		end
 	end
@@ -424,6 +462,26 @@ do
 			row.owned.Text = row.where .. (if n > 0 then "   -   you own " .. n else "")
 			local afford = if row.currency == "gems" then (state.gems or 0) >= row.amount else (state.cash or 0) >= row.amount
 			tabColor(row.buy, afford, if row.currency == "gems" then GEM_C else CASH_C)
+		end
+		for _, row in skinRows do
+			local owned = row.default or (state.tankSkinsOwned and state.tankSkinsOwned[row.id])
+			local on = (state.tankSkin or Config.TankSkins.DEFAULT) == row.id
+			local text, color, active
+			if on then
+				text, color, active = "On show", CASH_C, false
+			elseif owned then
+				text, color, active = "Put on", CASH_C, true
+			elseif row.price then
+				local gems = row.price.gems
+				text = if gems then gems .. " Gems" else Format.cash(row.price.cash)
+				color = if gems then GEM_C else CASH_C
+				active = if gems then (state.gems or 0) >= gems else (state.cash or 0) >= row.price.cash
+			else
+				text, color, active = "Boss only", SKIN_C, false
+			end
+			row.buy.Text = text
+			tabColor(row.buy, active, color)
+			row.info.Text = row.sub .. (if on then "   -   on your tank" elseif owned and not row.default then "   -   owned" else "")
 		end
 	end
 

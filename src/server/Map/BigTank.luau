@@ -231,4 +231,139 @@ function BigTank.ensure(plot: Model, accent: Color3?)
 	end
 end
 
+---------------------------------------------------------------------------
+-- Big Tank skins (shared/TankSkins.luau, templates in ServerStorage.TankSkins). A skin
+-- replaces the frame, stand, back wall, sand and glass look; the game keeps its own Water,
+-- Header (Count), PromptPart, Decor and TankLight. The stock Sand and Glass stay as invisible
+-- parts so decor placement raycasts and the glass collision work the same under every skin.
+-- Everything else of the stock look is parked in ServerStorage while a skin is on.
+---------------------------------------------------------------------------
+local ServerStorage = game:GetService("ServerStorage")
+local TankSkins = require(game:GetService("ReplicatedStorage").Shared.TankSkins)
+
+local SKIN_ORIGIN = Vector3.new(0, 0.8, (Z0 + Z1) / 2) -- plot space, see TankSkins.luau
+local KEEP = { Water = true, Header = true, PromptPart = true, Decor = true, TankLight = true, Skin = true, Sand = true, Glass = true, SideGlass = true }
+local HIDE = { Sand = true, Glass = true, SideGlass = true }
+local stashOf: { [Model]: Folder } = {}
+
+local function setStockHidden(tank: Model, hidden: boolean)
+	for _, c in tank:GetChildren() do
+		if HIDE[c.Name] and c:IsA("BasePart") then
+			if c:GetAttribute("StockT") == nil then
+				c:SetAttribute("StockT", c.Transparency)
+			end
+			c.Transparency = if hidden then 1 else c:GetAttribute("StockT") :: number
+		end
+	end
+end
+
+local function partsNamed(model: Instance, names: { string }?): { BasePart }
+	local out = {}
+	if not names then
+		return out
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and table.find(names, d.Name) then
+			table.insert(out, d)
+		end
+	end
+	return out
+end
+
+-- Puts skin `id` on this plot's Big Tank (nil or a skin without a template: the stock look).
+-- Returns true if a skin model was applied.
+function BigTank.applySkin(plot: Model, id: string?): boolean
+	local tank = plot:FindFirstChild("BigTank") :: Model?
+	local floor = plot:FindFirstChild("Floor") :: BasePart?
+	if not tank or not floor then
+		return false
+	end
+	local def = id and TankSkins[id]
+	local folder = ServerStorage:FindFirstChild("TankSkins")
+	local template = def and folder and folder:FindFirstChild(def.model)
+	local old = tank:FindFirstChild("Skin")
+	if old then
+		old:Destroy()
+	end
+
+	if not template then
+		local stash = stashOf[plot]
+		if stash then
+			for _, c in stash:GetChildren() do
+				c.Parent = tank
+			end
+			stash:Destroy()
+			stashOf[plot] = nil
+		end
+		setStockHidden(tank, false)
+		tank.PrimaryPart = (tank:FindFirstChild("Stand") or tank:FindFirstChild("Water")) :: BasePart?
+		return false
+	end
+
+	-- park the stock frame, stand, back wall, rims...
+	local stash = stashOf[plot]
+	if not stash then
+		stash = Instance.new("Folder")
+		stash.Name = "TankStock_" .. plot.Name .. "_" .. tostring(plot:GetAttribute("Index") or "")
+		stash.Parent = ServerStorage
+		stashOf[plot] = stash
+	end
+	for _, c in tank:GetChildren() do
+		if not KEEP[c.Name] then
+			c.Parent = stash
+		end
+	end
+	setStockHidden(tank, true)
+	tank.PrimaryPart = tank:FindFirstChild("Water") :: BasePart?
+
+	local skin = (template :: Model):Clone()
+	skin.Name = "Skin"
+	skin:SetAttribute("SkinId", id)
+	local tint = def.glassTint and Color3.fromRGB(def.glassTint[1], def.glassTint[2], def.glassTint[3])
+	local tanks = plot:FindFirstChild("Tanks")
+	local trim = tanks and tanks:FindFirstChild("BaseTrim", true) :: BasePart?
+	for _, d in skin:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanTouch = false
+			if trim and d:GetAttribute("Accent") then
+				d.Color = trim.Color -- the base's trim colour (tiki paint, sunset bands)
+			end
+			if d.Name == "Glass" or d.Name == "SideGlass" or d.Name == "PortholeGlass" then
+				d.CastShadow = false
+				d.CanQuery = false
+				if tint and d.Name ~= "PortholeGlass" then
+					d.Color = tint
+					d.Transparency = def.glassTransparency or d.Transparency
+				end
+			end
+		end
+	end
+	-- signature effects: Neon glow parts with a light, sparkles on the rich ones
+	local glow = def.glow
+	if glow then
+		local col = Color3.fromRGB(glow.color[1], glow.color[2], glow.color[3])
+		local lit = {}
+		for _, p in partsNamed(skin, glow.parts) do
+			p.Material = Enum.Material.Neon
+			if (not glow.main or p.Name == glow.main) and not lit[p.Name] then
+				lit[p.Name] = true
+				local light = Instance.new("PointLight")
+				light.Color = col
+				light.Range = glow.range or 8
+				light.Brightness = 1.5
+				light.Parent = p
+			end
+		end
+	end
+	for _, p in partsNamed(skin, def.sparkle) do
+		local s = Instance.new("Sparkles")
+		s.SparkleColor = Color3.fromRGB(255, 230, 140)
+		s.Parent = p
+	end
+	skin:PivotTo(CFrame.new(floor.Position.X + SKIN_ORIGIN.X, SKIN_ORIGIN.Y, floor.Position.Z + SKIN_ORIGIN.Z))
+	skin.Parent = tank
+	return true
+end
+
 return BigTank
