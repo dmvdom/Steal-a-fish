@@ -58,6 +58,7 @@ function Map.build(yield: boolean?): Folder
 		function()
 			require(script.HubDecor)(map:FindFirstChild("Hub") :: Folder)
 		end,
+		function() require(script.Reefs).ensure(map) end, -- Blender coral reefs + reef floor (Living reefs chat)
 	}
 	for _, step in steps do
 		step()

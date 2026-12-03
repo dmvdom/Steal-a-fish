@@ -1,0 +1,579 @@
+{
+ "version": 1,
+ "models": {
+  "ReefBrainCoral": {
+   "bboxMin": [
+    -2.0345,
+    0.0,
+    -2.0302
+   ],
+   "bboxMax": [
+    2.0345,
+    1.4547,
+    2.0302
+   ],
+   "parts": {
+    "Body": {
+     "color": [
+      255,
+      118,
+      140
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "Coral",
+     "tris": 320
+    },
+    "Ridges": {
+     "color": [
+      205,
+      72,
+      108
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "CoralDeep",
+     "tris": 5658
+    }
+   }
+  },
+  "ReefFanCoral": {
+   "bboxMin": [
+    -3.9151,
+    0.0,
+    -1.1409
+   ],
+   "bboxMax": [
+    3.9151,
+    5.9232,
+    1.1409
+   ],
+   "parts": {
+    "Fan": {
+     "color": [
+      255,
+      118,
+      140
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "Coral",
+     "tris": 2132
+    },
+    "Web": {
+     "color": [
+      255,
+      206,
+      192
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "CoralTip",
+     "tris": 352
+    },
+    "Base": {
+     "color": [
+      198,
+      160,
+      138
+     ],
+     "material": "Rock",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "Rock",
+     "tris": 20
+    }
+   }
+  },
+  "ReefBranchCoral": {
+   "bboxMin": [
+    -1.539,
+    0.0,
+    -1.6157
+   ],
+   "bboxMax": [
+    1.539,
+    4.1382,
+    1.6157
+   ],
+   "parts": {
+    "Branches": {
+     "color": [
+      255,
+      118,
+      140
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "Coral",
+     "tris": 2352
+    },
+    "Tips": {
+     "color": [
+      255,
+      206,
+      192
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "CoralTip",
+     "tris": 840
+    },
+    "Base": {
+     "color": [
+      205,
+      72,
+      108
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "CoralDeep",
+     "tris": 80
+    }
+   }
+  },
+  "ReefTubeCoral": {
+   "bboxMin": [
+    -1.3528,
+    0.0,
+    -1.7432
+   ],
+   "bboxMax": [
+    1.3528,
+    3.651,
+    1.7432
+   ],
+   "parts": {
+    "Tubes": {
+     "color": [
+      255,
+      118,
+      140
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "Coral",
+     "tris": 252
+    },
+    "Rims": {
+     "color": [
+      255,
+      206,
+      192
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "CoralTip",
+     "tris": 252
+    },
+    "Inside": {
+     "color": [
+      205,
+      72,
+      108
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "CoralDeep",
+     "tris": 252
+    }
+   }
+  },
+  "ReefAnemone": {
+   "bboxMin": [
+    -1.8367,
+    0.0,
+    -1.8354
+   ],
+   "bboxMax": [
+    1.8367,
+    2.2797,
+    1.8354
+   ],
+   "parts": {
+    "Column": {
+     "color": [
+      200,
+      90,
+      110
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "AnemoneBase",
+     "tris": 44
+    },
+    "Disc": {
+     "color": [
+      255,
+      206,
+      192
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "CoralTip",
+     "tris": 80
+    },
+    "Tentacles": {
+     "color": [
+      255,
+      168,
+      120
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "Anemone",
+     "tris": 1404
+    }
+   }
+  },
+  "ReefSeaGrass": {
+   "bboxMin": [
+    -1.3688,
+    0.0,
+    -1.1515
+   ],
+   "bboxMax": [
+    1.3688,
+    3.4884,
+    1.1515
+   ],
+   "parts": {
+    "Blades": {
+     "color": [
+      96,
+      182,
+      132
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "Grass",
+     "tris": 576
+    }
+   }
+  },
+  "ReefStarfish": {
+   "bboxMin": [
+    -1.0553,
+    0.0,
+    -1.0937
+   ],
+   "bboxMax": [
+    1.0553,
+    0.4978,
+    1.0937
+   ],
+   "parts": {
+    "Body": {
+     "color": [
+      255,
+      122,
+      72
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "Star",
+     "tris": 600
+    },
+    "Dots": {
+     "color": [
+      255,
+      228,
+      190
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "StarDots",
+     "tris": 300
+    }
+   }
+  },
+  "ReefClam": {
+   "bboxMin": [
+    -1.6,
+    0.0,
+    -1.3089
+   ],
+   "bboxMax": [
+    1.6,
+    2.8349,
+    1.3089
+   ],
+   "parts": {
+    "Shell": {
+     "color": [
+      244,
+      228,
+      206
+     ],
+     "material": "Marble",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "Shell",
+     "tris": 1920
+    },
+    "Mantle": {
+     "color": [
+      50,
+      196,
+      196
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "Mantle",
+     "tris": 80
+    },
+    "Pearl": {
+     "color": [
+      255,
+      246,
+      236
+     ],
+     "material": "Marble",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "Pearl",
+     "tris": 80
+    }
+   }
+  },
+  "ReefRockCluster": {
+   "bboxMin": [
+    -4.1504,
+    0.0,
+    -3.1232
+   ],
+   "bboxMax": [
+    4.1504,
+    3.5223,
+    3.1232
+   ],
+   "parts": {
+    "Rock": {
+     "color": [
+      198,
+      160,
+      138
+     ],
+     "material": "Rock",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "Rock",
+     "tris": 1600
+    },
+    "RockDark": {
+     "color": [
+      146,
+      110,
+      112
+     ],
+     "material": "Rock",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "RockDark",
+     "tris": 140
+    },
+    "Crust": {
+     "color": [
+      255,
+      150,
+      96
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "Crust",
+     "tris": 320
+    },
+    "Moss": {
+     "color": [
+      120,
+      176,
+      120
+     ],
+     "material": "Grass",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "Moss",
+     "tris": 140
+    }
+   }
+  },
+  "ReefRockSpire": {
+   "bboxMin": [
+    -2.5993,
+    0.0,
+    -2.5916
+   ],
+   "bboxMax": [
+    2.5993,
+    6.5817,
+    2.5916
+   ],
+   "parts": {
+    "Rock": {
+     "color": [
+      198,
+      160,
+      138
+     ],
+     "material": "Rock",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "Rock",
+     "tris": 1280
+    },
+    "RockDark": {
+     "color": [
+      146,
+      110,
+      112
+     ],
+     "material": "Rock",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "RockDark",
+     "tris": 100
+    },
+    "Crust": {
+     "color": [
+      255,
+      150,
+      96
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "Crust",
+     "tris": 280
+    },
+    "Moss": {
+     "color": [
+      120,
+      176,
+      120
+     ],
+     "material": "Grass",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "Moss",
+     "tris": 120
+    }
+   }
+  },
+  "ReefFloor": {
+   "bboxMin": [
+    -30.0,
+    0.0,
+    -30.0
+   ],
+   "bboxMax": [
+    30.0,
+    0.8538,
+    30.0
+   ],
+   "parts": {
+    "Sand": {
+     "color": [
+      244,
+      226,
+      188
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "Sand",
+     "tris": 4608
+    },
+    "Patches": {
+     "color": [
+      242,
+      196,
+      178
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "SandPatch",
+     "tris": 550
+    },
+    "Shells": {
+     "color": [
+      250,
+      240,
+      224
+     ],
+     "material": "Marble",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "ShellBits",
+     "tris": 504
+    },
+    "Rubble": {
+     "color": [
+      255,
+      196,
+      188
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "Rubble",
+     "tris": 428
+    },
+    "Glass": {
+     "color": [
+      90,
+      216,
+      200
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.25,
+     "collide": false,
+     "role": "Glass",
+     "tris": 484
+    },
+    "GlassWarm": {
+     "color": [
+      255,
+      186,
+      106
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.25,
+     "collide": false,
+     "role": "GlassWarm",
+     "tris": 264
+    },
+    "Pebbles": {
+     "color": [
+      186,
+      166,
+      162
+     ],
+     "material": "Pebble",
+     "transparency": 0.0,
+     "collide": false,
+     "role": "Pebbles",
+     "tris": 740
+    }
+   }
+  }
+ }
+}
