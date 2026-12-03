@@ -1,0 +1,2087 @@
+{
+ "version": 1,
+ "models": {
+  "TankSkinBambooHut": {
+   "bboxMin": [
+    -26.3,
+    0.0,
+    -9.6
+   ],
+   "bboxMax": [
+    26.3,
+    28.15,
+    9.55
+   ],
+   "parts": {
+    "Glass": {
+     "color": [
+      170,
+      230,
+      245
+     ],
+     "material": "Glass",
+     "transparency": 0.65,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "SideGlass": {
+     "color": [
+      170,
+      230,
+      245
+     ],
+     "material": "Glass",
+     "transparency": 0.65,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 56
+    },
+    "Sand": {
+     "color": [
+      240,
+      220,
+      170
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 390
+    },
+    "Bamboo": {
+     "color": [
+      205,
+      175,
+      100
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 340
+    },
+    "BambooNodes": {
+     "color": [
+      160,
+      125,
+      65
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 972
+    },
+    "Stand": {
+     "color": [
+      150,
+      105,
+      65
+     ],
+     "material": "WoodPlanks",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 556
+    },
+    "StandTrim": {
+     "color": [
+      120,
+      85,
+      50
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 44
+    },
+    "Rope": {
+     "color": [
+      220,
+      195,
+      140
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 432
+    },
+    "BackWall": {
+     "color": [
+      215,
+      190,
+      140
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "Thatch": {
+     "color": [
+      200,
+      165,
+      95
+     ],
+     "material": "Grass",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 408
+    },
+    "Tiki": {
+     "color": [
+      130,
+      85,
+      50
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 176
+    },
+    "TikiPaint": {
+     "color": [
+      255,
+      120,
+      80
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 168,
+     "accent": true
+    },
+    "HeaderFrame": {
+     "color": [
+      150,
+      105,
+      65
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 204
+    }
+   },
+   "id": "BambooHut",
+   "name": "Bamboo Hut",
+   "note": "Default skin: bamboo frame with lashed joints, a woven reed back wall, a plank stand with rope and a thatch fringe along the front, with two tiki masks on the front pillars.",
+   "glassTint": [
+    170,
+    230,
+    245
+   ],
+   "glassTransparency": 0.65,
+   "glow": {},
+   "sparkle": [],
+   "header": {
+    "center": [
+     0,
+     25.15,
+     -8.3
+    ],
+    "size": [
+     30,
+     5
+    ]
+   },
+   "default": true
+  },
+  "TankSkinCoralReef": {
+   "bboxMin": [
+    -27.6982,
+    -0.1218,
+    -10.8189
+   ],
+   "bboxMax": [
+    27.7366,
+    28.15,
+    10.8419
+   ],
+   "parts": {
+    "Glass": {
+     "color": [
+      150,
+      235,
+      230
+     ],
+     "material": "Glass",
+     "transparency": 0.65,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "SideGlass": {
+     "color": [
+      150,
+      235,
+      230
+     ],
+     "material": "Glass",
+     "transparency": 0.65,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 56
+    },
+    "Sand": {
+     "color": [
+      250,
+      240,
+      220
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 390
+    },
+    "Frame": {
+     "color": [
+      230,
+      140,
+      135
+     ],
+     "material": "Sandstone",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 5076
+    },
+    "BrainCoral": {
+     "color": [
+      255,
+      170,
+      110
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 1920
+    },
+    "Coral": {
+     "color": [
+      255,
+      110,
+      140
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 4256
+    },
+    "CoralPurple": {
+     "color": [
+      180,
+      110,
+      255
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 2128
+    },
+    "Stand": {
+     "color": [
+      150,
+      120,
+      120
+     ],
+     "material": "Sandstone",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 44
+    },
+    "StandTrim": {
+     "color": [
+      120,
+      95,
+      100
+     ],
+     "material": "Sandstone",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 2080
+    },
+    "BackWall": {
+     "color": [
+      30,
+      150,
+      160
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "WallCoral": {
+     "color": [
+      40,
+      175,
+      175
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 4788
+    },
+    "Glow": {
+     "color": [
+      90,
+      255,
+      220
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 240
+    },
+    "HeaderFrame": {
+     "color": [
+      230,
+      140,
+      135
+     ],
+     "material": "Sandstone",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 204
+    }
+   },
+   "id": "CoralReef",
+   "name": "Coral Reef",
+   "note": "Pillars of stacked pink coral rock, brain-coral bumps along the rim, branching coral bursting from the top corners, a reef-rock stand and a teal back wall with coral reliefs. Glowing anemones at the corners.",
+   "glassTint": [
+    150,
+    235,
+    230
+   ],
+   "glassTransparency": 0.65,
+   "glow": {
+    "parts": [
+     "Glow"
+    ],
+    "color": [
+     90,
+     255,
+     220
+    ],
+    "range": 8
+   },
+   "sparkle": [],
+   "header": {
+    "center": [
+     0,
+     25.15,
+     -8.3
+    ],
+    "size": [
+     30,
+     5
+    ]
+   }
+  },
+  "TankSkinPirateGalleon": {
+   "bboxMin": [
+    -26.5,
+    -0.05,
+    -10.0471
+   ],
+   "bboxMax": [
+    26.2,
+    33.45,
+    9.45
+   ],
+   "parts": {
+    "Glass": {
+     "color": [
+      175,
+      220,
+      230
+     ],
+     "material": "Glass",
+     "transparency": 0.65,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "SideGlass": {
+     "color": [
+      175,
+      220,
+      230
+     ],
+     "material": "Glass",
+     "transparency": 0.65,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 56
+    },
+    "Sand": {
+     "color": [
+      240,
+      220,
+      170
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 390
+    },
+    "Stand": {
+     "color": [
+      120,
+      75,
+      45
+     ],
+     "material": "WoodPlanks",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 176
+    },
+    "StandTrim": {
+     "color": [
+      85,
+      52,
+      32
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 296
+    },
+    "Frame": {
+     "color": [
+      90,
+      58,
+      36
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 828
+    },
+    "Gold": {
+     "color": [
+      255,
+      196,
+      60
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 256
+    },
+    "Rope": {
+     "color": [
+      220,
+      195,
+      140
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 212
+    },
+    "BackWall": {
+     "color": [
+      110,
+      72,
+      44
+     ],
+     "material": "WoodPlanks",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "Brass": {
+     "color": [
+      205,
+      160,
+      70
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 348
+    },
+    "PortholeGlass": {
+     "color": [
+      120,
+      200,
+      230
+     ],
+     "material": "Glass",
+     "transparency": 0.3,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 312
+    },
+    "Flag": {
+     "color": [
+      25,
+      25,
+      30
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "FlagSkull": {
+     "color": [
+      240,
+      236,
+      225
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 76
+    },
+    "HeaderFrame": {
+     "color": [
+      90,
+      58,
+      36
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 204
+    }
+   },
+   "id": "PirateGalleon",
+   "name": "Pirate Galleon",
+   "note": "A galleon: the stand is a curved wooden hull with brass portholes, the frame is dark ship timber with gold caps and rope rails, a plank back wall, and a mast with a skull flag at the back corner. Ship's wheel on the front of the hull.",
+   "glassTint": [
+    175,
+    220,
+    230
+   ],
+   "glassTransparency": 0.65,
+   "glow": {},
+   "sparkle": [],
+   "header": {
+    "center": [
+     0,
+     25.15,
+     -8.3
+    ],
+    "size": [
+     30,
+     5
+    ]
+   }
+  },
+  "TankSkinSunsetGlass": {
+   "bboxMin": [
+    -26.3,
+    0.0,
+    -9.63
+   ],
+   "bboxMax": [
+    26.3,
+    28.15,
+    9.55
+   ],
+   "parts": {
+    "Glass": {
+     "color": [
+      255,
+      200,
+      170
+     ],
+     "material": "Glass",
+     "transparency": 0.6,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "SideGlass": {
+     "color": [
+      255,
+      200,
+      170
+     ],
+     "material": "Glass",
+     "transparency": 0.6,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 56
+    },
+    "Sand": {
+     "color": [
+      245,
+      200,
+      150
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 390
+    },
+    "Frame": {
+     "color": [
+      250,
+      236,
+      210
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 980
+    },
+    "FrameBands": {
+     "color": [
+      255,
+      122,
+      112
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 440,
+     "accent": true
+    },
+    "FrameOrange": {
+     "color": [
+      255,
+      150,
+      70
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 436
+    },
+    "Stand": {
+     "color": [
+      240,
+      220,
+      190
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 44
+    },
+    "StandTrim": {
+     "color": [
+      255,
+      122,
+      112
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 44
+    },
+    "WallSky1": {
+     "color": [
+      255,
+      160,
+      90
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "WallSky2": {
+     "color": [
+      255,
+      120,
+      120
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "WallSky3": {
+     "color": [
+      190,
+      100,
+      150
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "WallSky4": {
+     "color": [
+      110,
+      80,
+      140
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "Sun": {
+     "color": [
+      255,
+      220,
+      140
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 108
+    },
+    "Lanterns": {
+     "color": [
+      255,
+      170,
+      110
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 260
+    },
+    "Rope": {
+     "color": [
+      90,
+      70,
+      55
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 324
+    },
+    "HeaderFrame": {
+     "color": [
+      250,
+      236,
+      210
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 204
+    }
+   },
+   "id": "SunsetGlass",
+   "name": "Sunset Glass",
+   "note": "Matches the Sunset Lagoon look: a warm cream frame banded in coral and orange, pink-gold sand, warm glass, a back wall painted as a sunset sky with a glowing sun, and a string of lanterns along the front rim.",
+   "glassTint": [
+    255,
+    200,
+    170
+   ],
+   "glassTransparency": 0.6,
+   "glow": {
+    "parts": [
+     "Sun",
+     "Lanterns"
+    ],
+    "color": [
+     255,
+     170,
+     110
+    ],
+    "range": 10
+   },
+   "sparkle": [],
+   "header": {
+    "center": [
+     0,
+     25.15,
+     -8.3
+    ],
+    "size": [
+     30,
+     5
+    ]
+   }
+  },
+  "TankSkinCrystalCavern": {
+   "bboxMin": [
+    -26.6721,
+    0.0,
+    -11.0388
+   ],
+   "bboxMax": [
+    26.7974,
+    28.15,
+    10.2661
+   ],
+   "parts": {
+    "Glass": {
+     "color": [
+      200,
+      180,
+      255
+     ],
+     "material": "Glass",
+     "transparency": 0.62,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "SideGlass": {
+     "color": [
+      200,
+      180,
+      255
+     ],
+     "material": "Glass",
+     "transparency": 0.62,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 56
+    },
+    "Sand": {
+     "color": [
+      185,
+      170,
+      205
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 390
+    },
+    "Frame": {
+     "color": [
+      70,
+      62,
+      82
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 4756
+    },
+    "Stand": {
+     "color": [
+      58,
+      52,
+      70
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1804
+    },
+    "BackWall": {
+     "color": [
+      45,
+      40,
+      58
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "WallRock": {
+     "color": [
+      62,
+      55,
+      75
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1280
+    },
+    "Crystals": {
+     "color": [
+      190,
+      120,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1960
+    },
+    "CrystalsCyan": {
+     "color": [
+      110,
+      230,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1160
+    },
+    "HeaderFrame": {
+     "color": [
+      70,
+      62,
+      82
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 204
+    }
+   },
+   "id": "CrystalCavern",
+   "name": "Crystal Cavern",
+   "note": "Dark cave-rock frame and stand overgrown with glowing violet and cyan crystal clusters, a rough cave back wall with crystals, and lilac sand.",
+   "glassTint": [
+    200,
+    180,
+    255
+   ],
+   "glassTransparency": 0.62,
+   "glow": {
+    "parts": [
+     "Crystals",
+     "CrystalsCyan"
+    ],
+    "color": [
+     190,
+     120,
+     255
+    ],
+    "range": 10
+   },
+   "sparkle": [],
+   "header": {
+    "center": [
+     0,
+     25.15,
+     -8.3
+    ],
+    "size": [
+     30,
+     5
+    ]
+   }
+  },
+  "TankSkinAbyssRune": {
+   "bboxMin": [
+    -26.3,
+    0.0,
+    -9.55
+   ],
+   "bboxMax": [
+    26.3,
+    28.15,
+    9.55
+   ],
+   "parts": {
+    "Glass": {
+     "color": [
+      60,
+      120,
+      140
+     ],
+     "material": "Glass",
+     "transparency": 0.55,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "SideGlass": {
+     "color": [
+      60,
+      120,
+      140
+     ],
+     "material": "Glass",
+     "transparency": 0.55,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 56
+    },
+    "Sand": {
+     "color": [
+      45,
+      45,
+      55
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 390
+    },
+    "Frame": {
+     "color": [
+      28,
+      26,
+      36
+     ],
+     "material": "Basalt",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 612
+    },
+    "Stand": {
+     "color": [
+      22,
+      20,
+      30
+     ],
+     "material": "Basalt",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 44
+    },
+    "StandTrim": {
+     "color": [
+      45,
+      40,
+      60
+     ],
+     "material": "Basalt",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 268
+    },
+    "BackWall": {
+     "color": [
+      12,
+      20,
+      45
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "Runes": {
+     "color": [
+      90,
+      230,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1912
+    },
+    "HeaderFrame": {
+     "color": [
+      28,
+      26,
+      36
+     ],
+     "material": "Basalt",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 204
+    }
+   },
+   "id": "AbyssRune",
+   "name": "Abyss Rune",
+   "note": "Near-black obsidian frame and stand carved with glowing cyan runes, a deep-navy back wall with a glowing rune circle, and black sand.",
+   "glassTint": [
+    60,
+    120,
+    140
+   ],
+   "glassTransparency": 0.55,
+   "glow": {
+    "parts": [
+     "Runes"
+    ],
+    "color": [
+     90,
+     230,
+     255
+    ],
+    "range": 9
+   },
+   "sparkle": [],
+   "header": {
+    "center": [
+     0,
+     25.15,
+     -8.3
+    ],
+    "size": [
+     30,
+     5
+    ]
+   }
+  },
+  "TankSkinGoldenThrone": {
+   "bboxMin": [
+    -26.2,
+    0.0,
+    -9.45
+   ],
+   "bboxMax": [
+    26.2,
+    29.1645,
+    9.45
+   ],
+   "parts": {
+    "Glass": {
+     "color": [
+      255,
+      235,
+      180
+     ],
+     "material": "Glass",
+     "transparency": 0.62,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "SideGlass": {
+     "color": [
+      255,
+      235,
+      180
+     ],
+     "material": "Glass",
+     "transparency": 0.62,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 56
+    },
+    "Sand": {
+     "color": [
+      255,
+      225,
+      150
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 390
+    },
+    "Gold": {
+     "color": [
+      255,
+      196,
+      60
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1564
+    },
+    "GoldDark": {
+     "color": [
+      215,
+      150,
+      40
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1184
+    },
+    "Stand": {
+     "color": [
+      150,
+      25,
+      45
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 44
+    },
+    "BackWall": {
+     "color": [
+      120,
+      20,
+      40
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 308
+    },
+    "Gems": {
+     "color": [
+      255,
+      60,
+      90
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 680
+    },
+    "GemsBlue": {
+     "color": [
+      70,
+      140,
+      255
+     ],
+     "material": "Glass",
+     "transparency": 0.1,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 240
+    },
+    "HeaderFrame": {
+     "color": [
+      255,
+      196,
+      60
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 204
+    }
+   },
+   "id": "GoldenThrone",
+   "name": "Golden Throne",
+   "note": "Royal: fluted gold columns with capitals and crowns on top, a red velvet stand trimmed in gold, a velvet back wall with a gold fish crest, and jewels set in the rim that sparkle.",
+   "glassTint": [
+    255,
+    235,
+    180
+   ],
+   "glassTransparency": 0.62,
+   "glow": {
+    "parts": [
+     "Gems"
+    ],
+    "color": [
+     255,
+     220,
+     140
+    ],
+    "range": 6
+   },
+   "sparkle": [
+    "Gems",
+    "Gold"
+   ],
+   "header": {
+    "center": [
+     0,
+     25.15,
+     -8.3
+    ],
+    "size": [
+     30,
+     5
+    ]
+   }
+  },
+  "TankSkinClamjawWreck": {
+   "bboxMin": [
+    -26.826,
+    0.0,
+    -9.85
+   ],
+   "bboxMax": [
+    26.826,
+    32.17,
+    9.85
+   ],
+   "parts": {
+    "Glass": {
+     "color": [
+      160,
+      210,
+      200
+     ],
+     "material": "Glass",
+     "transparency": 0.6,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "SideGlass": {
+     "color": [
+      160,
+      210,
+      200
+     ],
+     "material": "Glass",
+     "transparency": 0.6,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 56
+    },
+    "Sand": {
+     "color": [
+      215,
+      200,
+      160
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 390
+    },
+    "Frame": {
+     "color": [
+      95,
+      72,
+      52
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 584
+    },
+    "Splinters": {
+     "color": [
+      70,
+      52,
+      38
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 352
+    },
+    "Stand": {
+     "color": [
+      85,
+      64,
+      46
+     ],
+     "material": "WoodPlanks",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 556
+    },
+    "Barnacles": {
+     "color": [
+      200,
+      195,
+      180
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1080
+    },
+    "Chain": {
+     "color": [
+      80,
+      78,
+      85
+     ],
+     "material": "CorrodedMetal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 384
+    },
+    "ClamShells": {
+     "color": [
+      240,
+      215,
+      200
+     ],
+     "material": "Marble",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 640
+    },
+    "Pearls": {
+     "color": [
+      250,
+      245,
+      255
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 320
+    },
+    "BackWall": {
+     "color": [
+      70,
+      60,
+      50
+     ],
+     "material": "WoodPlanks",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "Claw": {
+     "color": [
+      235,
+      85,
+      60
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 240
+    },
+    "ClawTips": {
+     "color": [
+      40,
+      30,
+      30
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 40
+    },
+    "HeaderFrame": {
+     "color": [
+      95,
+      72,
+      52
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 204
+    }
+   },
+   "id": "ClamjawWreck",
+   "name": "Clamjaw's Wreck",
+   "note": "Boss trophy (beat Captain Clamjaw): a battered shipwreck frame of splintered planks with barnacles and chains, giant clam shells on the top corners, a rotten-hull back wall, and Clamjaw's huge claw mounted over the sign.",
+   "glassTint": [
+    160,
+    210,
+    200
+   ],
+   "glassTransparency": 0.6,
+   "glow": {},
+   "sparkle": [],
+   "header": {
+    "center": [
+     0,
+     25.15,
+     -8.3
+    ],
+    "size": [
+     30,
+     5
+    ]
+   },
+   "trophy": "Captain Clamjaw"
+  },
+  "TankSkinMatriarchLantern": {
+   "bboxMin": [
+    -26.0,
+    0.0,
+    -10.85
+   ],
+   "bboxMax": [
+    26.0,
+    31.735,
+    9.3
+   ],
+   "parts": {
+    "Glass": {
+     "color": [
+      80,
+      120,
+      170
+     ],
+     "material": "Glass",
+     "transparency": 0.55,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "SideGlass": {
+     "color": [
+      80,
+      120,
+      170
+     ],
+     "material": "Glass",
+     "transparency": 0.55,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 56
+    },
+    "Sand": {
+     "color": [
+      60,
+      70,
+      95
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 390
+    },
+    "Frame": {
+     "color": [
+      35,
+      40,
+      80
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 444
+    },
+    "Stand": {
+     "color": [
+      28,
+      30,
+      62
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 44
+    },
+    "Fangs": {
+     "color": [
+      240,
+      238,
+      225
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 352
+    },
+    "Gums": {
+     "color": [
+      170,
+      50,
+      80
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 44
+    },
+    "Spots": {
+     "color": [
+      120,
+      255,
+      230
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1880
+    },
+    "BackWall": {
+     "color": [
+      10,
+      14,
+      35
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "LureStalk": {
+     "color": [
+      45,
+      50,
+      95
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 240
+    },
+    "Lure": {
+     "color": [
+      140,
+      255,
+      235
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 80
+    },
+    "HeaderFrame": {
+     "color": [
+      35,
+      40,
+      80
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 204
+    }
+   },
+   "id": "MatriarchLantern",
+   "name": "Matriarch's Lantern",
+   "note": "Boss trophy (beat the Lantern Matriarch): a deep-sea angler tank. Dark navy frame with glowing bioluminescent spots, a row of fangs along the top front, an abyss back wall full of glowing specks, and the Matriarch's lantern lure arching over the tank from the back.",
+   "glassTint": [
+    80,
+    120,
+    170
+   ],
+   "glassTransparency": 0.55,
+   "glow": {
+    "parts": [
+     "Lure",
+     "Spots"
+    ],
+    "color": [
+     120,
+     255,
+     230
+    ],
+    "range": 14,
+    "main": "Lure"
+   },
+   "sparkle": [],
+   "header": {
+    "center": [
+     0,
+     25.15,
+     -8.3
+    ],
+    "size": [
+     30,
+     5
+    ]
+   },
+   "trophy": "The Lantern Matriarch"
+  },
+  "TankSkinTidewyrmStorm": {
+   "bboxMin": [
+    -27.3546,
+    0.0,
+    -10.6226
+   ],
+   "bboxMax": [
+    27.3546,
+    32.05,
+    9.3237
+   ],
+   "parts": {
+    "Glass": {
+     "color": [
+      140,
+      190,
+      200
+     ],
+     "material": "Glass",
+     "transparency": 0.6,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "SideGlass": {
+     "color": [
+      140,
+      190,
+      200
+     ],
+     "material": "Glass",
+     "transparency": 0.6,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 56
+    },
+    "Sand": {
+     "color": [
+      170,
+      175,
+      180
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 390
+    },
+    "Frame": {
+     "color": [
+      220,
+      215,
+      200
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1332
+    },
+    "FrameDark": {
+     "color": [
+      150,
+      150,
+      145
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1056
+    },
+    "Stand": {
+     "color": [
+      90,
+      100,
+      110
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 44
+    },
+    "Foam": {
+     "color": [
+      235,
+      245,
+      250
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 360
+    },
+    "Waves": {
+     "color": [
+      40,
+      110,
+      130
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 1440
+    },
+    "Coils": {
+     "color": [
+      40,
+      160,
+      150
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 2252
+    },
+    "Fins": {
+     "color": [
+      220,
+      80,
+      70
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 700
+    },
+    "Eyes": {
+     "color": [
+      255,
+      240,
+      140
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 40
+    },
+    "BackWall": {
+     "color": [
+      70,
+      78,
+      90
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "Clouds": {
+     "color": [
+      95,
+      102,
+      115
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 720
+    },
+    "Lightning": {
+     "color": [
+      255,
+      240,
+      140
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 176
+    },
+    "HeaderFrame": {
+     "color": [
+      220,
+      215,
+      200
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 204
+    }
+   },
+   "id": "TidewyrmStorm",
+   "name": "Tidewyrm's Storm",
+   "note": "Boss trophy (beat the Old Tidewyrm): weathered lighthouse-stone pillars with the Tidewyrm's scaly teal coils wrapped round them and its head rearing over the sign, foam-crested waves along the stand, and a storm-grey back wall split by glowing lightning.",
+   "glassTint": [
+    140,
+    190,
+    200
+   ],
+   "glassTransparency": 0.6,
+   "glow": {
+    "parts": [
+     "Lightning",
+     "Eyes"
+    ],
+    "color": [
+     255,
+     240,
+     140
+    ],
+    "range": 12
+   },
+   "sparkle": [],
+   "header": {
+    "center": [
+     0,
+     25.15,
+     -8.3
+    ],
+    "size": [
+     30,
+     5
+    ]
+   },
+   "trophy": "Old Tidewyrm"
+  }
+ }
+}

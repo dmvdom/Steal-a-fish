@@ -787,6 +787,9 @@ def render_sheet():
     world = bpy.data.worlds.new("Sky")
     world.color = (0.55, 0.72, 0.85)
     sc.world = world
+    for o in bpy.data.objects:  # the preview renderer draws glass solid: hide it so the insides show
+        if o.name.endswith("__Glass") or o.name.endswith("__SideGlass"):
+            o.hide_render = True
     cam_data = bpy.data.cameras.new("Cam")
     cam_data.clip_end = 2000
     cam_data.type = "ORTHO"
