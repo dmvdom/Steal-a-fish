@@ -54,7 +54,7 @@ for _, b in Config.Biomes do
 		homeAreas = math.max(homeAreas, b.indexInWorld or 0)
 	end
 end
-local currentZone: number? = -1
+local currentZone: any = -1
 
 local bubblePart = Ui.new("Part", { Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = Vector3.new(30, 1, 30), Parent = workspace })
 local bubbles = Ui.new("ParticleEmitter", {
@@ -100,7 +100,7 @@ local BASE_AMBIENT = Lighting.Ambient
 local BASE_OUTDOOR = Lighting.OutdoorAmbient
 
 -- underwater tint follows the camera
-local function setTint(zone: number?)
+local function setTint(zone: any) -- area number, or nil above water
 	if zone == currentZone then
 		return
 	end
@@ -127,9 +127,27 @@ local function setTint(zone: number?)
 		bubbles.Rate = 25
 		plankton.Rate = 60
 	end
-	-- caves block the sun: lift the ambient light while you're inside one
-	local inCave = zone ~= nil and Config.Biomes[zone].cave == true
-	TweenService:Create(Lighting, info, { Ambient = if inCave then Color3.fromRGB(150, 160, 210) else BASE_AMBIENT, OutdoorAmbient = if inCave then Color3.fromRGB(170, 180, 220) else BASE_OUTDOOR }):Play()
+	-- caves block the sun: lift the ambient light while you're inside one. Underwater the warm
+	-- golden-hour light turns cool (turquoise, then purple deeper) so the sea floor never looks like dry sand.
+	local inCave = type(zone) == "number" and Config.Biomes[zone].cave == true
+	local grade = Lighting:FindFirstChild("SunsetGrade")
+	if type(zone) == "number" and not inCave then
+		local b = Config.Biomes[zone]
+		local d = if b.world == 1 and homeAreas > 1 then ((b.indexInWorld or 1) - 1) / (homeAreas - 1) else 0.5
+		TweenService:Create(Lighting, info, Look.underLight(d)):Play()
+		if grade then
+			TweenService:Create(grade, info, { TintColor = Color3.new(1, 1, 1), Saturation = 0.05 }):Play()
+		end
+	else
+		TweenService:Create(Lighting, info, {
+			Ambient = if inCave then Color3.fromRGB(150, 160, 210) else BASE_AMBIENT,
+			OutdoorAmbient = if inCave then Color3.fromRGB(170, 180, 220) else BASE_OUTDOOR,
+			ColorShift_Top = Look.LIGHTING.ColorShift_Top,
+		}):Play()
+		if grade then
+			TweenService:Create(grade, info, { TintColor = Look.GRADE.TintColor, Saturation = Look.GRADE.Saturation }):Play()
+		end
+	end
 end
 
 -- biome titles follow the character
@@ -679,7 +697,7 @@ RunService.RenderStepped:Connect(function()
 		local cp = cam.CFrame.Position
 		-- below the surface counts as underwater even on the beach side of the safe line: the
 		-- camera trailing a player at the water's edge is often there, and it used to look dry
-		local zone = nil
+		local zone: any = nil
 		if cp.Y < Config.WATER_Y then
 			zone = Config.biomeAtZ(cp.Z) or Config.biomeAtZ(Config.safeZAt(cp.Z) - 1)
 		end

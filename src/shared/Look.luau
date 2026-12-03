@@ -80,6 +80,18 @@ function Look.water(areaWater: Color3, depth: number): Color3
 	return areaWater:Lerp(sunset, Look.BLEND)
 end
 
+-- Underwater light: cool turquoise in the shallows, purple-blue at the deepest area (depth 0..1).
+Look.UNDER_SHALLOW = { ColorShift_Top = rgb(150, 230, 225), OutdoorAmbient = rgb(130, 180, 195), Ambient = rgb(90, 130, 150) }
+Look.UNDER_DEEP = { ColorShift_Top = rgb(130, 120, 220), OutdoorAmbient = rgb(110, 100, 170), Ambient = rgb(80, 70, 130) }
+function Look.underLight(depth: number): { [string]: Color3 }
+	local d = math.clamp(depth, 0, 1)
+	local out = {}
+	for k, v in Look.UNDER_SHALLOW do
+		out[k] = v:Lerp(Look.UNDER_DEEP[k], d)
+	end
+	return out
+end
+
 -- Client: is this a phone, or a low graphics setting? (Automatic counts as fine on a computer.)
 function Look.isLowEnd(): boolean
 	local UserInputService = game:GetService("UserInputService")

@@ -29,23 +29,25 @@ local stats = Ui.new("Frame", {
 	Size = UDim2.fromOffset(260, 130),
 	Parent = gui,
 })
-Ui.new("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder, Parent = stats })
+Ui.new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = stats })
+Ui.new("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingTop = UDim.new(0, 4), Parent = stats })
+stats.Size = UDim2.fromOffset(260, 150)
 
-local function statRow(order: number, color: Color3): TextLabel
-	local l = Ui.label({
-		LayoutOrder = order,
-		Size = UDim2.new(1, 0, 0, 34),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = color,
-		Parent = stats,
-	})
-	return l
+-- Sunset Lagoon: each stat sits on a shell badge (shell colour = the stat's colour)
+local function statRow(order: number, color: Color3, icon: string): TextLabel
+	local value = Ui.shellBadge({ LayoutOrder = order, Size = UDim2.fromOffset(214, 30), Parent = stats }, icon, color)
+	return value
 end
-local cashLabel = statRow(1, Color3.fromRGB(120, 255, 120))
-local speedLabel = statRow(2, Color3.fromRGB(255, 225, 90))
-local gemsLabel = statRow(3, Color3.fromRGB(110, 230, 255))
-local potionLabel = statRow(4, Color3.fromRGB(220, 170, 255))
-potionLabel.Size = UDim2.new(1, 0, 0, 20)
+local cashLabel = statRow(1, Color3.fromRGB(90, 200, 110), "$")
+local speedLabel = statRow(2, Color3.fromRGB(255, 170, 60), ">")
+local gemsLabel = statRow(3, Color3.fromRGB(80, 190, 235), "*")
+local potionLabel = Ui.label({
+	LayoutOrder = 4,
+	Size = UDim2.new(1, 0, 0, 20),
+	TextXAlignment = Enum.TextXAlignment.Left,
+	TextColor3 = Color3.fromRGB(235, 190, 255),
+	Parent = stats,
+})
 
 ---------------------------------------------------------------------------
 -- Menu buttons (left)

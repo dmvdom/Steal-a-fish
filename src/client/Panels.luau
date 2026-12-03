@@ -275,7 +275,7 @@ do
 			g.Color = ColorSequence.new(Color3.fromHSV(h, s * 0.8, math.min(v * 1.15, 1)), Color3.fromHSV(h, s, v * 0.8))
 		end
 	end
-	local MAIN_C, DECOR_C = Color3.fromRGB(190, 90, 230), Color3.fromRGB(255, 150, 60)
+	local MAIN_C, DECOR_C = Color3.fromRGB(80, 205, 195), Color3.fromRGB(255, 150, 60) -- sea glass, sunset orange
 	local tabMain, tabDecor
 	tabMain = Ui.button({ Position = UDim2.new(0, 14, 0, 54), Size = UDim2.new(0.5, -18, 0, 40), Text = "Upgrades" }, MAIN_C, function()
 		shopTab = "main"
