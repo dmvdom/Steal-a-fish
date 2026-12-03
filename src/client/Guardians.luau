@@ -37,6 +37,7 @@ type Visual = {
 	alert: BillboardGui,
 	mob: any?, -- box-mob clip player, when this species has one
 	attacks: number,
+	parked: CFrame?, -- the root pose a far, sleeping model was last snapped to
 }
 local visuals: { [BasePart]: Visual } = {}
 
@@ -221,8 +222,21 @@ RunService.RenderStepped:Connect(function(dt)
 		local target = part.CFrame
 		local far = (target.Position - camPos).Magnitude > 260
 		if far and state == "Sleep" then
+			-- far away and asleep: skip the animation, but first make sure the model is really at its
+			-- nest. Without this, a guardian that fell asleep while its model lagged behind (window in
+			-- the background, low frame rate) stayed drawn by the dock forever.
+			if v.parked ~= target then
+				v.parked = target
+				v.cf = target
+				if v.mob then
+					v.mob:step(0, target * CFrame.new(0, -v.half, 0))
+				else
+					v.model:PivotTo(target)
+				end
+			end
 			continue
 		end
+		v.parked = nil
 		local age = t - v.since
 		local offset = CFrame.new()
 		if state == "Sleep" then
