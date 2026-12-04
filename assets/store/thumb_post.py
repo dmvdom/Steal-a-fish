@@ -2,7 +2,7 @@
 # soft bloom on the glowing egg and lanterns, a warm vignette, and the STEAL A FISH title.
 #   python thumb_post.py            -> assets/store/Thumbnail_1_Shore.png, _2_ShellSquare.png, _3_LochNess.png
 import os
-from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageChops
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageChops, ImageEnhance
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FONT = "C:/Windows/Fonts/seguibl.ttf"  # Segoe UI Black, ships with Windows
@@ -14,6 +14,7 @@ SHOTS = [
     ("square", "Thumbnail_2_ShellSquare.png", "top"),
     ("nessie", "Thumbnail_3_LochNess.png", "topright"),
     ("shoreblue", "Thumbnail_1_Shore_BlueLegs.png", "top"),  # classic avatar with blue legs
+    ("shark", "Thumbnail_4_SharkChase.png", "top"),  # underwater chase (make_thumbnail_shark.py)
 ]
 
 
@@ -25,13 +26,13 @@ def bloom(img: Image.Image) -> Image.Image:
     return ImageChops.screen(ImageChops.screen(img, glow), glow2)
 
 
-def vignette(img: Image.Image) -> Image.Image:
+def vignette(img: Image.Image, tone=(60, 25, 55)) -> Image.Image:
     w, h = img.size
     mask = Image.new("L", (w, h), 0)
     d = ImageDraw.Draw(mask)
     d.ellipse((-w * 0.25, -h * 0.35, w * 1.25, h * 1.35), fill=255)
     mask = mask.filter(ImageFilter.GaussianBlur(160))
-    dark = Image.new("RGB", (w, h), (60, 25, 55))
+    dark = Image.new("RGB", (w, h), tone)
     return Image.composite(img, Image.blend(img, dark, 0.45), mask)
 
 
@@ -83,7 +84,12 @@ def title_block(width):
 def finish(opt, out_name, where):
     raw = os.path.join(HERE, "raw", "thumb_%s_raw.png" % opt)
     img = Image.open(raw).convert("RGB")
-    img = vignette(bloom(img))
+    if opt == "shark":  # underwater: more punch through the haze, deep-sea vignette
+        img = ImageEnhance.Contrast(img).enhance(1.22)
+        img = ImageEnhance.Color(img).enhance(1.3)
+        img = vignette(bloom(img), (6, 28, 60))
+    else:
+        img = vignette(bloom(img))
     w, h = img.size
     block = title_block(w)
     scale = (h * 0.42) / block.height

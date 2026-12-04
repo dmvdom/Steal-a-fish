@@ -5,10 +5,11 @@ Everything to paste or upload when you create the passes and products. Claude do
 Design and fairness notes: Brain → `20 Plans/Game passes.md`.
 
 ## Game thumbnail (1920×1080)
-Pick one or more (Roblox lets you rotate several):
+Your order (slot 1 first): `Thumbnail_1_Shore_BlueLegs.png`, then Shark Chase, Shell Square and Loch Ness. All of them:
 - `Thumbnail_1_Shore.png` (or `Thumbnail_1_Shore_BlueLegs.png`, same shot with blue legs): the runner (a classic yellow, blue and green Roblox avatar) escapes under the coral arch with a glowing egg, with the Giant Sea Turtle right behind.
 - `Thumbnail_2_ShellSquare.png`: Shell Square with the fountain egg, the runner and the turtle charging in from the sea.
 - `Thumbnail_3_LochNess.png`: the Loch Ness Monster lunging through the coral arch.
+- `Thumbnail_4_SharkChase.png`: underwater, the avatar swims up toward the light with the glowing egg while a giant blocky shark lunges with its jaws wide open.
 
 ## Game passes (Creator Dashboard → your experience → Monetization → Passes)
 
@@ -28,13 +29,13 @@ Pick one or more (Roblox lets you rotate several):
 
 | Icon | Name | Price | Description |
 |---|---|---|---|
-| `icons/Gems150.png` | 150 Gems | R$49 | 150 Gems for decor and Big Tank skins. |
-| `icons/Gems650.png` | 650 Gems | R$199 | 650 Gems for decor and Big Tank skins. |
-| `icons/Gems1400.png` | 1,400 Gems | R$399 | 1,400 Gems for decor and Big Tank skins. |
-| `icons/Gems3600.png` | 3,600 Gems | R$899 | 3,600 Gems for decor and Big Tank skins. |
+| `icons/Gems150.png` | 150 Seashells | R$49 | 150 Seashells for decor, Big Tank skins and hatching eggs sooner. |
+| `icons/Gems650.png` | 650 Seashells | R$199 | 650 Seashells for decor, Big Tank skins and hatching eggs sooner. |
+| `icons/Gems1400.png` | 1,400 Seashells | R$399 | 1,400 Seashells for decor, Big Tank skins and hatching eggs sooner. |
+| `icons/Gems3600.png` | 3,600 Seashells | R$899 | 3,600 Seashells for decor, Big Tank skins and hatching eggs sooner. |
 | `icons/Fireworks.png` | Sunset Fireworks | R$25 | A fireworks show over your base that the whole server sees, with your name in the sky. |
 
-Bought Gems buy decor and Big Tank skins only. Potions (luck, treadmill and shark repellent) use the Gems you earn by escaping, so nothing sold helps you outrun a guardian.
+Bought Seashells buy decor, Big Tank skins and hatch skips only. Potions (luck, treadmill and shark repellent) use the Seashells you earn, so nothing sold helps you outrun a guardian.
 
 ## After you create them
 Send the store chat the IDs, for example "VIP 123456, Fast Hatch 234567, …". It will:
@@ -43,3 +44,8 @@ Send the store chat the IDs, for example "VIP 123456, Fast Hatch 234567, …". I
 - test a real prompt in Studio.
 
 Studio test purchases are free and don't charge you.
+
+## Created on Roblox (2026-12-04, through Studio's Open Cloud access)
+All in `Config.Store`. Game passes: VIP 2110611227, Fast Hatch 2110241307, Auto-Collect 2109486283, +2 Hatcheries 2111299186, Big Backpack 2111095191, Emote Pack 2108323287, Tide Glass Skins 2108323288, Sunset Decor Pack 2107945238, Lagoon Radio 2110893190 (**off sale**, and id 0 in Config, until it has music).
+Developer products (renamed to Seashells to match the game): 150 Seashells 3739693584, 650 Seashells 3739693609, 1,400 Seashells 3739693637, 3,600 Seashells 3739693669, Sunset Fireworks 3739693692.
+Thumbnails: Shore (blue legs), Shark Chase, Shell Square and Loch Ness are active as **Home page thumbnails** (the blue-legs one was still in moderation review when set; the plain Shore was swapped out for it). The **game page** thumbnails still need adding on the Creator Dashboard (Places → your place → Thumbnails); the images are already uploaded to your account in this order: Shore blue legs 115679205890932, then (Shark Chase 134772702235753, Shore 101115353780346, Shell Square 132768112883194, Loch Ness 118552067913817).
