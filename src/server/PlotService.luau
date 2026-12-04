@@ -747,71 +747,106 @@ local function onCharacter(player: Player, character: Model)
 end
 
 ---------------------------------------------------------------------------
--- Claiming a base: nobody gets a plot on join. Free bases show a glowing pad, a
--- "CLAIM THIS BASE" sign and a hold-E prompt at their entrance; claiming one moves your saved
+-- Claiming a base: nobody gets a plot on join. Free bases show "CLAIM" and a hold-E prompt on
+-- the claim sign out front (claimed ones show the owner's name there); claiming one moves your saved
 -- aquarium (fish, hatcheries, decor) into it. Returning players who don't pick one within
 -- AUTO_CLAIM_SECONDS get the nearest free base, so AFK players still earn.
 ---------------------------------------------------------------------------
 local AUTO_CLAIM_SECONDS = 45
 local CLAIM_RANGE = 18
 local claimedEvent = Instance.new("BindableEvent")
+local nameConn: { [Player]: RBXScriptConnection } = {}
 PlotService.Claimed = claimedEvent.Event -- (player, plot)
 
-local function claimUi(plot: Model): (BasePart?, ProximityPrompt?, BillboardGui?)
-	local floor = plot:FindFirstChild("Floor") :: BasePart?
-	if not floor then
+-- The claim sign at the front of each base (Map/BaseKit): "CLAIM" + a hold-E prompt while the
+-- base is free, the owner's display name once someone claims it.
+local SIGN_CREAM = Color3.fromRGB(250, 236, 210)
+local SIGN_TEAL = Color3.fromRGB(20, 110, 115)
+local SIGN_CORAL = Color3.fromRGB(240, 96, 84)
+
+local function claimFace(plot: Model): BasePart?
+	local sign = plot:FindFirstChild("ClaimSign")
+	return sign and sign:FindFirstChild("Face") :: BasePart?
+end
+
+local function claimUi(plot: Model): (BasePart?, ProximityPrompt?, SurfaceGui?)
+	local face = claimFace(plot)
+	if not face then
 		return nil, nil, nil
 	end
-	local pad = plot:FindFirstChild("ClaimPad") :: BasePart?
-	if not pad then
-		local p = Instance.new("Part")
-		p.Name = "ClaimPad"
-		p.Size = Vector3.new(12, 0.3, 6)
-		p.Position = floor.Position + Vector3.new(0, floor.Size.Y / 2 + 0.16, -40)
-		p.Color = Color3.fromRGB(255, 215, 80)
-		p.Material = Enum.Material.Neon
-		p.Transparency = 0.25
-		p.Anchored = true
-		p.CanCollide = false
-		p.CanQuery = false
-		p.CanTouch = false
-		p.CastShadow = false
-		p.Parent = plot
+	if not face:FindFirstChild("ClaimPrompt") then
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.Name = "ClaimPrompt"
 		prompt.ActionText = "Claim Base"
 		prompt.ObjectText = "Free Aquarium"
 		prompt.HoldDuration = 0.5
-		prompt.MaxActivationDistance = 14
+		prompt.MaxActivationDistance = 12
 		prompt.RequiresLineOfSight = false
 		prompt.KeyboardKeyCode = Enum.KeyCode.E
-		prompt.Parent = p
-		local g = Instance.new("BillboardGui")
+		prompt.Parent = face
+		local g = Instance.new("SurfaceGui")
 		g.Name = "ClaimGui"
-		g.Size = UDim2.fromScale(18, 5)
-		g.StudsOffsetWorldSpace = Vector3.new(0, 10, 0)
-		g.MaxDistance = 250
-		g.LightInfluence = 0
-		local title = label(g, "Title", UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.6), 60)
-		title.Text = "CLAIM THIS BASE"
-		title.TextColor3 = Color3.fromRGB(255, 225, 90)
-		label(g, "Hint", UDim2.fromScale(0, 0.6), UDim2.fromScale(1, 0.4), 34).Text = "Hold E on the glowing pad"
-		g.Parent = p
-		pad = p
+		g.Face = Enum.NormalId.Front
+		g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		g.PixelsPerStud = 50
+		g.LightInfluence = 0.15
+		g.MaxDistance = 300
+		local bg = Instance.new("Frame")
+		bg.Name = "Bg"
+		bg.Size = UDim2.fromScale(1, 1)
+		bg.BackgroundColor3 = SIGN_CREAM
+		bg.BorderSizePixel = 0
+		bg.Parent = g
+		local caption = label(bg, "Caption", UDim2.fromScale(0.05, 0.06), UDim2.fromScale(0.9, 0.24), 60)
+		caption.TextStrokeTransparency = 1
+		local title = label(bg, "Title", UDim2.fromScale(0.04, 0.3), UDim2.fromScale(0.92, 0.64), 200)
+		title.TextStrokeTransparency = 1
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = Color3.fromRGB(255, 255, 255)
+		stroke.Thickness = 3
+		stroke.Parent = title
+		g.Parent = face
+		-- a floating marker so free bases are easy to spot from the beach
+		local b = Instance.new("BillboardGui")
+		b.Name = "ClaimMarker"
+		b.Size = UDim2.fromScale(10, 2.4)
+		b.StudsOffsetWorldSpace = Vector3.new(0, 5.2, 0)
+		b.MaxDistance = 250
+		b.LightInfluence = 0
+		local m = label(b, "Text", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 48)
+		m.Text = "FREE BASE"
+		m.TextColor3 = Color3.fromRGB(255, 225, 90)
+		b.Parent = face
 	end
-	return pad, (pad :: BasePart):FindFirstChild("ClaimPrompt") :: ProximityPrompt?, (pad :: BasePart):FindFirstChild("ClaimGui") :: BillboardGui?
+	return face, face:FindFirstChild("ClaimPrompt") :: ProximityPrompt?, face:FindFirstChild("ClaimGui") :: SurfaceGui?
 end
 
-local function showClaim(plot: Model, free: boolean)
-	local pad, prompt, gui = claimUi(plot)
-	if pad then
-		pad.Transparency = if free then 0.25 else 1
+-- Free: "CLAIM" + prompt. Claimed: the owner's display name.
+local function showClaim(plot: Model, free: boolean, ownerName: string?)
+	local face, prompt, gui = claimUi(plot)
+	if not face or not gui then
+		return
 	end
 	if prompt then
 		prompt.Enabled = free
 	end
-	if gui then
-		gui.Enabled = free
+	local marker = face:FindFirstChild("ClaimMarker") :: BillboardGui?
+	if marker then
+		marker.Enabled = free
+	end
+	local bg = gui:FindFirstChild("Bg") :: Frame
+	local caption = bg:FindFirstChild("Caption") :: TextLabel
+	local title = bg:FindFirstChild("Title") :: TextLabel
+	if free then
+		caption.Text = "FREE AQUARIUM  ·  HOLD E"
+		caption.TextColor3 = SIGN_TEAL
+		title.Text = "CLAIM"
+		title.TextColor3 = SIGN_CORAL
+	else
+		caption.Text = "THIS AQUARIUM BELONGS TO"
+		caption.TextColor3 = SIGN_CORAL
+		title.Text = ownerName or ""
+		title.TextColor3 = SIGN_TEAL
 	end
 end
 
@@ -847,7 +882,13 @@ local function claim(player: Player, plot: Model, profile): boolean
 	plotOf[player] = plot
 	player:SetAttribute("PlotIndex", plot:GetAttribute("Index"))
 	setSign(plot, player.DisplayName .. "'s Aquarium")
-	showClaim(plot, false)
+	showClaim(plot, false, player.DisplayName)
+	nameConn[player] = player:GetPropertyChangedSignal("DisplayName"):Connect(function()
+		if plotOf[player] == plot then
+			setSign(plot, player.DisplayName .. "'s Aquarium")
+			showClaim(plot, false, player.DisplayName)
+		end
+	end)
 
 	-- offline earnings
 	if profile.lastOnline > 0 then
@@ -888,9 +929,9 @@ local function onClaimPrompt(player: Player, plot: Model)
 		Net.notify(player, "Someone already claimed this base", Color3.fromRGB(255, 120, 90))
 		return
 	end
-	local pad = plot:FindFirstChild("ClaimPad") :: BasePart?
+	local face = claimFace(plot)
 	local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not pad or not hrp or (hrp.Position - pad.Position).Magnitude > CLAIM_RANGE then
+	if not face or not hrp or (hrp.Position - face.Position).Magnitude > CLAIM_RANGE then
 		return
 	end
 	if claim(player, plot, profile) then
@@ -912,7 +953,7 @@ DataService.onLoaded(function(player, profile)
 	Net.dirty(player)
 	task.delay(4, function()
 		if player.Parent and not plotOf[player] then
-			Net.notify(player, "Walk to a free aquarium and hold E at its entrance to claim it!", Color3.fromRGB(255, 225, 90))
+			Net.notify(player, "Walk to a free aquarium and hold E on its CLAIM sign!", Color3.fromRGB(255, 225, 90))
 		end
 	end)
 	-- returning players who wander off or go AFK still get a base (and their income)
@@ -937,6 +978,10 @@ Players.PlayerRemoving:Connect(function(player)
 		return
 	end
 	plotOf[player] = nil
+	if nameConn[player] then
+		nameConn[player]:Disconnect()
+		nameConn[player] = nil
+	end
 	plot:SetAttribute("Owner", 0)
 	setSign(plot, "Empty Aquarium")
 	showClaim(plot, true)

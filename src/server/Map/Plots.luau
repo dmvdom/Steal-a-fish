@@ -1,12 +1,13 @@
 -- Player bases: wooden beach decks with a bamboo fence, tiki entrance, the humongous Big Tank,
 -- a Sell stand, 12 hatchery tanks, a Current Treadmill and a cash collect pad.
 -- Runtime code relies on: Floor, Sign(.Owner), Tanks/TankN(Anchor, Glass), Treadmill(Belt,
--- Chevron, UpgradeBoard), CollectPad, Spawn.
+-- Chevron, UpgradeBoard), ClaimSign(Face), CollectPad, Spawn.
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local Util = require(script.Parent.Util)
 local P, D = Util.P, Util.D
 local BigTank = require(script.Parent.BigTank)
 local Models = require(script.Parent.Models)
+local BaseKit = require(script.Parent.BaseKit)
 
 local ACCENTS = {
 	Color3.fromRGB(60, 150, 255),
@@ -109,23 +110,10 @@ local function buildPlot(i: number, cx: number, parent: Folder)
 		end
 	end
 
-	-- Current Treadmill (you face -Z on it)
-	local tm = Instance.new("Model")
-	tm.Name = "Treadmill"
-	P({ Name = "Frame", Size = Vector3.new(13, 1.2, 28), Position = at(0, 1.4, 10), Color = Color3.fromRGB(50, 60, 80), Parent = tm })
-	P({ Name = "Belt", Size = Vector3.new(8.5, 0.5, 26), Position = at(0, 2.1, 10), Color = Color3.fromRGB(35, 40, 50), Material = Enum.Material.Rubber, Parent = tm })
-	for k = 0, 5 do
-		D({ Name = "Chevron", Size = Vector3.new(5, 0.06, 0.8), Position = at(0, 2.38, k * 4.2), Color = Color3.fromRGB(80, 220, 255), Material = Enum.Material.Neon, CanQuery = false, CanTouch = false, Parent = tm })
-	end
-	for _, sx in { -1, 1 } do
-		P({ Name = "Rail", Size = Vector3.new(0.8, 3.5, 26), Position = at(sx * 5.2, 3.5, 10), Color = accent, Parent = tm })
-	end
-	P({ Class = "WedgePart", Name = "Ramp", Size = Vector3.new(8.5, 1.55, 3), Position = at(0, 1.58, -4.5), Color = Color3.fromRGB(50, 60, 80), Parent = tm })
-	P({ Name = "UpgradeBoard", Size = Vector3.new(11, 7, 0.6), Position = at(-12, 5.5, -2), Color = Color3.fromRGB(20, 60, 90), Parent = tm })
-	for _, sx in { -1, 1 } do
-		D({ Name = "BoardLeg", Size = Vector3.new(0.6, 2, 0.6), Position = at(-12 + sx * 4.5, 1.5, -2), Color = accent, Parent = tm })
-	end
-	tm.Parent = plot
+	-- Current Treadmill + upgrade board, and the claim sign out front (Blender kit, Map/BaseKit)
+	local floorCF = CFrame.new(at(0, 0.8, 0))
+	BaseKit.treadmill(plot, floorCF, accent)
+	BaseKit.claimSign(plot, floorCF)
 
 	-- collect pad + spawn point
 	D({ Name = "CollectPadRim", Size = Vector3.new(13, 0.5, 13), Position = at(0, 0.95, -32), Color = Color3.fromRGB(40, 140, 50), Parent = decor })

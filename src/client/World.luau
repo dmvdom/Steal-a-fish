@@ -408,20 +408,20 @@ local chaseTotal = 0
 local function guideTarget(root: BasePart, state): (Vector3?, Instance?)
 	local plot = myPlot()
 	if not plot then
-		-- no base yet: point at the nearest free base's claim pad (worked out from the layout,
+		-- no base yet: point at the nearest free base's claim sign (worked out from the layout,
 		-- since a far plot's parts may not be streamed in)
 		local best, bestDist, bestPlot = nil, math.huge, nil
 		for i, x in Config.PLOT_XS do
 			local p = plots:FindFirstChild("Plot" .. i)
 			if p and (p:GetAttribute("Owner") or 0) == 0 then
-				local pos = Vector3.new(x, 1.5, Config.PLOT_Z - 40)
+				local pos = Vector3.new(x + spot.x, 1.5, Config.PLOT_Z + spot.z)
 				local d = (pos - root.Position).Magnitude
 				if d < bestDist then
 					best, bestDist, bestPlot = pos, d, p
 				end
 			end
 		end
-		return best, bestPlot and bestPlot:FindFirstChild("ClaimPad") or nil
+		return best, bestPlot and bestPlot:FindFirstChild("ClaimSign") or nil
 	end
 	if player:GetAttribute("Carrying") then
 		local safeZ = Config.safeZAt(root.Position.Z)
@@ -497,6 +497,7 @@ Store.Remotes:WaitForChild("Chase").OnClientEvent:Connect(function(kind, info)
 		chased = true
 		chaseShark = info.guardian
 		chaseTotal = 0
+		local spot = require(game.ReplicatedStorage.Shared.BaseProps).ClaimSign.spot
 		Hud.setChase(true, info.species)
 		playSound("rbxasset://sounds/impact_water.mp3", 0.7)
 		Hud.notify("STOLEN!", Color3.fromRGB(255, 220, 60), "big")

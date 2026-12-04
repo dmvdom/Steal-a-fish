@@ -1,0 +1,361 @@
+{
+ "version": 1,
+ "models": {
+  "ClaimSign": {
+   "bboxMin": [
+    -4.1018,
+    0.0,
+    -0.7152
+   ],
+   "bboxMax": [
+    4.1018,
+    8.4914,
+    0.7152
+   ],
+   "parts": {
+    "Posts": {
+     "color": [
+      168,
+      128,
+      96
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "tris": 216
+    },
+    "Board": {
+     "color": [
+      118,
+      84,
+      62
+     ],
+     "material": "WoodPlanks",
+     "transparency": 0.0,
+     "tris": 132
+    },
+    "Panel": {
+     "color": [
+      250,
+      236,
+      210
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 12
+    },
+    "Frame": {
+     "color": [
+      40,
+      180,
+      175
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 48
+    },
+    "Rope": {
+     "color": [
+      226,
+      200,
+      146
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "tris": 856
+    },
+    "Floats": {
+     "color": [
+      130,
+      225,
+      205
+     ],
+     "material": "Glass",
+     "transparency": 0.15,
+     "tris": 160
+    },
+    "Shell": {
+     "color": [
+      255,
+      122,
+      112
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 88
+    },
+    "Rocks": {
+     "color": [
+      196,
+      142,
+      120
+     ],
+     "material": "Rock",
+     "transparency": 0.0,
+     "tris": 120
+    }
+   },
+   "face": {
+    "center": [
+     0.147,
+     5.1014,
+     -0.5478
+    ],
+    "size": [
+     6.76,
+     3.06
+    ]
+   }
+  },
+  "Treadmill": {
+   "bboxMin": [
+    -2.36,
+    0.0,
+    -5.56
+   ],
+   "bboxMax": [
+    2.36,
+    4.6308,
+    5.56
+   ],
+   "parts": {
+    "Deck": {
+     "color": [
+      176,
+      122,
+      80
+     ],
+     "material": "WoodPlanks",
+     "transparency": 0.0,
+     "tris": 44
+    },
+    "Lips": {
+     "color": [
+      40,
+      180,
+      175
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 88
+    },
+    "BeltSkin": {
+     "color": [
+      44,
+      46,
+      54
+     ],
+     "material": "Rubber",
+     "transparency": 0.0,
+     "tris": 44
+    },
+    "Rollers": {
+     "color": [
+      196,
+      200,
+      206
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "tris": 108
+    },
+    "Hood": {
+     "color": [
+      255,
+      122,
+      112
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 44
+    },
+    "HoodTrim": {
+     "color": [
+      220,
+      88,
+      96
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 28
+    },
+    "Uprights": {
+     "color": [
+      196,
+      200,
+      206
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "tris": 268
+    },
+    "Grips": {
+     "color": [
+      52,
+      48,
+      60
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "tris": 88
+    },
+    "Console": {
+     "color": [
+      25,
+      120,
+      125
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 12
+    },
+    "Screen": {
+     "color": [
+      90,
+      255,
+      220
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "tris": 36
+    },
+    "Feet": {
+     "color": [
+      52,
+      48,
+      60
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 176
+    },
+    "Shell": {
+     "color": [
+      250,
+      236,
+      210
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 88
+    }
+   },
+   "belt": {
+    "center": [
+     0.0,
+     0.56,
+     0.91
+    ],
+    "size": [
+     3.5,
+     0.4,
+     8.6
+    ]
+   }
+  },
+  "TreadmillBoard": {
+   "bboxMin": [
+    -2.9335,
+    0.0,
+    -0.7025
+   ],
+   "bboxMax": [
+    2.9335,
+    6.5049,
+    0.7025
+   ],
+   "parts": {
+    "Posts": {
+     "color": [
+      168,
+      128,
+      96
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "tris": 216
+    },
+    "Board": {
+     "color": [
+      118,
+      84,
+      62
+     ],
+     "material": "WoodPlanks",
+     "transparency": 0.0,
+     "tris": 132
+    },
+    "Panel": {
+     "color": [
+      250,
+      236,
+      210
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 12
+    },
+    "Frame": {
+     "color": [
+      40,
+      180,
+      175
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 48
+    },
+    "Rope": {
+     "color": [
+      226,
+      200,
+      146
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "tris": 856
+    },
+    "Floats": {
+     "color": [
+      130,
+      225,
+      205
+     ],
+     "material": "Glass",
+     "transparency": 0.15,
+     "tris": 160
+    },
+    "Shell": {
+     "color": [
+      255,
+      122,
+      112
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 88
+    },
+    "Rocks": {
+     "color": [
+      196,
+      142,
+      120
+     ],
+     "material": "Rock",
+     "transparency": 0.0,
+     "tris": 120
+    }
+   },
+   "face": {
+    "center": [
+     -0.1503,
+     3.7149,
+     -0.4894
+    ],
+    "size": [
+     4.720000000000001,
+     2.6199999999999997
+    ]
+   }
+  }
+ }
+}

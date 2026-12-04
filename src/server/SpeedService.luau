@@ -66,21 +66,6 @@ local function boardLabel(plot: Model): TextLabel?
 		t.Parent = g
 		g.Parent = board
 		gui = g
-		local prompt = Instance.new("ProximityPrompt")
-		prompt.Name = "UpgradePrompt"
-		prompt.ActionText = "Upgrade Treadmill"
-		prompt.ObjectText = "Current Treadmill"
-		prompt.HoldDuration = 0.3
-		prompt.RequiresLineOfSight = false
-		prompt.MaxActivationDistance = 12
-		prompt.Parent = board
-		prompt.Triggered:Connect(function(player)
-			if PlotService.getPlot(player) == plot then
-				SpeedService.upgradeTreadmill(player)
-			else
-				Net.notify(player, "That's not your treadmill!", Color3.fromRGB(255, 90, 90))
-			end
-		end)
 	end
 	return (gui :: SurfaceGui):FindFirstChild("Text") :: TextLabel
 end
@@ -100,7 +85,7 @@ function SpeedService.updateBoard(player: Player)
 		t.Text = string.format("CURRENT TREADMILL\nLevel %d (MAX)\n+%s Speed/step", lvl, Format.short(Config.treadmillGain(lvl)))
 	else
 		t.Text = string.format(
-			"CURRENT TREADMILL\nLevel %d > %d\n+%s > +%s /step\nUpgrade: %s",
+			"CURRENT TREADMILL\nLevel %d > %d\n+%s > +%s /step\nStep on the button: %s",
 			lvl,
 			lvl + 1,
 			Format.short(Config.treadmillGain(lvl)),
@@ -130,6 +115,71 @@ function SpeedService.upgradeTreadmill(player: Player)
 	SpeedService.updateBoard(player)
 	Net.dirty(player)
 end
+
+---------------------------------------------------------------------------
+-- Upgrade push button (Map/BaseKit): step on it to upgrade. Green when the owner can afford the
+-- next level, red when they can't (grey at max). One upgrade per press: step off to press again.
+---------------------------------------------------------------------------
+local GREEN = Color3.fromRGB(60, 230, 90)
+local RED = Color3.fromRGB(235, 60, 60)
+local GREY = Color3.fromRGB(150, 150, 160)
+local pressed: { [Player]: boolean } = {}
+local wired: { [BasePart]: boolean } = {}
+
+local function buttonOf(plot: Model): BasePart?
+	local treadmill = plot:FindFirstChild("Treadmill")
+	return treadmill and treadmill:FindFirstChild("UpgradeButton") :: BasePart?
+end
+
+local function onButton(button: BasePart, plot: Model)
+	if wired[button] then
+		return
+	end
+	wired[button] = true
+	button.Touched:Connect(function(hit)
+		local player = Players:GetPlayerFromCharacter(hit.Parent)
+		if not player or pressed[player] or PlotService.getPlot(player) ~= plot then
+			return
+		end
+		pressed[player] = true
+		local rest = button:GetAttribute("RestCFrame")
+		if typeof(rest) == "CFrame" then
+			button.CFrame = rest * CFrame.new(-0.2, 0, 0) -- cap axis is the cylinder's X (up)
+			task.delay(0.25, function()
+				button.CFrame = rest
+			end)
+		end
+		SpeedService.upgradeTreadmill(player)
+	end)
+end
+
+local function overButton(player: Player, button: BasePart): boolean
+	local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not hrp then
+		return false
+	end
+	local d = hrp.Position - button.Position
+	return Vector3.new(d.X, 0, d.Z).Magnitude < button.Size.Y / 2 + 1.5 and math.abs(d.Y) < 6
+end
+
+task.spawn(function()
+	while true do
+		task.wait(0.25)
+		for _, player in Players:GetPlayers() do
+			local plot = PlotService.getPlot(player)
+			local profile = DataService.get(player)
+			local button = plot and buttonOf(plot)
+			if button and profile then
+				onButton(button, plot :: Model)
+				local maxed = profile.treadmill >= MAX_TREADMILL
+				button.Color = if maxed then GREY elseif profile.cash >= Config.treadmillCost(profile.treadmill) then GREEN else RED
+				if pressed[player] and not overButton(player, button) then
+					pressed[player] = nil
+				end
+			end
+		end
+	end
+end)
 
 ---------------------------------------------------------------------------
 -- Steps
@@ -190,6 +240,11 @@ local function setupLeaderstats(player: Player)
 	ls.Parent = player
 end
 
+-- the board lives on your base, which you only get once you claim one
+PlotService.Claimed:Connect(function(player)
+	SpeedService.updateBoard(player)
+end)
+
 DataService.onLoaded(function(player, profile)
 	setupLeaderstats(player)
 	SpeedService.updateBoard(player)
@@ -205,6 +260,7 @@ end)
 
 Players.PlayerRemoving:Connect(function(player)
 	lastStep[player] = nil
+	pressed[player] = nil
 end)
 
 task.spawn(function()
