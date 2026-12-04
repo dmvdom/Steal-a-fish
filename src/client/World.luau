@@ -1,5 +1,5 @@
 -- Client world effects: underwater look, biome titles, biome gates, treadmill steps,
--- guide beam, chase reactions, tank fish animation, rainbow fish, own-plot prompts.
+-- guide arrows, chase reactions, tank fish animation, rainbow fish, own-plot prompts.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
@@ -361,23 +361,110 @@ local function treadmillUpdate()
 end
 
 ---------------------------------------------------------------------------
--- Guide beam
+-- Guide arrows: a scrolling line of see-through light-blue arrows, outlined in black,
+-- from the player's feet toward the current goal
 ---------------------------------------------------------------------------
-local beam = Ui.new("Beam", {
-	Color = ColorSequence.new(Color3.fromRGB(90, 230, 255)),
-	Width0 = 1.6,
-	Width1 = 1.6,
-	FaceCamera = true,
-	LightEmission = 1,
-	Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(0.15, 0.3), NumberSequenceKeypoint.new(1, 0.2) }),
-	Segments = 10,
-	Enabled = false,
-	Parent = workspace.Terrain,
-})
-local att0 = Ui.new("Attachment", { Parent = workspace.Terrain })
-local att1 = Ui.new("Attachment", { Parent = workspace.Terrain })
-beam.Attachment0 = att0
-beam.Attachment1 = att1
+local ARROW_COLOR = Color3.fromRGB(110, 205, 255)
+local ARROW_TRANSPARENCY = 0.35
+local ARROW_SPACING = 6
+local ARROW_MAX = 40
+local ARROW_SPEED = 6
+
+local arrowFolder = Ui.new("Model", { Name = "GuideArrows", Parent = workspace })
+
+local function arrowPart(className: string, size: Vector3, cf: CFrame, color: Color3, transparency: number, parent: Instance)
+	Ui.new(className, {
+		Size = size,
+		CFrame = cf,
+		Anchored = true,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+		CastShadow = false,
+		Material = Enum.Material.SmoothPlastic,
+		Color = color,
+		Transparency = transparency,
+		Parent = parent,
+	})
+end
+
+-- one flat arrow, built around the origin, pointing along -Z (CFrame.lookAt's forward).
+-- The fill is a shaft plus two wedge halves of the head (no overlaps, so the see-through
+-- colour stays even); the black outline is thin solid bars around the outside edge only.
+-- (A Highlight outline would be simpler, but the game already uses many and Roblox draws 31.)
+local SHAFT_HALF, HEAD_HALF = 0.5, 1.3
+local TAIL_Z, NECK_Z, TIP_Z = 1.8, -0.4, -2.2
+local FILL_H, EDGE_H, EDGE_W = 0.2, 0.26, 0.14
+local ARROW_OUTLINE = {
+	Vector3.new(-SHAFT_HALF, 0, TAIL_Z),
+	Vector3.new(SHAFT_HALF, 0, TAIL_Z),
+	Vector3.new(SHAFT_HALF, 0, NECK_Z),
+	Vector3.new(HEAD_HALF, 0, NECK_Z),
+	Vector3.new(0, 0, TIP_Z),
+	Vector3.new(-HEAD_HALF, 0, NECK_Z),
+	Vector3.new(-SHAFT_HALF, 0, NECK_Z),
+}
+local function makeArrow(): Model
+	local m = Instance.new("Model")
+	m.Name = "Arrow"
+	arrowPart("Part", Vector3.new(SHAFT_HALF * 2, FILL_H, TAIL_Z - NECK_Z), CFrame.new(0, 0, (TAIL_Z + NECK_Z) / 2), ARROW_COLOR, ARROW_TRANSPARENCY, m)
+	local headLen = NECK_Z - TIP_Z
+	for _, side in { 1, -1 } do
+		-- wedge: right angle at the neck on the centre line, legs along +-X (half width) and -Z (to the tip)
+		local cf = CFrame.fromMatrix(Vector3.new(side * HEAD_HALF / 2, 0, NECK_Z - headLen / 2), Vector3.new(0, -side, 0), Vector3.new(side, 0, 0))
+		arrowPart("WedgePart", Vector3.new(FILL_H, HEAD_HALF, headLen), cf, ARROW_COLOR, ARROW_TRANSPARENCY, m)
+	end
+	for i, a in ARROW_OUTLINE do
+		local b = ARROW_OUTLINE[i % #ARROW_OUTLINE + 1]
+		local mid = (a + b) / 2
+		arrowPart("Part", Vector3.new(EDGE_W, EDGE_H, (b - a).Magnitude + EDGE_W), CFrame.lookAt(mid, b), Color3.new(0, 0, 0), 0, m)
+	end
+	m.WorldPivot = CFrame.identity
+	return m
+end
+
+local arrows: { Model } = {}
+local arrowShown: { boolean } = {}
+for i = 1, ARROW_MAX do
+	arrows[i] = makeArrow()
+	arrowShown[i] = false
+end
+
+local function showArrow(i: number, show: boolean)
+	if arrowShown[i] ~= show then
+		arrowShown[i] = show
+		arrows[i].Parent = show and arrowFolder or nil
+	end
+end
+
+local function hideArrows()
+	for i = 1, ARROW_MAX do
+		showArrow(i, false)
+	end
+end
+
+local function drawArrows(from: Vector3, to: Vector3)
+	local vec = to - from
+	local dist = vec.Magnitude
+	if dist < 4 then
+		hideArrows()
+		return
+	end
+	local dir = vec / dist
+	local up = math.abs(dir.Y) > 0.95 and Vector3.zAxis or Vector3.yAxis
+	local phase = (os.clock() * ARROW_SPEED) % ARROW_SPACING
+	for i = 1, ARROW_MAX do
+		local d = 3 + phase + (i - 1) * ARROW_SPACING
+		if d < dist - 1.5 then
+			local p = from + dir * d
+			arrows[i]:PivotTo(CFrame.lookAt(p, p + dir, up))
+			showArrow(i, true)
+		else
+			showArrow(i, false)
+		end
+	end
+end
+
 local highlight = Ui.new("Highlight", { FillTransparency = 0.6, OutlineColor = Color3.fromRGB(255, 255, 120), FillColor = Color3.fromRGB(255, 255, 120), Enabled = false, Parent = workspace.Terrain })
 
 local function nearestClam(root: BasePart, state): Model?
@@ -410,6 +497,7 @@ local function guideTarget(root: BasePart, state): (Vector3?, Instance?)
 	if not plot then
 		-- no base yet: point at the nearest free base's claim sign (worked out from the layout,
 		-- since a far plot's parts may not be streamed in)
+		local spot = require(game.ReplicatedStorage.Shared.BaseProps).ClaimSign.spot
 		local best, bestDist, bestPlot = nil, math.huge, nil
 		for i, x in Config.PLOT_XS do
 			local p = plots:FindFirstChild("Plot" .. i)
@@ -475,15 +563,15 @@ local function updateGuide()
 	local root = hrp()
 	local state = Store.state
 	if not root or not state then
-		beam.Enabled = false
+		hideArrows()
 		highlight.Enabled = false
 		return
 	end
 	local pos, target = guideTarget(root, state)
-	beam.Enabled = pos ~= nil
 	if pos then
-		att0.WorldPosition = root.Position - Vector3.new(0, 2.5, 0)
-		att1.WorldPosition = pos
+		drawArrows(root.Position - Vector3.new(0, 2.5, 0), pos)
+	else
+		hideArrows()
 	end
 	highlight.Adornee = target
 	highlight.Enabled = target ~= nil
@@ -497,7 +585,6 @@ Store.Remotes:WaitForChild("Chase").OnClientEvent:Connect(function(kind, info)
 		chased = true
 		chaseShark = info.guardian
 		chaseTotal = 0
-		local spot = require(game.ReplicatedStorage.Shared.BaseProps).ClaimSign.spot
 		Hud.setChase(true, info.species)
 		playSound("rbxasset://sounds/impact_water.mp3", 0.7)
 		Hud.notify("STOLEN!", Color3.fromRGB(255, 220, 60), "big")
