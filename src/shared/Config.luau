@@ -623,23 +623,23 @@ Config.TankSkins = {
 Config.Store = {
 	PassOrder = { "VIP", "FastHatch", "AutoCollect", "ExtraHatcheries", "BigBackpack", "Radio", "Emotes", "TideSkins", "SunsetDecor" },
 	Passes = {
-		VIP = { id = 0, price = 249, name = "VIP", desc = "VIP chat tag, gold base sign, the VIP Cabana in Shell Square and +10% cash" },
-		FastHatch = { id = 0, price = 149, name = "Fast Hatch", desc = "Eggs hatch 2x faster" },
-		AutoCollect = { id = 0, price = 199, name = "Auto-Collect", desc = "Your cash collects itself, no walk to the pad" },
-		ExtraHatcheries = { id = 0, price = 249, name = "+2 Hatcheries", desc = "Two extra hatchery spots at your base (14 total)" },
-		BigBackpack = { id = 0, price = 99, name = "Big Backpack", desc = "+30 inventory slots for fish kept aside" },
-		Radio = { id = 0, price = 99, name = "Lagoon Radio", desc = "A shell radio at your base with beach tunes" },
-		Emotes = { id = 0, price = 79, name = "Emote Pack", desc = "4 extra emotes on the emote wheel" },
-		TideSkins = { id = 0, price = 299, name = "Tide Glass Skins", desc = "3 Big Tank skins you can only get here" },
-		SunsetDecor = { id = 0, price = 199, name = "Sunset Decor Pack", desc = "6 glowing decor pieces you can only get here" },
+		VIP = { id = 2110611227, price = 249, name = "VIP", desc = "VIP chat tag, gold base sign, the VIP Cabana in Shell Square and +10% cash" },
+		FastHatch = { id = 2110241307, price = 149, name = "Fast Hatch", desc = "Eggs hatch 2x faster" },
+		AutoCollect = { id = 2109486283, price = 199, name = "Auto-Collect", desc = "Your cash collects itself, no walk to the pad" },
+		ExtraHatcheries = { id = 2111299186, price = 249, name = "+2 Hatcheries", desc = "Two extra hatchery spots at your base (14 total)" },
+		BigBackpack = { id = 2111095191, price = 99, name = "Big Backpack", desc = "+30 inventory slots for fish kept aside" },
+		Radio = { id = 0, price = 99, name = "Lagoon Radio", desc = "A shell radio at your base with beach tunes" }, -- created as 2110893190 but off sale until it has music: set the id then
+		Emotes = { id = 2108323287, price = 79, name = "Emote Pack", desc = "4 extra emotes on the emote wheel" },
+		TideSkins = { id = 2108323288, price = 299, name = "Tide Glass Skins", desc = "3 Big Tank skins you can only get here" },
+		SunsetDecor = { id = 2107945238, price = 199, name = "Sunset Decor Pack", desc = "6 glowing decor pieces you can only get here" },
 	},
 	ProductOrder = { "Gems150", "Gems650", "Gems1400", "Gems3600", "Fireworks" },
 	Products = {
-		Gems150 = { id = 0, price = 49, name = "150 Seashells", gems = 150 },
-		Gems650 = { id = 0, price = 199, name = "650 Seashells", gems = 650 },
-		Gems1400 = { id = 0, price = 399, name = "1,400 Seashells", gems = 1400 },
-		Gems3600 = { id = 0, price = 899, name = "3,600 Seashells", gems = 3600 },
-		Fireworks = { id = 0, price = 25, name = "Sunset Fireworks", desc = "A fireworks show over your base, with your name in the sky" },
+		Gems150 = { id = 3739693584, price = 49, name = "150 Seashells", gems = 150 },
+		Gems650 = { id = 3739693609, price = 199, name = "650 Seashells", gems = 650 },
+		Gems1400 = { id = 3739693637, price = 399, name = "1,400 Seashells", gems = 1400 },
+		Gems3600 = { id = 3739693669, price = 899, name = "3,600 Seashells", gems = 3600 },
+		Fireworks = { id = 3739693692, price = 25, name = "Sunset Fireworks", desc = "A fireworks show over your base, with your name in the sky" },
 	},
 	VIP_INCOME = 0.10, -- +10% cash income (a fifth of one rebirth's +50%)
 	HATCH_MULT = 0.5, -- Fast Hatch: hatch time x0.5
