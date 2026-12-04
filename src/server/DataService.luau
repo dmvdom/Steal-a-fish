@@ -35,7 +35,7 @@ local function defaultProfile()
 		pending = 0,
 		tanks = Config.START_TANKS,
 		treadmill = 1,
-		tankContent = {}, -- hatcheries: ["1"] = {kind="clam", rarity=, variant=, placedAt=, world=}
+		tankContent = {}, -- hatcheries: ["1"] = {kind="clam", rarity=, variant=, placedAt=, world=, biome=?, skip=?, tut=?}
 		fish = {}, -- ["f12"] = {name=, mutation=, where="tank"|"inv"}
 		nextFish = 1,
 		bigTankLevel = 1,
@@ -57,6 +57,9 @@ local function defaultProfile()
 		passes = {}, -- [passKey] = true (Config.Store; refreshed from MarketplaceService on join)
 		gemsBought = 0, -- how many of `gems` came from Robux (cosmetics only; see Net.spendGems)
 		receipts = {}, -- [PurchaseId] = unix time granted (developer products, kept 60 days)
+		hatchTier = 1, -- hatchery tier: eggs from zones up to this tier hatch at normal speed
+		shellDay = 0, -- day number (unix / 86400) of shellToday
+		shellToday = 0, -- Seashells picked up in the sea today (capped)
 	}
 end
 

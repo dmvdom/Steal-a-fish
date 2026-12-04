@@ -64,6 +64,29 @@ function Net.hatchTime(profile, rarity: string): number
 	return t
 end
 
+-- Is this hatchery egg slow for this player? (from a zone above their hatchery tier; eggs with
+-- no zone, i.e. gifts and old saves, and the tutorial's first egg never are)
+function Net.hatchSlow(profile, entry): boolean
+	return entry.biome ~= nil and not entry.tut and (profile.hatchTier or 1) < Config.zoneTier(entry.biome)
+end
+
+-- Seconds this hatchery egg takes in total (zone + hatchery tier, then Fast Hatch).
+function Net.hatchSecs(profile, entry): number
+	local t = Config.Rarities[entry.rarity].hatch
+	if Net.hatchSlow(profile, entry) then
+		t = math.max(t, Config.slowHatch(entry.biome, entry.rarity))
+	end
+	if Net.hasPass(profile, "FastHatch") then
+		t = math.ceil(t * Config.Store.HATCH_MULT)
+	end
+	return t
+end
+
+-- Unix time the egg is ready (Seashell skips are saved on the entry as `skip` seconds).
+function Net.hatchEnd(profile, entry): number
+	return entry.placedAt + Net.hatchSecs(profile, entry) - (entry.skip or 0)
+end
+
 function Net.capOf(profile, where: string): number
 	if where == "tank" then
 		return Config.bigTankCap(profile.bigTankLevel)
@@ -170,7 +193,10 @@ local function snapshot(player: Player, profile)
 	for key, entry in profile.tankContent do
 		local e = table.clone(entry)
 		if entry.kind == "clam" then
-			e.hatchEnd = entry.placedAt + Net.hatchTime(profile, entry.rarity)
+			e.hatchEnd = Net.hatchEnd(profile, entry)
+			e.hatchSecs = Net.hatchSecs(profile, entry)
+			e.slow = Net.hatchSlow(profile, entry)
+			e.needTier = Config.zoneTier(entry.biome)
 		end
 		tanks[key] = e
 	end
@@ -188,6 +214,8 @@ local function snapshot(player: Player, profile)
 		cash = profile.cash,
 		gems = profile.gems,
 		gemsBought = math.min(profile.gemsBought or 0, profile.gems),
+		hatchTier = profile.hatchTier or 1,
+		shellsToday = if profile.shellDay == math.floor(os.time() / 86400) then profile.shellToday or 0 else 0,
 		passes = profile.passes,
 		speed = profile.speed,
 		pending = profile.pending,

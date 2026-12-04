@@ -467,6 +467,70 @@ Config.GemShop = {
 Config.REPEL_MULT = 0.75
 
 ---------------------------------------------------------------------------
+-- Hatchery tiers + Seashells. Eggs from deeper zones take much longer to hatch unless the
+-- player's hatchery tier (one per base, bought with cash, kept through rebirths) is at least
+-- that zone's `hatchTier`; then they hatch in their rarity's normal time. Seashells (the
+-- in-game name of gems) can speed up or finish a hatch. Eggs with no zone (gifts, old saves)
+-- and the tutorial's first egg always hatch at the normal time.
+---------------------------------------------------------------------------
+Config.Hatchery = {
+	MAX_TIER = 7,
+	-- zone index (Config.Biomes) -> tier that hatches its eggs at normal speed
+	ZoneTier = { 1, 2, 3, 4, 5, 6, 7, 3, 5, 7, 4, 6, 7 },
+	-- price of going up to each tier (index = the new tier)
+	Cost = { 0, 1500, 12000, 90000, 600000, 3500000, 18000000 },
+	-- hatch time when the hatchery is under the zone's tier: minutes by zone tier...
+	SlowMinutes = { 0, 5, 12, 25, 45, 75, 120 },
+	-- ...times this per egg rarity (so a Secret from the Abyssal Trench takes 4 hours)
+	SlowRarity = { Common = 0.6, Uncommon = 0.7, Rare = 0.8, Epic = 1, Legendary = 1.2, Mythic = 1.5, Secret = 2 },
+	-- Seashells: Hatch now costs SHELLS_PER_MIN for each minute left (at least 1); Speed up takes
+	-- SPEED_UP_SECONDS off for SPEED_UP_SHELLS (same rate, in small steps).
+	SHELLS_PER_MIN = 1,
+	SPEED_UP_SECONDS = 600,
+	SPEED_UP_SHELLS = 10,
+	-- Skipping is convenience, like the Fast Hatch pass, so bought Seashells may pay for it
+	-- (set false to make skips take earned Seashells only, like potions).
+	SKIP_USES_BOUGHT = true,
+}
+
+function Config.zoneTier(biome: number?): number
+	return if biome then Config.Hatchery.ZoneTier[biome] or 1 else 1
+end
+
+-- Seconds a slow (under-tier) egg from this zone takes, before Fast Hatch.
+function Config.slowHatch(biome: number, rarity: string): number
+	local H = Config.Hatchery
+	local minutes = H.SlowMinutes[Config.zoneTier(biome)] or 0
+	return math.floor(minutes * 60 * (H.SlowRarity[rarity] or 1))
+end
+
+-- Zones each tier hatches at normal speed, e.g. { "Shallow Reef", "Kelp Forest" } for tier 2.
+function Config.zonesForTier(tier: number, exact: boolean?): { string }
+	local list = {}
+	for i, b in Config.Biomes do
+		local t = Config.zoneTier(i)
+		if (exact and t == tier) or (not exact and t <= tier) then
+			table.insert(list, b.name)
+		end
+	end
+	return list
+end
+
+function Config.hatchNowCost(secondsLeft: number): number
+	return math.max(1, math.ceil(secondsLeft / 60 * Config.Hatchery.SHELLS_PER_MIN))
+end
+
+-- Rare Seashell pickups in the sea (server: SeashellService). Every CHECK seconds each zone
+-- with no shell out rolls its chance (by depth inside its world) to wash one up.
+Config.SeashellPickups = {
+	CHECK = 30,
+	CHANCE = { 0.015, 0.025, 0.04, 0.055, 0.07, 0.085, 0.1 }, -- by zone position in its world
+	VALUE = { 1, 1, 2, 2, 2, 3, 3 }, -- Seashells per pickup, by zone position
+	LIFETIME = 240, -- seconds before an unclaimed shell washes away
+	DAILY_CAP = 25, -- most Seashells one player can pick up per day
+}
+
+---------------------------------------------------------------------------
 -- Decor Shop (cosmetic only: decor never changes income or Speed). Most items cost cash; the
 -- animated or glowing ones cost gems. Ids match shared/DecorModels.luau. Buying puts the item
 -- in your Decor storage (no limit); only what's placed is capped (Decor.CAPS).
@@ -571,10 +635,10 @@ Config.Store = {
 	},
 	ProductOrder = { "Gems150", "Gems650", "Gems1400", "Gems3600", "Fireworks" },
 	Products = {
-		Gems150 = { id = 0, price = 49, name = "150 Gems", gems = 150 },
-		Gems650 = { id = 0, price = 199, name = "650 Gems", gems = 650 },
-		Gems1400 = { id = 0, price = 399, name = "1,400 Gems", gems = 1400 },
-		Gems3600 = { id = 0, price = 899, name = "3,600 Gems", gems = 3600 },
+		Gems150 = { id = 0, price = 49, name = "150 Seashells", gems = 150 },
+		Gems650 = { id = 0, price = 199, name = "650 Seashells", gems = 650 },
+		Gems1400 = { id = 0, price = 399, name = "1,400 Seashells", gems = 1400 },
+		Gems3600 = { id = 0, price = 899, name = "3,600 Seashells", gems = 3600 },
 		Fireworks = { id = 0, price = 25, name = "Sunset Fireworks", desc = "A fireworks show over your base, with your name in the sky" },
 	},
 	VIP_INCOME = 0.10, -- +10% cash income (a fifth of one rebirth's +50%)

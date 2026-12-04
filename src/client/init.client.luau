@@ -20,5 +20,6 @@ require(script.MiniGames)
 require(script.Lobby) -- Shell Square: fountain egg spin + odds wall pictures (mini-games chat)
 require(script.BossMob) -- boss box-mobs over the greybox bodies, the dark trench (mini-games chat)
 require(script.PassShop) -- Lagoon Store: passes, gem packs, emotes, radio, fireworks (store chat)
+require(script.HatchPanel) -- Speed up / Hatch now with Seashells + hatchery tiers
 require(script.World)
 require(script.Reefs) -- swaying reefs, pulsing glow, box-mob fish schools (Living reefs chat)

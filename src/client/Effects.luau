@@ -230,9 +230,33 @@ function Effects.burst(pos: Vector3, color: Color3, tier: number)
 	end
 end
 
+-- A Seashell picked up in the sea: a small coral sparkle and "+N" floating up (amount = n).
+function Effects.shellPop(pos: Vector3, color: Color3, amount: number)
+	for i = 1, 12 do
+		local c = cube(0.45, if i % 2 == 0 then color else Color3.fromRGB(255, 240, 225), 0)
+		c.Material = Enum.Material.Neon
+		c.CFrame = CFrame.new(pos)
+		c.Parent = fxFolder
+		local a = i / 12 * math.pi * 2
+		local goal = CFrame.new(pos + Vector3.new(math.cos(a) * 4, 2 + (i % 3), math.sin(a) * 4)) * CFrame.Angles(a, a, 0)
+		TweenService:Create(c, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = goal, Transparency = 1, Size = Vector3.new(0.1, 0.1, 0.1) }):Play()
+		Debris:AddItem(c, 0.9)
+	end
+	local anchor = cube(0.2, color, 1)
+	anchor.CFrame = CFrame.new(pos)
+	anchor.Parent = fxFolder
+	local bb = Ui.new("BillboardGui", { Size = UDim2.fromOffset(160, 50), AlwaysOnTop = true, StudsOffset = Vector3.new(0, 2, 0), Parent = anchor })
+	local l = Ui.label({ Size = UDim2.fromScale(1, 1), Text = "+" .. tostring(amount) .. " 🐚", TextColor3 = Color3.fromRGB(255, 220, 205), Parent = bb })
+	TweenService:Create(bb, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { StudsOffset = Vector3.new(0, 7, 0) }):Play()
+	TweenService:Create(l, TweenInfo.new(1.4), { TextTransparency = 1 }):Play()
+	Debris:AddItem(anchor, 1.5)
+end
+
 Store.Remotes:WaitForChild("Fx").OnClientEvent:Connect(function(kind, pos, color, tier)
 	if kind == "hatch" then
 		Effects.burst(pos, color, tier)
+	elseif kind == "shell" then
+		Effects.shellPop(pos, color, tier)
 	end
 end)
 

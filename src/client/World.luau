@@ -591,7 +591,7 @@ Store.Remotes:WaitForChild("Chase").OnClientEvent:Connect(function(kind, info)
 	elseif kind == "escaped" then
 		chased = false
 		Hud.setChase(false)
-		Hud.notify("+" .. info.gems .. " Gems  Successful escape!", Color3.fromRGB(110, 230, 255), "big")
+		Hud.notify("+" .. info.gems .. " Seashells  Successful escape!", Color3.fromRGB(110, 230, 255), "big")
 		if info.streak > 1 then
 			task.delay(0.6, function()
 				Hud.notify(info.streak .. "x Streak!", Color3.fromRGB(255, 200, 60))

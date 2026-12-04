@@ -360,6 +360,31 @@ def gem():
     L.declare_clips(root, [("Idle", 10, 60, True)])
 
 
+def seashell():
+    """Rare Seashell pickup found in the sea (2026-12-04): a coral-and-cream scallop with a pearl."""
+    root = prop("Seashell")
+    g = group("Seashell__Shell", root)
+    PINK, CREAM_S, DEEP = (255, 150, 140), (255, 228, 200), (230, 105, 120)
+    ribs = 9
+    for i in range(ribs):
+        a = -64 + i * (128 / (ribs - 1))
+        r = math.radians(a)
+        length = 1.55 - abs(a) / 64 * 0.35
+        c = PINK if i % 2 == 0 else CREAM_S
+        vox(g, (math.sin(r) * length / 2, 0, -0.55 + math.cos(r) * length / 2), (0.36, 0.34, length), c, rot=(0, a, 0))
+        # ridge tip: a darker cap on every pink rib
+        if i % 2 == 0:
+            vox(g, (math.sin(r) * (length - 0.05), -0.06, -0.55 + math.cos(r) * (length - 0.05)), (0.3, 0.3, 0.18), DEEP, rot=(0, a, 0))
+    vox(g, (0, 0, -0.62), (0.95, 0.4, 0.3), DEEP)  # hinge
+    vox(g, (-0.55, 0, -0.62), (0.32, 0.32, 0.26), PINK)  # ears
+    vox(g, (0.55, 0, -0.62), (0.32, 0.32, 0.26), PINK)
+    vox(g, (0, -0.32, -0.15), 0.5, (255, 250, 240), "neon", "ball")  # pearl
+    vox(g, (-0.08, -0.5, -0.05), 0.14, WHITE, "neon", "ball")
+    rest_key(g)
+    spin_bob(root, g, 10, frames=70, bob=0.3)
+    L.declare_clips(root, [("Idle", 10, 80, True)])
+
+
 def pearl_orb():
     root = prop("PearlOrb")
     p = group("PearlOrb__Pearl", root)
@@ -701,6 +726,7 @@ coin()
 gem()
 pearl_orb()
 crabs()
+seashell()
 podium()
 trophy()
 jump_pad()

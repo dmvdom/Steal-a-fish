@@ -40,9 +40,23 @@ end
 
 function Format.time(seconds: number): string
 	seconds = math.max(0, math.floor(seconds))
-	local m = math.floor(seconds / 60)
 	local s = seconds % 60
-	return string.format("%d:%02d", m, s)
+	if seconds >= 3600 then
+		return string.format("%d:%02d:%02d", math.floor(seconds / 3600), math.floor(seconds / 60) % 60, s)
+	end
+	return string.format("%d:%02d", math.floor(seconds / 60), s)
+end
+
+-- "3h 20m", "45m", "30s": a rough duration for labels.
+function Format.duration(seconds: number): string
+	seconds = math.max(0, math.floor(seconds))
+	if seconds >= 3600 then
+		local m = math.floor(seconds / 60) % 60
+		return math.floor(seconds / 3600) .. "h" .. (if m > 0 then " " .. m .. "m" else "")
+	elseif seconds >= 60 then
+		return math.floor(seconds / 60 + 0.5) .. "m"
+	end
+	return seconds .. "s"
 end
 
 return Format

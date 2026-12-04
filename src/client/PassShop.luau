@@ -178,7 +178,7 @@ local function build()
 		for i, key in S.ProductOrder do
 			local item = table.clone(S.Products[key])
 			if item.gems then
-				item.desc = "Gems for decor and tank skins. (Potions use Gems you earn by escaping.)"
+				item.desc = "Seashells for decor, tank skins and hatching eggs faster. (Potions use Seashells you earn.)"
 			end
 			card(i, "product", key, item)
 		end
@@ -187,7 +187,7 @@ local function build()
 end
 
 local tabButtons = {}
-for i, t in { { "passes", "Passes" }, { "extras", "Gems & Extras" } } do
+for i, t in { { "passes", "Passes" }, { "extras", "Seashells & Extras" } } do
 	tabButtons[t[1]] = Ui.button({ LayoutOrder = i, Size = UDim2.new(0.5, -4, 1, 0), Text = t[2], Parent = tabBar }, if i == 1 then T.CORAL else T.GLASS_DEEP, function()
 		tab = t[1]
 		for id, b in tabButtons do

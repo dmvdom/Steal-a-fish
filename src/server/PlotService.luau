@@ -270,10 +270,13 @@ local function renderTank(plot: Model, n: number, profile)
 		end)
 		title.Text = ClamBuilder.displayName(entry.rarity, entry.variant, entry.world)
 		title.TextColor3 = Config.Rarities[entry.rarity].color
-		local left = entry.placedAt + Net.hatchTime(profile, entry.rarity) - os.time()
+		local left = Net.hatchEnd(profile, entry) - os.time()
 		if left > 0 then
 			sub.Text = "Opening in " .. Format.time(left)
-			prompt.ActionText = "Hatching..."
+			prompt.ActionText = "Speed up"
+			if Net.hatchSlow(profile, entry) then
+				extra.Text = "Slow: needs Hatchery Tier " .. Config.zoneTier(entry.biome)
+			end
 		else
 			sub.Text = "READY! Hold E to open"
 			prompt.ActionText = "Open"
@@ -487,14 +490,19 @@ local function onTankPrompt(player: Player, plot: Model, n: number)
 			rarity = carry.rarity,
 			variant = carry.variant,
 			world = carry.world or 1,
+			biome = carry.biome, -- the zone it came from sets how long it takes (Net.hatchSecs)
 			placedAt = os.time(),
+			tut = if profile.tutorial == 3 then true else nil, -- the tutorial's first egg stays quick
 		}
 		advanceTutorial(player, profile, 3)
+		if Net.hatchSlow(profile, profile.tankContent[key]) then
+			local need = Config.zoneTier(carry.biome)
+			Net.notify(player, string.format("Deep-zone egg: %s to hatch. Hatchery Tier %d hatches it fast!", Format.duration(Net.hatchSecs(profile, profile.tankContent[key])), need), Color3.fromRGB(255, 200, 120))
+		end
 	elseif entry.kind == "clam" then
-		local left = entry.placedAt + Net.hatchTime(profile, entry.rarity) - os.time()
+		local left = Net.hatchEnd(profile, entry) - os.time()
 		if left > 0 then
-			Net.notify(player, "Opening in " .. Format.time(left), Color3.fromRGB(200, 230, 255))
-			return
+			return -- the client opens the hatch panel (Speed up / Hatch now) for this prompt
 		end
 		if not Net.hasRoom(profile, "tank") and not Net.hasRoom(profile, "inv") then
 			Net.notify(player, "Your Big Tank and inventory are full! Sell fish or upgrade first.", Color3.fromRGB(255, 120, 90), "big")
@@ -547,6 +555,87 @@ local function onTankPrompt(player: Player, plot: Model, n: number)
 	else
 		return
 	end
+	PlotService.renderAll(player)
+	Net.dirty(player)
+end
+
+---------------------------------------------------------------------------
+-- Seashells on a hatching egg: "speed" takes SPEED_UP_SECONDS off, "now" finishes it (and opens
+-- it). The client shows the price and asks first; the server re-checks everything.
+---------------------------------------------------------------------------
+function PlotService.hatchSkip(player: Player, n: number, action: string, maxCost: number?)
+	local plot = plotOf[player]
+	local profile = DataService.get(player)
+	if not plot or not profile then
+		return
+	end
+	local key = tostring(n)
+	local entry = profile.tankContent[key]
+	if not entry or entry.kind ~= "clam" then
+		return
+	end
+	local left = Net.hatchEnd(profile, entry) - os.time()
+	if left <= 0 then
+		onTankPrompt(player, plot, n)
+		return
+	end
+	local H = Config.Hatchery
+	local cost, cut
+	if action == "speed" then
+		if left <= H.SPEED_UP_SECONDS then
+			return -- the client offers Hatch now instead
+		end
+		cost, cut = H.SPEED_UP_SHELLS, H.SPEED_UP_SECONDS
+	elseif action == "now" then
+		cost, cut = Config.hatchNowCost(left), left
+	else
+		return
+	end
+	if maxCost and maxCost > 0 and cost > maxCost then
+		-- the price went up since the player confirmed (a minute ticked over): ask again
+		Net.notify(player, "The price changed to " .. cost .. " Seashells, tap again", Color3.fromRGB(255, 200, 80))
+		Net.dirty(player)
+		return
+	end
+	if not Net.spendGems(profile, cost, H.SKIP_USES_BOUGHT) then
+		local msg = if not H.SKIP_USES_BOUGHT and profile.gems >= cost
+			then "Skips need earned Seashells"
+			else string.format("You need %d Seashells (you have %d)", cost, profile.gems)
+		Net.notify(player, msg, Color3.fromRGB(255, 90, 90))
+		return
+	end
+	entry.skip = (entry.skip or 0) + cut
+	if action == "now" then
+		entry.skip += 1 -- clock rounding: it must be ready this second
+		Net.notify(player, "-" .. cost .. " Seashells  Hatched!", Color3.fromRGB(255, 200, 150))
+		onTankPrompt(player, plot, n) -- open it right away (the roll animation plays)
+	else
+		Net.notify(player, string.format("-%d Seashells  %s faster!", cost, Format.duration(cut)), Color3.fromRGB(255, 200, 150))
+		renderTank(plot, n, profile)
+	end
+	Net.dirty(player)
+end
+
+-- Hatchery tier upgrade (one per base, cash): deeper zones' eggs hatch at normal speed.
+function PlotService.upgradeHatchery(player: Player)
+	local profile = DataService.get(player)
+	if not profile then
+		return
+	end
+	local tier = profile.hatchTier or 1
+	if tier >= Config.Hatchery.MAX_TIER then
+		Net.notify(player, "Your hatchery is already max tier!", Color3.fromRGB(255, 200, 80))
+		return
+	end
+	local cost = Config.Hatchery.Cost[tier + 1]
+	if profile.cash < cost then
+		Net.notify(player, "You need " .. Format.cash(cost) .. " for Hatchery Tier " .. (tier + 1), Color3.fromRGB(255, 90, 90))
+		return
+	end
+	profile.cash -= cost
+	profile.hatchTier = tier + 1
+	local zones = Config.zonesForTier(tier + 1, true)
+	Net.notify(player, "Hatchery Tier " .. (tier + 1) .. "! Fast hatching for " .. table.concat(zones, ", "), Color3.fromRGB(120, 255, 200), "big")
 	PlotService.renderAll(player)
 	Net.dirty(player)
 end

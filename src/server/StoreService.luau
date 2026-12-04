@@ -290,7 +290,7 @@ MarketplaceService.ProcessReceipt = function(info)
 	end
 	local p = S.Products[key]
 	if p.gems then
-		Net.notify(player, "+" .. p.gems .. " Gems! Thanks!", Color3.fromRGB(200, 140, 255), "big")
+		Net.notify(player, "+" .. p.gems .. " Seashells! Thanks!", Color3.fromRGB(200, 140, 255), "big")
 	elseif key == "Fireworks" then
 		table.insert(fireQueue, { player = player, name = player.DisplayName })
 		runFireworks()

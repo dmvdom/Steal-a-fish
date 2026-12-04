@@ -20,6 +20,7 @@ require(script.LobbyService) -- Shell Square boards + top-thief hat (mini-games 
 local DecorService = require(script.DecorService)
 local TankSkinService = require(script.TankSkinService) -- Big Tank skins (skins chat)
 local StoreService = require(script.StoreService) -- Robux store: passes + products (store chat)
+local SeashellService = require(script.SeashellService) -- rare Seashell pickups in the sea
 local RunService = game:GetService("RunService")
 
 local lastRequest: { [Player]: number } = {}
@@ -63,6 +64,17 @@ function handlers.Upgrade(player: Player, what: any)
 	end
 end
 
+-- Seashells on a hatching egg: (hatchery number, "speed" | "now", price the player confirmed)
+function handlers.HatchSkip(player: Player, n: any, action: any, maxCost: any)
+	if type(n) == "number" and n >= 1 and n <= Config.HATCHERY_SPOTS and n % 1 == 0 and type(action) == "string" then
+		PlotService.hatchSkip(player, n, action, if type(maxCost) == "number" then maxCost else nil)
+	end
+end
+
+function handlers.UpgradeHatchery(player: Player)
+	PlotService.upgradeHatchery(player)
+end
+
 function handlers.BuyTank(player: Player)
 	PlotService.buyTank(player)
 end
@@ -96,7 +108,7 @@ function handlers.BuyPotion(player: Player, id: any)
 		if item.id == id then
 			-- potions take earned gems only (Robux gems are for cosmetics; see Net.spendGems)
 			if not Net.spendGems(profile, item.price, false) then
-				local msg = if profile.gems >= item.price then "Potions need earned Gems (bought Gems are for decor and skins)" else "You need " .. item.price .. " Gems"
+				local msg = if profile.gems >= item.price then "Potions need earned Seashells (bought Seashells are for decor, skins and hatching)" else "You need " .. item.price .. " Seashells"
 				Net.notify(player, msg, Color3.fromRGB(255, 90, 90))
 				return
 			end
@@ -156,6 +168,13 @@ function handlers.Debug(player: Player, what: any, arg: any)
 		profile.cash += tonumber(arg) or 10000000
 	elseif what == "gems" then
 		profile.gems += tonumber(arg) or 1000
+	elseif what == "shell" then
+		-- arg = zone index: a Seashell pickup next to you
+		local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		SeashellService.debugSpawn(tonumber(arg) or 1, hrp and hrp.Position)
+	elseif what == "hatchTier" then
+		profile.hatchTier = math.clamp(tonumber(arg) or 1, 1, Config.Hatchery.MAX_TIER)
+		PlotService.renderAll(player)
 	elseif what == "speed" then
 		profile.speed += tonumber(arg) or 1000000
 		SpeedService.refresh(player)
@@ -168,7 +187,9 @@ function handlers.Debug(player: Player, what: any, arg: any)
 		local n = tonumber(arg[1]) or 1
 		profile.tanks = math.max(profile.tanks, n)
 		if arg[2] == "clam" then
-			profile.tankContent[tostring(n)] = { kind = "clam", rarity = arg[3], variant = "Normal", placedAt = os.time() - (tonumber(arg[4]) or 0), world = 1 }
+			-- arg[5] = zone index (Config.Biomes) for zone hatch times
+			local biome = tonumber(arg[5])
+			profile.tankContent[tostring(n)] = { kind = "clam", rarity = arg[3], variant = "Normal", placedAt = os.time() - (tonumber(arg[4]) or 0), world = if biome then Config.Biomes[biome].world else 1, biome = biome }
 		elseif arg[2] == "fish" then
 			Net.addFish(profile, arg[3], arg[4] or "Normal")
 		else

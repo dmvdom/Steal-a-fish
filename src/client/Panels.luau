@@ -324,6 +324,16 @@ do
 		else
 			row(4, "Inventory", "Max level - " .. state.invCap .. " slots", "MAXED", Color3.fromRGB(120, 120, 140), function() end)
 		end
+		-- hatchery tier: deeper zones' eggs hatch at full speed (row 6, after rebirth)
+		local ht = state.hatchTier or 1
+		local H = Config.Hatchery
+		if ht < H.MAX_TIER then
+			row(6, "Hatchery Tier " .. ht .. " > " .. (ht + 1), "Full-speed hatching for " .. table.concat(Config.zonesForTier(ht + 1, true), ", ") .. " eggs", "Upgrade " .. Format.cash(H.Cost[ht + 1]), Color3.fromRGB(255, 150, 140), function()
+				Store.request("UpgradeHatchery")
+			end)
+		else
+			row(6, "Hatchery Tier " .. ht, "Max tier: every zone's eggs hatch at full speed", "MAXED", Color3.fromRGB(120, 120, 140), function() end)
+		end
 		local r = state.rebirths or 0
 		local unlock = ""
 		for _, w in Config.Worlds do
@@ -336,8 +346,8 @@ do
 		end)
 		for i, item in Config.GemShop do
 			local left = state.potions[item.id] or 0
-			local desc = item.desc .. " (earned Gems)" .. (if left > 0 then "  (active " .. Format.time(left) .. ")" else "")
-			row(5 + i, item.name, desc, item.price .. " Gems", Color3.fromRGB(60, 180, 255), function()
+			local desc = item.desc .. " (earned Seashells)" .. (if left > 0 then "  (active " .. Format.time(left) .. ")" else "")
+			row(6 + i, item.name, desc, "🐚 " .. item.price, Color3.fromRGB(60, 180, 255), function()
 				Store.request("BuyPotion", item.id)
 			end)
 		end
@@ -393,9 +403,9 @@ do
 			table.insert(rows, { id = id, owned = owned, buy = buy, where = where .. "  -  Sunset Decor Pack", pass = true })
 			return
 		end
-		local old = if featured then string.format("  (was %s)", if base.cash then Format.cash(base.cash) else base.gems .. " Gems") else ""
+		local old = if featured then string.format("  (was %s)", if base.cash then Format.cash(base.cash) else "🐚 " .. base.gems) else ""
 		local owned = Ui.label({ Position = UDim2.new(0, 90, 0, 42), Size = UDim2.new(1, -280, 0, 24), Text = where .. old, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(210, 210, 230), Parent = r })
-		local text = if currency == "gems" then amount .. " Gems" else Format.cash(amount :: number)
+		local text = if currency == "gems" then "🐚 " .. amount else Format.cash(amount :: number)
 		local buy = Ui.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(170, 50), Text = text }, if currency == "gems" then GEM_C else CASH_C, function()
 			Store.request("DecorBuy", id)
 		end)
@@ -489,7 +499,7 @@ do
 				text, color, active = "Put on", CASH_C, true
 			elseif row.price then
 				local gems = row.price.gems
-				text = if gems then gems .. " Gems" else Format.cash(row.price.cash)
+				text = if gems then "🐚 " .. gems else Format.cash(row.price.cash)
 				color = if gems then GEM_C else CASH_C
 				active = if gems then (state.gems or 0) >= gems else (state.cash or 0) >= row.price.cash
 			elseif row.pass then

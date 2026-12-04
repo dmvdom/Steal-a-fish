@@ -40,7 +40,7 @@ local function statRow(order: number, color: Color3, icon: string): TextLabel
 end
 local cashLabel = statRow(1, Color3.fromRGB(90, 200, 110), "$")
 local speedLabel = statRow(2, Color3.fromRGB(255, 170, 60), ">")
-local gemsLabel = statRow(3, Color3.fromRGB(80, 190, 235), "*")
+local gemsLabel = statRow(3, Color3.fromRGB(255, 150, 140), "🐚") -- Seashells (the gems currency)
 local potionLabel = Ui.label({
 	LayoutOrder = 4,
 	Size = UDim2.new(1, 0, 0, 20),
@@ -310,7 +310,7 @@ end
 local potionExpiry: { [string]: number } = {}
 
 local function refresh(state)
-	gemsLabel.Text = "Gems: " .. Format.short(state.gems) .. (if (state.rebirths or 0) > 0 then "   Rebirth " .. state.rebirths else "")
+	gemsLabel.Text = "Seashells: " .. Format.short(state.gems) .. (if (state.rebirths or 0) > 0 then "   Rebirth " .. state.rebirths else "")
 	speedLabel.Text = string.format("Speed: %s  (+%s/step)", Format.short(state.speed), Format.short(state.stepGain))
 	cashLabel.Text = Format.cash(state.cash) .. "  (" .. Format.cash(state.income) .. "/s)"
 	for id, left in state.potions do

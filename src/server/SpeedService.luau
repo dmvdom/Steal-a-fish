@@ -216,7 +216,7 @@ Net.Step.OnServerEvent:Connect(function(player)
 		if i > 1 and before < biome.recSpeed and profile.speed >= biome.recSpeed then
 			local reward = 25 * i * i
 			profile.gems += reward
-			Net.notify(player, "+" .. reward .. " Gems - You can now outrun the guardians of " .. biome.name .. "!", biome.accent, "big")
+			Net.notify(player, "+" .. reward .. " Seashells - You can now outrun the guardians of " .. biome.name .. "!", biome.accent, "big")
 		end
 	end
 	SpeedService.refresh(player)

@@ -304,7 +304,7 @@ local function dailyOdds(): string
 			table.insert(eggs, string.format("%s %d%%", r, math.floor(w / eggTotal * 100 + 0.5)))
 		end
 	end
-	return string.format("FREE DAILY CHEST\nCash %d%%  Gems %d%%  Egg %d%%\nEggs: %s", math.floor(t.cash / total * 100 + 0.5), math.floor(t.gems / total * 100 + 0.5), math.floor(t.egg / total * 100 + 0.5), table.concat(eggs, ", "))
+	return string.format("FREE DAILY CHEST\nCash %d%%  Seashells %d%%  Egg %d%%\nEggs: %s", math.floor(t.cash / total * 100 + 0.5), math.floor(t.gems / total * 100 + 0.5), math.floor(t.egg / total * 100 + 0.5), table.concat(eggs, ", "))
 end
 
 local function setupStalls()
@@ -315,7 +315,7 @@ local function setupStalls()
 	end
 	local gem, decor, statue, chest = spot("GemHut"), spot("DecorHut"), spot("RebirthStatue"), spot("DailyChest")
 	if gem then
-		promptAt(gem, "Shop", "Gem Shop", "Shop")
+		promptAt(gem, "Shop", "Seashell Shop", "Shop")
 	end
 	if decor then
 		promptAt(decor, "Shop", "Decor Shop", "Decor")

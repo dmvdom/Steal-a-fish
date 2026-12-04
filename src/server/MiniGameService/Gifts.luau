@@ -99,7 +99,7 @@ function Gifts.grant(player: Player, tier: string)
 		g.text = "+" .. Format.cash(g.amount)
 	elseif g.kind == "gems" then
 		profile.gems += g.amount
-		g.text = "+" .. g.amount .. " Gems"
+		g.text = "+" .. g.amount .. " Seashells"
 	else
 		profile.giftEggs = profile.giftEggs or {}
 		table.insert(profile.giftEggs, { rarity = g.rarity, variant = g.variant, world = g.world })
@@ -133,7 +133,7 @@ function Gifts.oddsText(): string
 		local function pct(w: number): number
 			return math.floor(w / total * 100 + 0.5)
 		end
-		table.insert(lines, string.format("%s: Cash %d%% / Gems %d%% / Egg %d%%", string.upper(tier), pct(t.cash), pct(t.gems), pct(t.egg)))
+		table.insert(lines, string.format("%s: Cash %d%% / Seashells %d%% / Egg %d%%", string.upper(tier), pct(t.cash), pct(t.gems), pct(t.egg)))
 		table.insert(lines, "   Egg: " .. table.concat(eggs, ", "))
 	end
 	table.insert(lines, "Featured game = 2 gifts!")
