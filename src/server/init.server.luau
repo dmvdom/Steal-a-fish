@@ -6,6 +6,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 -- Build the map first (no-op if Workspace.Map was already built and saved in the place).
 require(script.Map).build()
 require(script.Map.Plaza).ensure(workspace:WaitForChild("Map")) -- Shell Square at spawn (mini-games chat)
+require(script.Map.VipCabana).ensure(workspace.Map) -- VIP pass hangout by Shell Square (store chat)
 
 local DataService = require(script.DataService)
 local Net = require(script.Net)
@@ -18,6 +19,7 @@ local MiniGameService = require(script.MiniGameService)
 require(script.LobbyService) -- Shell Square boards + top-thief hat (mini-games chat)
 local DecorService = require(script.DecorService)
 local TankSkinService = require(script.TankSkinService) -- Big Tank skins (skins chat)
+local StoreService = require(script.StoreService) -- Robux store: passes + products (store chat)
 local RunService = game:GetService("RunService")
 
 local lastRequest: { [Player]: number } = {}
@@ -92,11 +94,12 @@ function handlers.BuyPotion(player: Player, id: any)
 	end
 	for _, item in Config.GemShop do
 		if item.id == id then
-			if profile.gems < item.price then
-				Net.notify(player, "You need " .. item.price .. " Gems", Color3.fromRGB(255, 90, 90))
+			-- potions take earned gems only (Robux gems are for cosmetics; see Net.spendGems)
+			if not Net.spendGems(profile, item.price, false) then
+				local msg = if profile.gems >= item.price then "Potions need earned Gems (bought Gems are for decor and skins)" else "You need " .. item.price .. " Gems"
+				Net.notify(player, msg, Color3.fromRGB(255, 90, 90))
 				return
 			end
-			profile.gems -= item.price
 			local now = os.time()
 			profile.potions[id] = math.max(profile.potions[id] or 0, now) + item.duration
 			Net.notify(player, item.name .. " activated!", Color3.fromRGB(200, 140, 255))
@@ -178,6 +181,12 @@ function handlers.Debug(player: Player, what: any, arg: any)
 		DecorService.render(player) -- the same rebuild that runs when you join
 	elseif what == "skins" then
 		TankSkinService.grantAll(player)
+	elseif what == "pass" then
+		StoreService.debugPass(player, arg, true) -- arg = pass key, e.g. "VIP"
+	elseif what == "unpass" then
+		StoreService.debugPass(player, arg, false)
+	elseif what == "product" then
+		StoreService.debugProduct(player, arg) -- arg = product key, e.g. "Gems150"
 	elseif what == "trophy" then
 		TankSkinService.grantTrophy(player, tostring(arg)) -- arg = boss name, e.g. "Captain Clamjaw"
 	end
@@ -201,6 +210,19 @@ function handlers.TankSkin(player: Player, action: any, id: any)
 	elseif action == "equip" then
 		TankSkinService.equip(player, id)
 	end
+end
+
+-- Robux store: ("pass" | "product", key) shows Roblox's purchase prompt (store chat)
+function handlers.StorePrompt(player: Player, kind: any, key: any)
+	StoreService.prompt(player, kind, key)
+end
+
+function handlers.Emote(player: Player, name: any)
+	StoreService.emote(player, name)
+end
+
+function handlers.Radio(player: Player, index: any)
+	StoreService.radio(player, index)
 end
 
 function handlers.Sync(player: Player)

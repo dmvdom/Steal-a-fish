@@ -42,6 +42,7 @@ HubLayout.spots = {
 	DecorHut = rim(122),
 	RebirthStatue = rim(-24, 29),
 	DailyChest = CFrame.lookAt(Vector3.new(CX - 31, 0, 24), Vector3.new(CX - 31, 0, 60)),
+	VipCabana = rim(180, 72), -- on the open sand west of the deck, between the base paths (store chat, Map/VipCabana.luau)
 }
 
 -- step 5: the portal row between the arch and the shore, facing the plaza

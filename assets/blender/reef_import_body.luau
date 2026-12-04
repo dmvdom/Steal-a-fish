@@ -1,4 +1,4 @@
-local KIT, IMPORT, ASSET = "ReefKit", "ReefKitImport", 131008795983209
+local KIT, IMPORT, ASSET = "ReefKit", "ReefKitImport", 89983351808302
 local SS = game:GetService("ServerStorage")
 local src = SS:FindFirstChild(IMPORT)
 assert(src, IMPORT .. " missing")

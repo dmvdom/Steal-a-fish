@@ -8,7 +8,8 @@
 # Writes assets/models/ReefKit.glb (+ ReefKit_manifest.json, ReefKit_import.luau for Studio),
 # src/shared/ReefModels.luau, assets/blender/ReefKit.blend and previews: assets/previews/ReefKit.png
 # (every piece in the two Shallow Reef sets + the mesh family recoloured for later zones) and
-# assets/previews/ReefKit_Scene.png (a small reef on the floor tile).
+# assets/previews/ReefKit_Scene.png (a small reef on the floor tile) and _zone_row0-6.png (the zone pieces;
+# stitch them into ReefKit_Zones.png with stitch_reef_previews.py, since Blender's Python has no PIL).
 # Conventions as build_models.py / make_landmarks.py: Roblox coordinates, 1 unit = 1 stud,
 # origin = bottom centre, front = -Z. Nothing collides (scenery must never block a nest or a run).
 import bpy, math, random, json, os, sys
@@ -36,6 +37,13 @@ BASE = {
     "Rock": (198, 160, 138), "RockDark": (146, 110, 112), "Crust": (255, 150, 96), "Moss": (120, 176, 120),
     "Sand": (244, 226, 188), "SandPatch": (242, 196, 178), "Pebbles": (186, 166, 162),
     "Glass": (90, 216, 200), "GlassWarm": (255, 186, 106), "Rubble": (255, 196, 188), "ShellBits": (250, 240, 224),
+    # zone pieces
+    "Kelp": (86, 160, 72), "KelpDark": (52, 110, 56), "Bulb": (226, 196, 70),
+    "Wood": (146, 104, 72), "WoodDark": (96, 70, 52), "Metal": (66, 68, 76), "Sail": (222, 210, 182), "Gold": (255, 200, 60),
+    "Basalt": (58, 50, 52), "Lava": (255, 112, 30),
+    "Crystal": (120, 220, 255), "CrystalDeep": (170, 120, 255), "Glow": (90, 255, 220),
+    "Bone": (232, 224, 204), "Stalk": (70, 58, 96),
+    "Candy": (255, 140, 196), "CandyStripe": (255, 250, 246),
 }
 
 
@@ -47,6 +55,7 @@ def pal(**over):
     return p
 
 
+DARK_SAND = dict(Sand=(62, 54, 54), SandPatch=(90, 60, 54), Pebbles=(40, 36, 38))
 PALETTES = {
     "ShallowPink": pal(),
     "ShallowOrange": pal(Coral=(255, 146, 70), CoralDeep=(214, 96, 52), CoralTip=(255, 222, 162),
@@ -54,47 +63,122 @@ PALETTES = {
                          Star=(255, 96, 120), Mantle=(70, 150, 230)),
     "KelpGreen": pal(Coral=(120, 176, 70), CoralDeep=(70, 120, 50), CoralTip=(232, 206, 92),
                      Anemone=(214, 196, 80), AnemoneBase=(80, 110, 60), Crust=(200, 170, 60),
-                     Rock=(120, 128, 104), RockDark=(80, 88, 72), Moss=(70, 140, 70),
-                     Sand=(150, 164, 112), SandPatch=(120, 140, 92), Pebbles=(110, 112, 100)),
+                     Rock=(120, 128, 104), RockDark=(80, 88, 72), Moss=(70, 140, 70), Grass=(70, 150, 80),
+                     Sand=(150, 164, 112), SandPatch=(120, 140, 92), Pebbles=(110, 112, 100), Star=(240, 170, 60)),
+    "KelpGold": pal(Coral=(232, 190, 70), CoralDeep=(170, 120, 40), CoralTip=(255, 236, 150),
+                    Anemone=(140, 200, 90), AnemoneBase=(110, 90, 50), Crust=(120, 180, 70),
+                    Rock=(120, 128, 104), RockDark=(80, 88, 72), Moss=(70, 140, 70), Grass=(70, 150, 80),
+                    Kelp=(130, 170, 60), KelpDark=(80, 120, 40), Bulb=(255, 210, 80),
+                    Sand=(150, 164, 112), SandPatch=(120, 140, 92), Pebbles=(110, 112, 100)),
     "KingdomViolet": pal(Coral=(176, 96, 236), CoralDeep=(120, 60, 180), CoralTip=(255, 220, 90),
                          Anemone=(80, 220, 230), AnemoneBase=(110, 70, 170), Crust=(255, 210, 70),
+                         Rock=(236, 190, 200), RockDark=(200, 150, 170), Moss=(120, 200, 160),
                          Sand=(246, 240, 244), SandPatch=(236, 214, 236)),
     "KingdomCyan": pal(Coral=(70, 214, 226), CoralDeep=(40, 140, 170), CoralTip=(255, 120, 200),
                        Anemone=(255, 220, 90), AnemoneBase=(40, 120, 150), Crust=(255, 120, 200),
+                       Rock=(236, 190, 200), RockDark=(200, 150, 170), Moss=(120, 200, 160),
                        Sand=(246, 240, 244), SandPatch=(214, 236, 240)),
+    "KingdomSun": pal(Coral=(255, 210, 60), CoralDeep=(230, 130, 40), CoralTip=(255, 90, 140),
+                      Anemone=(176, 96, 236), AnemoneBase=(200, 110, 60), Crust=(70, 214, 226),
+                      Rock=(236, 190, 200), RockDark=(200, 150, 170), Moss=(120, 200, 160),
+                      Sand=(246, 240, 244), SandPatch=(250, 230, 210)),
     "WreckRed": pal(Coral=(206, 54, 54), CoralDeep=(140, 30, 40), CoralTip=(255, 140, 116),
-                    Anemone=(255, 230, 200), AnemoneBase=(150, 40, 50), Crust=(230, 90, 60),
+                    Anemone=(255, 230, 200), AnemoneBase=(150, 40, 50), Crust=(214, 206, 190),
                     Rock=(120, 126, 136), RockDark=(80, 84, 96), Moss=(90, 120, 100),
-                    Sand=(130, 136, 148), SandPatch=(110, 112, 126), Pebbles=(96, 98, 108)),
+                    Sand=(130, 136, 148), SandPatch=(110, 112, 126), Pebbles=(96, 98, 108), Star=(220, 70, 60)),
     "VentEmber": pal(Coral=(255, 94, 40), CoralDeep=(150, 40, 30), CoralTip=(255, 196, 60),
                      Anemone=(255, 150, 40), AnemoneBase=(90, 40, 40), Crust=(255, 120, 40),
-                     Rock=(58, 50, 52), RockDark=(34, 30, 32), Moss=(90, 60, 50),
-                     Sand=(62, 54, 54), SandPatch=(90, 60, 54), Pebbles=(40, 36, 38), neon=["CoralTip"]),
+                     Rock=(58, 50, 52), RockDark=(34, 30, 32), Moss=(90, 60, 50), Grass=(120, 70, 50),
+                     Star=(255, 80, 30), Shell=(120, 100, 96), Mantle=(255, 120, 40),
+                     neon=["CoralTip"], **DARK_SAND),
     "CrystalTeal": pal(Coral=(150, 90, 255), CoralDeep=(90, 50, 170), CoralTip=(70, 236, 222),
                        Anemone=(200, 140, 255), AnemoneBase=(70, 50, 120), Crust=(70, 236, 222),
-                       Rock=(70, 64, 92), RockDark=(46, 42, 62), Moss=(80, 90, 130),
-                       Sand=(64, 60, 82), SandPatch=(84, 74, 112), Pebbles=(54, 50, 70), neon=["CoralTip", "Crust"]),
+                       Rock=(70, 64, 92), RockDark=(46, 42, 62), Moss=(80, 90, 130), Grass=(80, 120, 160),
+                       Shell=(200, 200, 225), Mantle=(70, 236, 222), Crystal=(110, 220, 255), CrystalDeep=(170, 120, 255),
+                       Sand=(64, 60, 82), SandPatch=(84, 74, 112), Pebbles=(54, 50, 70),
+                       neon=["CoralTip", "Crust", "Crystal", "CrystalDeep", "Mantle"]),
     "AbyssGlow": pal(Coral=(40, 60, 120), CoralDeep=(24, 30, 70), CoralTip=(90, 255, 230),
                      Anemone=(120, 255, 200), AnemoneBase=(30, 40, 80), Crust=(160, 120, 255),
-                     Rock=(40, 42, 64), RockDark=(24, 26, 42), Moss=(40, 70, 90),
-                     Sand=(30, 32, 52), SandPatch=(40, 40, 70), Pebbles=(30, 30, 44), neon=["CoralTip", "Anemone", "Crust"]),
+                     Rock=(40, 42, 64), RockDark=(24, 26, 42), Moss=(40, 70, 90), Grass=(40, 90, 110),
+                     Shell=(70, 76, 100), Mantle=(140, 80, 255), Star=(255, 80, 220), StarDots=(90, 255, 230),
+                     Crystal=(140, 80, 255), CrystalDeep=(40, 230, 255), Glow=(90, 255, 230),
+                     Sand=(30, 32, 52), SandPatch=(40, 40, 70), Pebbles=(30, 30, 44),
+                     neon=["CoralTip", "Anemone", "Crust", "Mantle", "StarDots", "Crystal", "CrystalDeep"]),
+    # Cosmic Depths
+    "NebulaPink": pal(Coral=(255, 110, 230), CoralDeep=(150, 60, 190), CoralTip=(255, 240, 140),
+                      Anemone=(120, 200, 255), AnemoneBase=(90, 60, 160), Crust=(120, 200, 255),
+                      Rock=(80, 66, 130), RockDark=(52, 42, 90), Moss=(120, 90, 200), Grass=(140, 110, 230),
+                      Crystal=(255, 120, 255), CrystalDeep=(120, 200, 255), Glow=(255, 240, 140),
+                      Sand=(70, 55, 120), SandPatch=(110, 70, 160), Pebbles=(150, 140, 200), Glass=(255, 240, 140),
+                      neon=["CoralTip", "Crust", "Crystal", "CrystalDeep"]),
+    "NebulaBlue": pal(Coral=(110, 170, 255), CoralDeep=(60, 80, 190), CoralTip=(255, 140, 255),
+                      Anemone=(255, 140, 255), AnemoneBase=(60, 60, 150), Crust=(255, 240, 140),
+                      Rock=(80, 66, 130), RockDark=(52, 42, 90), Moss=(120, 90, 200), Grass=(110, 140, 230),
+                      Crystal=(120, 200, 255), CrystalDeep=(255, 120, 255), Glow=(120, 200, 255),
+                      Sand=(70, 55, 120), SandPatch=(60, 70, 150), Pebbles=(150, 140, 200), Glass=(120, 220, 255),
+                      neon=["CoralTip", "Crust", "Crystal", "CrystalDeep"]),
+    "AsteroidRock": pal(Coral=(150, 150, 170), CoralDeep=(100, 100, 120), CoralTip=(120, 220, 255),
+                        Anemone=(200, 140, 255), AnemoneBase=(70, 70, 90), Crust=(120, 220, 255),
+                        Rock=(96, 92, 104), RockDark=(60, 58, 68), Moss=(140, 110, 200), Grass=(120, 110, 170),
+                        Crystal=(120, 220, 255), CrystalDeep=(200, 140, 255),
+                        Sand=(80, 76, 92), SandPatch=(60, 58, 74), Pebbles=(110, 106, 120),
+                        neon=["CoralTip", "Crust", "Crystal", "CrystalDeep"]),
+    "BlackHole": pal(Coral=(30, 20, 50), CoralDeep=(16, 10, 30), CoralTip=(190, 90, 255),
+                     Anemone=(255, 90, 200), AnemoneBase=(20, 14, 34), Crust=(190, 90, 255),
+                     Rock=(30, 26, 44), RockDark=(16, 14, 26), Moss=(70, 40, 120), Grass=(60, 40, 110),
+                     Crystal=(190, 90, 255), CrystalDeep=(255, 90, 200), Glow=(190, 90, 255), Stalk=(30, 24, 50),
+                     Sand=(22, 18, 34), SandPatch=(40, 26, 64), Pebbles=(34, 30, 48),
+                     neon=["CoralTip", "Anemone", "Crust", "Crystal", "CrystalDeep"]),
+    # Dream Rift
+    "CandyPink": pal(Coral=(255, 150, 200), CoralDeep=(240, 100, 160), CoralTip=(255, 255, 255),
+                     Anemone=(140, 230, 210), AnemoneBase=(255, 190, 220), Crust=(140, 230, 210),
+                     Rock=(255, 210, 230), RockDark=(240, 170, 200), Moss=(140, 230, 210), Grass=(140, 230, 190),
+                     Star=(255, 220, 90), Candy=(255, 120, 190), CandyStripe=(255, 255, 255),
+                     Kelp=(255, 170, 210), KelpDark=(255, 255, 255), Bulb=(140, 230, 210),
+                     Sand=(255, 220, 240), SandPatch=(220, 240, 255), Pebbles=(255, 190, 220), Glass=(140, 230, 210)),
+    "CandyMint": pal(Coral=(130, 230, 200), CoralDeep=(80, 190, 170), CoralTip=(255, 255, 255),
+                     Anemone=(255, 150, 200), AnemoneBase=(150, 220, 255), Crust=(255, 220, 90),
+                     Rock=(220, 240, 255), RockDark=(180, 210, 240), Moss=(255, 190, 220), Grass=(255, 170, 210),
+                     Star=(255, 150, 200), Candy=(110, 220, 190), CandyStripe=(255, 255, 255),
+                     Kelp=(150, 230, 200), KelpDark=(255, 255, 255), Bulb=(255, 150, 200),
+                     Sand=(255, 220, 240), SandPatch=(255, 240, 200), Pebbles=(200, 230, 255), Glass=(255, 150, 200)),
+    "GlitchNeon": pal(Coral=(60, 255, 120), CoralDeep=(20, 120, 70), CoralTip=(255, 60, 220),
+                      Anemone=(60, 220, 255), AnemoneBase=(30, 40, 60), Crust=(255, 60, 220),
+                      Rock=(40, 50, 70), RockDark=(24, 30, 44), Moss=(60, 255, 120), Grass=(60, 220, 255),
+                      Crystal=(60, 255, 120), CrystalDeep=(255, 60, 220), Glow=(60, 220, 255), Stalk=(30, 40, 60),
+                      Sand=(34, 40, 56), SandPatch=(40, 70, 90), Pebbles=(60, 70, 90), Glass=(60, 255, 120),
+                      neon=["CoralTip", "Crust", "Crystal", "CrystalDeep", "Glass"]),
+    "VoidWhite": pal(Coral=(24, 24, 30), CoralDeep=(10, 10, 14), CoralTip=(240, 240, 255),
+                     Anemone=(240, 240, 255), AnemoneBase=(16, 16, 22), Crust=(200, 200, 255),
+                     Rock=(26, 26, 32), RockDark=(12, 12, 16), Moss=(60, 60, 80), Grass=(50, 50, 70),
+                     Crystal=(240, 240, 255), CrystalDeep=(160, 160, 255), Glow=(240, 240, 255), Stalk=(20, 20, 28),
+                     Sand=(222, 226, 242), SandPatch=(196, 202, 228), Pebbles=(40, 40, 52), Glass=(200, 200, 255),
+                     neon=["CoralTip", "Anemone", "Crust", "Crystal", "CrystalDeep", "Glass"]),
 }
 
 ZONES = {
     "Shallow Reef": ["ShallowPink", "ShallowOrange"],
-    "Kelp Forest": ["KelpGreen"],
-    "Coral Kingdom": ["KingdomViolet", "KingdomCyan", "ShallowPink"],
+    "Kelp Forest": ["KelpGreen", "KelpGold"],
+    "Coral Kingdom": ["KingdomViolet", "KingdomCyan", "KingdomSun", "ShallowPink"],
     "Sunken Ship": ["WreckRed"],
     "Volcanic Vents": ["VentEmber"],
     "Crystal Cave": ["CrystalTeal"],
     "Abyssal Trench": ["AbyssGlow"],
+    "Nebula Shallows": ["NebulaPink", "NebulaBlue"],
+    "Asteroid Reef": ["AsteroidRock", "NebulaBlue"],
+    "Black Hole Trench": ["BlackHole"],
+    "Candy Lagoon": ["CandyPink", "CandyMint"],
+    "Glitch Fields": ["GlitchNeon"],
+    "The Void": ["VoidWhite"],
 }
 
 MATERIAL = {
     "Rock": "Rock", "RockDark": "Rock", "Sand": "Sand", "SandPatch": "Sand", "Pebbles": "Pebble",
     "Shell": "Marble", "ShellBits": "Marble", "Pearl": "Marble", "Moss": "Grass",
+    "Wood": "Wood", "WoodDark": "WoodPlanks", "Metal": "Metal", "Sail": "Fabric", "Gold": "Foil",
+    "Basalt": "Basalt", "Lava": "Neon", "Glow": "Neon", "Bone": "Marble",
 }
-TRANSPARENCY = {"Glass": 0.25, "GlassWarm": 0.25}
+TRANSPARENCY = {"Glass": 0.25, "GlassWarm": 0.25, "Crystal": 0.15}
 
 ITEMS = []
 
@@ -266,7 +350,7 @@ def tube_coral():
     tubes = part(m, "Tubes", "Coral")
     rims = part(m, "Rims", "CoralTip")
     inside = part(m, "Inside", "CoralDeep")
-    for k in range(7):
+    for k in range(8):
         a = TAU * k / 7 + rng.uniform(-0.3, 0.3)
         d = 0.0 if k == 0 else rng.uniform(0.55, 1.0)
         r = rng.uniform(0.34, 0.55)
@@ -417,7 +501,7 @@ def rock_cluster():
     blobs = [((0, 1.2, 0), 2.4), ((2.3, 0.8, 0.6), 1.8), ((-2.1, 0.7, -0.5), 1.9), ((0.7, 0.6, -2.0), 1.5), ((-0.5, 2.4, 0.3), 1.4)]
     for c, r in blobs:
         blob(rock, c, r, scale=(1, 0.75, 1), jitter=0.12, subdiv=3, floor=0.0, rot=rng.uniform(0, TAU))
-    for _ in range(7):
+    for _ in range(8):
         a = rng.uniform(0, TAU)
         blob(dark, (math.cos(a) * 3.2, 0.2, math.sin(a) * 2.4), rng.uniform(0.45, 0.85), scale=(1, 0.7, 1), jitter=0.25, subdiv=1, floor=0.0)
     crust_and_moss(crust, moss, blobs, 16, 7)
@@ -503,10 +587,10 @@ def floor_tile():
     for _ in range(14):
         x, z = rnd(1)
         scallop(shells, x, z, rng.uniform(0.35, 0.6), rng.uniform(0, TAU))
-    for _ in range(7):
+    for _ in range(8):
         x, z = rnd(1)
         scallop(pink, x, z, rng.uniform(0.3, 0.5), rng.uniform(0, TAU))
-    for _ in range(7):  # cone shells lying on their side
+    for _ in range(8):  # cone shells lying on their side
         x, z = rnd(1)
         a = rng.uniform(0, TAU)
         y = floor_y(x, z) + 0.12
@@ -528,6 +612,499 @@ def floor_tile():
         for _ in range(rng.randint(2, 5)):
             x, z = gx + rng.uniform(-1, 1), gz + rng.uniform(-1, 1)
             blob(peb, (x, floor_y(x, z), z), rng.uniform(0.16, 0.34), scale=(1, 0.55, 1), jitter=0.15, subdiv=1)
+
+
+# ---------------------------------------------------------------------------------------------
+# Zone signature pieces (step 3). Same role system: every zone recolours them from its palette.
+# ---------------------------------------------------------------------------------------------
+def lumpy_column(p, base, top, r0, r1, n=6, jitter=0.15, floor=0.0):
+    """A lumpy tapering column of blobs from base to top."""
+    b, t = Vector(base), Vector(top)
+    for k in range(n):
+        f = k / max(1, n - 1)
+        c = b.lerp(t, f) + Vector((rng.uniform(-0.2, 0.2), 0, rng.uniform(-0.2, 0.2))) * r0
+        r = r0 + (r1 - r0) * f
+        blob(p, tuple(c), r, scale=(1, 0.9, 1), jitter=jitter, subdiv=2, floor=floor)
+
+
+def kelp_tall():
+    m = item("KelpTall", "Clump of three giant kelp stalks, 12-18 tall, with long blades and golden floats. Sways (Stipe, Blades, Bulbs).",
+             True, sway=["Stipe", "Blades", "Bulbs"])
+    stipe = part(m, "Stipe", "KelpDark")
+    blades = part(m, "Blades", "Kelp")
+    bulbs = part(m, "Bulbs", "Bulb")
+    for k in range(3):
+        a = TAU * k / 3 + rng.uniform(-0.4, 0.4)
+        bx, bz = math.cos(a) * 0.9, math.sin(a) * 0.9
+        H = rng.uniform(12, 18)
+        ph = rng.uniform(0, TAU)
+        pts = []
+        for i in range(13):
+            t = i / 12
+            pts.append((bx + math.sin(t * 4 + ph) * 0.8 * t, H * t, bz + math.cos(t * 3 + ph) * 0.6 * t))
+        stipe.tube(pts, [0.22 - 0.1 * i / 12 for i in range(13)], segs=6)
+        for i in range(2, 12):
+            q = Vector(pts[i])
+            side = 1 if i % 2 == 0 else -1
+            ang = a + side * 1.3 + rng.uniform(-0.3, 0.3)
+            d = Vector((math.cos(ang), 0, math.sin(ang)))
+            L = rng.uniform(2.4, 3.6) * (1.1 - 0.4 * i / 12)
+            bulbs.ico(tuple(q + d * 0.25), 0.28, 1)
+            bp = [tuple(q + d * (0.3 + L * s) + Vector((0, L * s * 0.7 - 0.25 * L * s * s, 0))) for s in (0, 0.25, 0.5, 0.75, 1.0)]
+            ribbon(blades, bp, [0.25, 0.75, 0.85, 0.6, 0.1], (-d.z, 0.0, d.x))
+        blades.ico(pts[-1], 0.3, 1)
+    blob(stipe, (0, 0.1, 0), 0.9, scale=(1.4, 0.5, 1.4), jitter=0.2, subdiv=1, floor=0.0)
+
+
+def coral_spire():
+    m = item("CoralSpire", "Towering coral spire, about 15 tall: a lumpy pillar with branching arms, crust and pale tips. Coral Kingdom landmark.", True)
+    sp = part(m, "Spire", "Coral")
+    arms = part(m, "Arms", "CoralDeep")
+    tips = part(m, "Tips", "CoralTip")
+    crust = part(m, "Crust", "Crust")
+    blobs = []
+    lean = Vector((rng.uniform(-0.15, 0.15), 1, rng.uniform(-0.15, 0.15))).normalized()
+    for k in range(9):
+        f = k / 8
+        c = lean * (14 * f) + Vector((math.sin(f * 5) * 0.6, 0, math.cos(f * 4) * 0.5))
+        r = 2.6 - 1.9 * f
+        blob(sp, tuple(c), r, scale=(1, 0.95, 1), jitter=0.12, subdiv=2, floor=0.0)
+        blobs.append((tuple(c), r))
+    tips.ico(tuple(lean * 15.2), 0.7, 2)
+    for k in range(8):
+        c, r = blobs[rng.randint(1, 7)]
+        a = rng.uniform(0, TAU)
+        d = Vector((math.cos(a), 0.9, math.sin(a))).normalized()
+        b = Vector(c) + Vector((math.cos(a), 0, math.sin(a))) * r * 0.8
+        pts = [b, b + d * 1.3, b + d * 2.2 + Vector((0, 1.2, 0)), b + d * 2.6 + Vector((0, 2.4, 0))]
+        arms.tube([tuple(q) for q in pts], [0.5, 0.42, 0.35, 0.28], segs=7)
+        tips.ico(tuple(pts[-1]), 0.4, 1)
+    crust_and_moss(crust, crust, blobs, 18, 0)
+
+
+def coral_arch():
+    m = item("CoralArch", "Coral-rock arch, about 18 wide and 12 tall with ~11 clear underneath (nothing collides, swim straight through). Coral Kingdom landmark.", True)
+    rock = part(m, "Rock", "Rock")
+    coral = part(m, "Coral", "Coral")
+    tips = part(m, "Tips", "CoralTip")
+    moss = part(m, "Moss", "Moss")
+    blobs = []
+    R = 7.5
+    for k in range(15):
+        a = math.pi * k / 14
+        c = (math.cos(a) * R, math.sin(a) * R * 1.2 + 0.6, rng.uniform(-0.3, 0.3))
+        r = 2.0 - 0.6 * math.sin(a)
+        blob(rock, c, r, scale=(1, 1, 1.1), jitter=0.15, subdiv=2, floor=0.0)
+        blobs.append((c, r))
+    for _ in range(9):
+        c, r = rng.choice(blobs[3:12])
+        base = Vector(c) + Vector((0, r * 0.85, 0))
+        for s in range(3):
+            a = rng.uniform(0, TAU)
+            d = Vector((math.cos(a) * 0.5, 1, math.sin(a) * 0.5)).normalized()
+            pts = [base, base + d * 0.9, base + d * 1.8 + Vector((math.cos(a) * 0.3, 0, math.sin(a) * 0.3))]
+            coral.tube([tuple(q) for q in pts], [0.3, 0.24, 0.18], segs=6)
+            tips.ico(tuple(pts[-1]), 0.26, 1)
+    crust_and_moss(moss, moss, blobs, 0, 10)
+
+
+def shipwreck():
+    m = item("Shipwreck", "Sunken ship, about 44 long: a tilted broken hull with exposed ribs, a snapped mast with a torn sail, "
+             "barnacles and red coral. Sunken Ship landmark (nothing collides).", True)
+    hull = part(m, "Hull", "WoodDark")
+    planks = part(m, "Planks", "Wood")
+    mast = part(m, "Mast", "Wood")
+    sail = part(m, "Sail", "Sail")
+    metal = part(m, "Metal", "Metal")
+    crust = part(m, "Barnacles", "Crust")
+    coral = part(m, "Coral", "Coral")
+    L, Wd, D = 22.0, 6.0, 6.5
+    tilt = math.radians(14)
+
+    def T(x, y, z):  # roll the ship onto its side a little, sunk 1.5 into the floor
+        yy, zz = y * math.cos(tilt) - z * math.sin(tilt), y * math.sin(tilt) + z * math.cos(tilt)
+        return (x, yy - 1.5 + 2.5, zz)
+
+    def hull_pt(u, v):
+        x = -L + 2 * L * u
+        k = max(0.12, 1 - abs(x / L) ** 2.2)
+        bow = 1 + 0.35 * max(0, x / L)
+        phi = math.pi * v
+        z = Wd * k * math.cos(phi)
+        y = D - D * math.sin(phi) * k ** 0.5 * bow * 0.9
+        return T(x, y, z)
+
+    NU, NV = 28, 12
+    pts = [[hull_pt(i / NU, j / NV) for j in range(NV + 1)] for i in range(NU + 1)]
+    hole = lambda i, j: 15 <= i <= 22 and j <= 5 and not (i in (15, 22) or j == 0)
+    for flip in (False, True):
+        vs = [[hull.vv(q) for q in row] for row in pts]
+        for i in range(NU):
+            for j in range(NV):
+                if hole(i, j):
+                    continue
+                quad = [vs[i][j], vs[i + 1][j], vs[i + 1][j + 1], vs[i][j + 1]]
+                hull.f(list(reversed(quad)) if flip else quad)
+    # exposed ribs across the hole
+    for i in range(16, 22, 2):
+        planks.tube([pts[i][j] for j in range(0, 7)], 0.22, segs=5)
+    # deck planks over the front half and the rail
+    for i in range(0, 14):
+        a, b = pts[i], pts[i + 1]
+        x0, x1 = a[0][0], b[0][0]
+        k = max(0.12, 1 - abs(((x0 + x1) / 2) / L) ** 2.2)
+        y0 = D - 0.05
+        c0, c1 = T(x0, y0, -Wd * k * 0.92), T(x0, y0, Wd * k * 0.92)
+        planks.dquad(c0, c1, T(x1, y0, Wd * k * 0.92), T(x1, y0, -Wd * k * 0.92))
+    # raised stern cabin with dark windows, and a bowsprit
+    for (x0, x1, h, w) in ((-21.0, -13.0, 4.5, 4.6), (-20.0, -15.0, 2.6, 3.6)):
+        y0 = D - 0.1 + (0 if h > 3 else 4.4)
+        corners = [T(x0, y0, -w), T(x1, y0, -w), T(x1, y0, w), T(x0, y0, w)]
+        tops = [T(x0, y0 + h, -w), T(x1, y0 + h, -w), T(x1, y0 + h, w), T(x0, y0 + h, w)]
+        for a, b in ((0, 1), (1, 2), (2, 3), (3, 0)):
+            hull.dquad(corners[a], corners[b], tops[b], tops[a])
+        planks.dquad(*tops)
+    for z in (-3.0, -1.0, 1.0, 3.0):
+        metal.dquad(T(-13.05, D + 1.2, z - 0.5), T(-13.05, D + 1.2, z + 0.5), T(-13.05, D + 2.6, z + 0.5), T(-13.05, D + 2.6, z - 0.5))
+    mast.cyl(T(20.5, D + 0.5, 0), T(28.0, D + 3.6, 0), 0.35, 0.18, segs=6)
+    hull.tube([pts[i][0] for i in range(NU + 1)], 0.3, segs=5)
+    hull.tube([pts[i][NV] for i in range(NU + 1)], 0.3, segs=5)
+    # snapped mast + torn sail
+    mb = Vector(T(-4, D, 0))
+    up = Vector(T(0, 1, 0)) - Vector(T(0, 0, 0))
+    mt = mb + up * 14
+    mast.cyl(tuple(mb), tuple(mt), 0.55, 0.42, segs=8)
+    yard = mt - up * 2.5
+    side = Vector((0, 0, 1))
+    mast.cyl(tuple(yard - side * 6), tuple(yard + side * 6), 0.25, 0.25, segs=6)
+    mast.cyl(tuple(mt), tuple(mt + Vector((2.5, 1.2, 0.6))), 0.42, 0.2, segs=6)  # splintered top
+    def sail_pt(u, v):
+        q = yard + side * (-5.5 + 11 * u) - up * (8 * v) + Vector((0.9 * math.sin(math.pi * v) + 0.3 * math.sin(u * 9), 0, 0))
+        return tuple(q)
+    srows = [[sail_pt(i / 10, j / 8) for j in range(9)] for i in range(11)]
+    for flip in (False, True):
+        vs = [[sail.vv(q) for q in row] for row in srows]
+        for i in range(10):
+            for j in range(8):
+                if j >= 5 and (i * 7 + j * 3) % 5 < 2:  # torn holes at the bottom
+                    continue
+                quad = [vs[i][j], vs[i + 1][j], vs[i + 1][j + 1], vs[i][j + 1]]
+                sail.f(list(reversed(quad)) if flip else quad)
+    # cannons poking from the side, a few portholes, barnacles and red coral
+    for x in (-12, -6, 0, 6):
+        k = max(0.12, 1 - abs(x / L) ** 2.2)
+        p0 = Vector(T(x, D * 0.55, Wd * k * 0.98))
+        metal.cyl(tuple(p0), tuple(p0 + Vector((0, 0.15, 1.6))), 0.42, 0.34, segs=8)
+    for _ in range(40):
+        i, j = rng.randint(1, NU - 1), rng.randint(2, NV - 2)
+        if hole(i, j):
+            continue
+        blob(crust, pts[i][j], rng.uniform(0.18, 0.4), scale=(1, 0.7, 1), jitter=0.1, subdiv=1)
+    for _ in range(10):
+        i = rng.randint(2, NU - 2)
+        base = Vector(pts[i][rng.choice((1, NV - 1))])
+        for s in range(3):
+            a = rng.uniform(0, TAU)
+            d = Vector((math.cos(a) * 0.6, 1, math.sin(a) * 0.6)).normalized()
+            q = [base, base + d * 0.8, base + d * 1.6]
+            coral.tube([tuple(x) for x in q], [0.22, 0.17, 0.12], segs=5)
+
+
+def barrel():
+    m = item("Barrel", "Old wooden barrel lying half-buried, about 2.4 long, with iron hoops.", False)
+    wood = part(m, "Wood", "Wood")
+    metal = part(m, "Metal", "Metal")
+    N = 8
+    for i in range(N):
+        t0, t1 = i / N, (i + 1) / N
+        r0 = 0.9 + 0.18 * math.sin(math.pi * t0)
+        r1 = 0.9 + 0.18 * math.sin(math.pi * t1)
+        wood.cyl((-1.2 + 2.4 * t0, 1.0, 0), (-1.2 + 2.4 * t1, 1.0, 0), r0, r1, segs=12, caps=(i in (0, N - 1)))
+    for t in (0.12, 0.5, 0.88):
+        r = 0.9 + 0.18 * math.sin(math.pi * t) + 0.04
+        x = -1.2 + 2.4 * t
+        metal.cyl((x - 0.08, 1.0, 0), (x + 0.08, 1.0, 0), r, r, segs=12)
+
+
+def crate():
+    m = item("Crate", "Wooden cargo crate, about 2.6 a side, with dark plank edges. Sinks a little into the floor.", False)
+    wood = part(m, "Wood", "Wood")
+    dark = part(m, "Edges", "WoodDark")
+    wood.cbox(0, 0, 0, 2.5, 2.5, 2.5, cut=0.05, bevel=0.05)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            dark.cbox(sx * 1.2, 0, sz * 1.2, 0.3, 2.6, 0.3, cut=0.04, bevel=0.03)
+    for y in (0.0, 2.35):
+        dark.cbox(0, y, -1.27, 2.6, 0.25, 0.08, cut=0.02, bevel=0.0)
+        dark.cbox(0, y, 1.27, 2.6, 0.25, 0.08, cut=0.02, bevel=0.0)
+
+
+def cannon():
+    m = item("Cannon", "Fallen ship's cannon on a broken wooden carriage, about 4 long.", False)
+    metal = part(m, "Metal", "Metal")
+    wood = part(m, "Wood", "WoodDark")
+    wood.cbox(0, 0.3, 0, 2.6, 0.7, 1.4, cut=0.08, bevel=0.06)
+    for sx in (-0.9, 0.9):
+        for sz in (-0.8, 0.8):
+            wood.cyl((sx, 0.45, sz), (sx, 0.45, sz + (0.2 if sz > 0 else -0.2)), 0.45, 0.45, segs=10)
+    metal.cyl((-1.6, 1.25, 0), (2.4, 1.35, 0), 0.55, 0.38, segs=12)
+    metal.cyl((2.3, 1.35, 0), (2.55, 1.35, 0), 0.46, 0.46, segs=12)
+    metal.ico((-1.75, 1.25, 0), 0.4, 1)
+    for x in (-1.0, 0.4, 1.6):
+        metal.cyl((x - 0.07, 1.3, 0), (x + 0.07, 1.3, 0), 0.6 - 0.05 * x, 0.6 - 0.05 * x, segs=12)
+
+
+def anchor():
+    m = item("Anchor", "Big rusty anchor leaning on the floor with a run of chain, about 6 tall.", True)
+    metal = part(m, "Metal", "Metal")
+    crust = part(m, "Barnacles", "Crust")
+    lean = Vector((0.35, 1, 0)).normalized()
+    b = Vector((0, 0.9, 0))
+    top = b + lean * 5.2
+    metal.cyl(tuple(b), tuple(top), 0.28, 0.24, segs=8)
+    metal.cyl(tuple(top - lean * 0.9 + Vector((0, 0, -1.4))), tuple(top - lean * 0.9 + Vector((0, 0, 1.4))), 0.18, 0.18, segs=6)
+    ring = [tuple(top + lean * 0.5 + Vector((math.cos(a) * 0.5, math.sin(a) * 0.5, 0))) for a in [TAU * k / 12 for k in range(12)]]
+    metal.tube(ring, 0.1, segs=5, loop=True)
+    arms = [tuple(b + Vector((math.cos(a) * 2.0, 1.4 - math.sin(a) * 1.6, 0))) for a in [math.radians(d) for d in range(200, 341, 14)]]
+    metal.tube(arms, 0.24, segs=7)
+    for q in (arms[0], arms[-1]):
+        metal.cyl(q, tuple(Vector(q) + Vector((0, 0.7, 0))), 0.3, 0.02, segs=6)
+    for k in range(9):  # chain links lying away from the ring
+        c = Vector((3.0 + k * 0.62, 0.15, 0.4 * math.sin(k)))
+        rot = (k % 2) * math.pi / 2
+        link = [tuple(c + Vector((math.cos(a) * 0.38, math.sin(a) * 0.2 * math.cos(rot) + 0.2, math.sin(a) * 0.2 * math.sin(rot)))) for a in [TAU * j / 10 for j in range(10)]]
+        metal.tube(link, 0.07, segs=4, loop=True)
+    for _ in range(12):
+        f = rng.uniform(0, 1)
+        q = b + lean * 5 * f + Vector((rng.uniform(-0.25, 0.25), 0, rng.uniform(-0.25, 0.25)))
+        blob(crust, tuple(q), rng.uniform(0.1, 0.22), jitter=0.1, subdiv=1)
+
+
+def treasure():
+    m = item("Treasure", "Half-open treasure chest spilling gold coins, about 3 wide.", False)
+    wood = part(m, "Wood", "Wood")
+    metal = part(m, "Metal", "Metal")
+    gold = part(m, "Gold", "Gold")
+    wood.cbox(0, 0, 0, 3.0, 1.5, 1.9, cut=0.08, bevel=0.06)
+    for x in (-1.2, 1.2):
+        metal.cbox(x, 0, 0, 0.18, 1.55, 1.98, cut=0.03, bevel=0.02)
+    # lid hinged at the back, open ~60 degrees
+    ang = math.radians(62)
+    def lid(u, v):
+        x = -1.5 + 3.0 * u
+        a = math.pi * v
+        lz, ly = -0.95 + 0.95 * (1 - math.cos(a)), 0.45 * math.sin(a)
+        dz, dy = lz + 0.95, ly
+        z = -0.95 + dz * math.cos(ang) - dy * math.sin(ang)
+        y = 1.5 + dz * math.sin(ang) + dy * math.cos(ang)
+        return (x, y, z)
+    grid_surface(wood, lid, 6, 8, double=True)
+    gold.ico((0, 1.45, 0), 1.0, 2, scale=(1.35, 0.35, 0.8), jitter=0.15)
+    for _ in range(18):
+        a, d = rng.uniform(0, TAU), rng.uniform(1.4, 2.6)
+        x, z = math.cos(a) * d, math.sin(a) * d * 0.7 - 0.3
+        if abs(x) < 1.6 and abs(z) < 1.0:
+            z += 1.4
+        gold.cyl((x, 0.02, z), (x + 0.02, 0.14, z), 0.22, 0.22, segs=8)
+
+
+def vent_chimney():
+    m = item("VentChimney", "Hydrothermal vent chimney, about 10 tall: knobbly basalt with glowing lava cracks and a glowing mouth "
+             "(put smoke / bubbles at the top). Volcanic Vents landmark.", True, extra={"mouth": True})
+    bas = part(m, "Basalt", "Basalt")
+    lava = part(m, "Lava", "Lava")
+    blobs = []
+    for k in range(8):
+        f = k / 7
+        c = (math.sin(f * 3) * 0.5, f * 9.0, math.cos(f * 2.5) * 0.4)
+        r = 2.6 - 1.5 * f
+        blob(bas, c, r, scale=(1, 0.8, 1), jitter=0.2, subdiv=2, floor=0.0)
+        blobs.append((c, r))
+    top = Vector(blobs[-1][0]) + Vector((0, blobs[-1][1] * 0.7, 0))
+    lava.cyl(tuple(top - Vector((0, 0.3, 0))), tuple(top + Vector((0, 0.25, 0))), 0.75, 0.6, segs=10)
+    for _ in range(9):  # lava seams running down the sides
+        c, r = rng.choice(blobs[:6])
+        a = rng.uniform(0, TAU)
+        q0 = Vector(c) + Vector((math.cos(a), 0, math.sin(a))) * r * 0.97
+        pts = [q0 + Vector((math.cos(a) * 0.05 * s, -0.5 * s, math.sin(a) * 0.05 * s)) for s in range(4)]
+        lava.tube([tuple(p) for p in pts], 0.12, segs=4)
+    for _ in range(6):
+        a, d = rng.uniform(0, TAU), rng.uniform(2.5, 4)
+        blob(bas, (math.cos(a) * d, 0.1, math.sin(a) * d), rng.uniform(0.5, 1.0), scale=(1, 0.6, 1), jitter=0.25, subdiv=1, floor=0.0)
+
+
+def basalt_columns():
+    m = item("BasaltColumns", "Cluster of hexagonal basalt columns, 2-8 tall, about 7 wide. Volcanic Vents.", True)
+    bas = part(m, "Basalt", "Basalt")
+    top = part(m, "Tops", "RockDark")
+    for k in range(13):
+        a, d = rng.uniform(0, TAU), rng.uniform(0, 3.0) if k else 0
+        cx, cz = math.cos(a) * d, math.sin(a) * d
+        h = rng.uniform(2, 8) * (1 - d / 5)
+        r = rng.uniform(0.7, 1.0)
+        bas.cyl((cx, 0, cz), (cx, h, cz), r, r, segs=6, phase=rng.uniform(0, 1))
+        top.cyl((cx, h, cz), (cx, h + 0.15, cz), r * 0.95, r * 0.85, segs=6)
+
+
+def lava_crack():
+    m = item("LavaCrack", "Glowing lava crack in the floor, about 12 long and 0.3 tall, with a dark rim.", False)
+    lava = part(m, "Lava", "Lava")
+    rim = part(m, "Rim", "Basalt")
+    pts = []
+    x = -6.0
+    z = 0.0
+    while x < 6:
+        pts.append((x, z))
+        x += rng.uniform(0.6, 1.2)
+        z = max(-1.5, min(1.5, z + rng.uniform(-0.6, 0.6)))
+    for (x0, z0), (x1, z1) in zip(pts[:-1], pts[1:]):
+        w0 = 0.25 + 0.2 * rng.random()
+        up_face(lava, [(x0, 0.12, z0 - w0), (x1, 0.12, z1 - w0), (x1, 0.12, z1 + w0), (x0, 0.12, z0 + w0)])
+        for s in (-1, 1):
+            rim.cbox((x0 + x1) / 2, 0, (z0 + z1) / 2 + s * (w0 + 0.25), abs(x1 - x0) + 0.4, 0.25, 0.4, cut=0.05, bevel=0.05,
+                     rot=-math.atan2(z1 - z0, x1 - x0))
+
+
+def crystal_cluster():
+    m = item("CrystalCluster", "Cluster of pointed hexagonal crystals on a rock, about 5 wide and 6 tall. Glows in cave / trench palettes.", True)
+    cr = part(m, "Crystals", "Crystal")
+    cr2 = part(m, "CrystalsDeep", "CrystalDeep")
+    rock = part(m, "Rock", "RockDark")
+    blob(rock, (0, 0.2, 0), 1.6, scale=(1.3, 0.55, 1.2), jitter=0.2, subdiv=2, floor=0.0)
+    for k in range(9):
+        a = TAU * k / 9 + rng.uniform(-0.2, 0.2)
+        tiltv = 0.0 if k == 0 else rng.uniform(0.25, 0.65)
+        d = Vector((math.cos(a) * tiltv, 1, math.sin(a) * tiltv)).normalized()
+        b = Vector((math.cos(a) * 0.6 * (k > 0), 0.4, math.sin(a) * 0.6 * (k > 0)))
+        h = rng.uniform(2.5, 5.5) if k else 6.0
+        r = rng.uniform(0.35, 0.6)
+        p = cr if k % 3 else cr2
+        p.cyl(tuple(b), tuple(b + d * h), r, r * 0.9, segs=6)
+        p.cyl(tuple(b + d * h), tuple(b + d * (h + r * 1.8)), r * 0.9, 0.01, segs=6)
+
+
+def stalagmite():
+    m = item("Stalagmite", "Rock stalagmite, about 8 tall, ringed with drips. Flip it to hang from a ceiling (Stalactite).", True)
+    rock = part(m, "Rock", "Rock")
+    drips = part(m, "Drips", "RockDark")
+    for k in range(8):
+        f = k / 6
+        blob(rock, (math.sin(f * 3) * 0.3, f * 7.0, 0), 1.9 * (1 - f) + 0.3, scale=(1, 0.9, 1), jitter=0.15, subdiv=2, floor=0.0)
+    for k in range(5):
+        y = 0.8 + k * 1.3
+        r = 1.9 * (1 - y / 7) + 0.45
+        drips.cyl((0, y, 0), (0, y + 0.25, 0), r, r * 0.95, segs=10)
+
+
+def glow_mushroom():
+    m = item("GlowMushroom", "Little clump of four glowing mushrooms, about 3 wide and 3 tall.", False)
+    stem = part(m, "Stems", "Shell")
+    cap = part(m, "Caps", "Crystal")
+    spots = part(m, "Spots", "Glow")
+    for k in range(4):
+        a, d = TAU * k / 4 + rng.uniform(-0.3, 0.3), 0.0 if k == 0 else rng.uniform(0.7, 1.2)
+        x, z = math.cos(a) * d, math.sin(a) * d
+        h = 2.6 if k == 0 else rng.uniform(1.0, 2.0)
+        r = 1.0 if k == 0 else rng.uniform(0.5, 0.8)
+        stem.cyl((x, 0, z), (x, h, z), 0.2 * r + 0.08, 0.15 * r + 0.06, segs=8)
+        cap.ico((x, h, z), r, 2, scale=(1, 0.5, 1), jitter=0.04)
+        for s in range(5):
+            b = TAU * s / 5 + k
+            spots.ico((x + math.cos(b) * r * 0.55, h + r * 0.38, z + math.sin(b) * r * 0.55), 0.11 * r + 0.04, 1)
+
+
+def whale_skull():
+    m = item("WhaleSkull", "Giant whale skull, about 16 long, lying on the floor with dark eye sockets. Abyssal Trench.", True)
+    bone = part(m, "Bone", "Bone")
+    dark = part(m, "Sockets", "RockDark")
+    blob(bone, (0, 2.2, 5.5), 1.0, scale=(3.0, 2.3, 2.8), jitter=0.05, subdiv=3, floor=0.0)
+    for s in (-1, 1):
+        jaw = [(s * 3.2, 0.7, 5.0), (s * 3.0, 0.6, 0.5), (s * 2.0, 0.5, -4.5), (s * 0.5, 0.45, -9.0)]
+        bone.tube(jaw, [0.8, 0.65, 0.5, 0.35], segs=8)
+        bone.ico((s * 2.6, 2.6, 4.2), 1.1, 2, scale=(0.7, 0.9, 1))
+        dark.ico((s * 3.15, 2.7, 4.2), 0.75, 2, scale=(0.35, 0.8, 0.8))
+        bone.tube([(s * 1.2, 2.6, 3.5), (s * 0.9, 2.0, -1.5), (s * 0.35, 1.3, -7.5)], [0.8, 0.55, 0.3], segs=8)
+    for k in range(6):  # teeth / baleen stubs along the lower jaw
+        for s in (-1, 1):
+            z = 3.0 - k * 1.8
+            x = s * (3.0 - 0.25 * k)
+            bone.cyl((x, 0.9, z), (x * 0.95, 1.7, z), 0.18, 0.04, segs=5)
+
+
+def ribcage():
+    m = item("Ribcage", "Giant whale ribcage: a spine of vertebrae with ribs arching to the floor, about 36 long and 13 tall. Swim through it. Abyssal Trench.", True)
+    bone = part(m, "Bone", "Bone")
+    spine = []
+    for k in range(15):
+        z = -18 + k * 2.6
+        y = 11.0 + 1.6 * math.sin(k / 14 * math.pi) - 0.0
+        spine.append((0, y, z))
+        bone.ico((0, y, z), 1.0, 1, scale=(1.1, 0.9, 0.7), jitter=0.05)
+    bone.tube(spine, 0.55, segs=8)
+    for k in range(2, 13, 1):
+        sx, sy, sz = spine[k]
+        span = 6.5 + 1.5 * math.sin(k / 14 * math.pi)
+        for s in (-1, 1):
+            pts = [(s * 0.6, sy, sz)]
+            for t in (0.25, 0.5, 0.75, 1.0):
+                a = t * math.pi * 0.62
+                pts.append((s * span * math.sin(a) * 1.05, sy - (sy - 0.3) * (1 - math.cos(a)) ** 1.15 / (1 - math.cos(math.pi * 0.62)) ** 1.15, sz + 0.6 * t))
+            bone.tube(pts, [0.45, 0.42, 0.38, 0.32, 0.26], segs=6)
+
+
+def glow_stalk():
+    m = item("GlowStalk", "Clump of bioluminescent stalks, 3-6 tall, each with a glowing bulb. Sways (Stalks, Bulbs).", False, sway=["Stalks", "Bulbs"])
+    st = part(m, "Stalks", "Stalk")
+    gl = part(m, "Bulbs", "Glow")
+    for k in range(6):
+        a, d = rng.uniform(0, TAU), rng.uniform(0, 1.0)
+        x, z = math.cos(a) * d, math.sin(a) * d
+        h = rng.uniform(3, 6)
+        lean = rng.uniform(0, TAU)
+        pts = [(x + math.cos(lean) * 0.6 * t * t, h * t, z + math.sin(lean) * 0.6 * t * t) for t in (0, 0.33, 0.66, 1.0)]
+        st.tube(pts, [0.14, 0.12, 0.1, 0.08], segs=5)
+        gl.ico(pts[-1], rng.uniform(0.3, 0.45), 2, scale=(1, 1.2, 1))
+
+
+def lollipop():
+    m = item("Lollipop", "Giant swirl lollipop stuck in the sand, about 8 tall. Candy Lagoon.", True)
+    stick = part(m, "Stick", "CandyStripe")
+    candy = part(m, "Candy", "Candy")
+    stripe = part(m, "Swirl", "CandyStripe")
+    stick.cyl((0, 0, 0), (0, 5.4, 0), 0.22, 0.22, segs=8)
+    c = Vector((0, 6.4, 0))
+    candy.cyl(tuple(c - Vector((0, 0, 0.35))), tuple(c + Vector((0, 0, 0.35))), 2.0, 2.0, segs=24)
+    for s in (-1, 1):
+        sp = []
+        for i in range(60):
+            t = i / 59
+            a = t * TAU * 3 + (0 if s > 0 else math.pi)
+            r = 0.15 + 1.75 * t
+            sp.append((math.cos(a) * r, c.y + math.sin(a) * r, s * 0.36))
+        stripe.tube(sp, [0.08 + 0.12 * (i / 59) for i in range(60)], segs=5)
+
+
+def glitch_cubes():
+    m = item("GlitchCubes", "Glitched cube stack, about 6 tall: cubes knocked out of line with thin glowing slices and a few "
+             "loose pixels hovering above. Glitch Fields / The Void.", True)
+    cubes = part(m, "Cubes", "Coral")
+    dark = part(m, "Dark", "CoralDeep")
+    glow = part(m, "Slices", "CoralTip")
+    y = 0.0
+    for k in range(5):
+        s_ = 2.4 - 0.35 * k
+        ox, oz = rng.uniform(-0.5, 0.5), rng.uniform(-0.5, 0.5)
+        (cubes if k % 2 == 0 else dark).cbox(ox, y, oz, s_, s_ * 0.8, s_, cut=0.04, bevel=0.0, rot=rng.uniform(-0.3, 0.3))
+        glow.cbox(ox + rng.uniform(-0.3, 0.3), y + s_ * 0.8, oz, s_ * 1.15, 0.1, s_ * 0.5, cut=0.02, bevel=0.0, rot=rng.uniform(-0.6, 0.6))
+        y += s_ * 0.8 + 0.12
+    for _ in range(9):
+        a, d = rng.uniform(0, TAU), rng.uniform(0.5, 2.2)
+        sz = rng.uniform(0.25, 0.55)
+        (glow if rng.random() < 0.4 else cubes).cbox(math.cos(a) * d, y + rng.uniform(0.3, 2.0), math.sin(a) * d, sz, sz, sz, cut=0.02, bevel=0.0)
+    for _ in range(5):
+        a, d = rng.uniform(0, TAU), rng.uniform(1.8, 3.0)
+        sz = rng.uniform(0.5, 1.0)
+        dark.cbox(math.cos(a) * d, 0, math.sin(a) * d, sz, sz, sz, cut=0.03, bevel=0.0, rot=rng.uniform(0, 1))
 
 
 # ---------------------------------------------------------------------------------------------
@@ -765,6 +1342,36 @@ def render_previews():
     for k in range(4):
         place("Starfish", OX + S.uniform(-15, 15), 0, S.uniform(0, 12), S.uniform(0, 360), S.uniform(0.7, 1.1), S.choice(["ShallowPink", "ShallowOrange"]))
     shoot(cam, cam_data, (OX + 6, 13, 30), (OX, 2.5, -8), 28, os.path.join(previews, "ReefKit_Scene.png"), 1800, 1000)
+    # 3. the zone pieces, each in its zone's colours, on that zone's floor
+    for o in list(bpy.data.objects):
+        if o.name.startswith("P_"):
+            o.hide_render = True
+            for ch in o.children:
+                ch.hide_render = True
+    ZX = 1000
+    rows = [
+        ("KelpGreen", ["KelpTall", "RockCluster", "SeaGrass", "BranchCoral", "KelpTall"]),
+        ("KingdomViolet", ["CoralSpire", "CoralArch", "Clam", "FanCoral", "CoralSpire"]),
+        ("WreckRed", ["Shipwreck", "Barrel", "Crate", "Cannon", "Anchor", "Treasure"]),
+        ("VentEmber", ["VentChimney", "BasaltColumns", "LavaCrack", "TubeCoral", "VentChimney"]),
+        ("CrystalTeal", ["CrystalCluster", "Stalagmite", "GlowMushroom", "CrystalCluster", "Anemone"]),
+        ("AbyssGlow", ["Ribcage", "WhaleSkull", "GlowStalk", "Anemone", "CrystalCluster"]),
+        ("CandyPink", ["Lollipop", "KelpTall", "BrainCoral", "BranchCoral", "Lollipop"]),
+        ("GlitchNeon", ["GlitchCubes", "CrystalCluster", "GlitchCubes", "BasaltColumns", "GlowStalk"]),
+    ]
+    for r, (palette, names) in enumerate(rows):
+        z0 = -r * 60
+        for tx in range(-1, 3):
+            place("Floor", ZX + tx * TILE, 0, z0, 0, 1.0, palette)
+        x = ZX - 40
+        for name in names:
+            info = next(i for m, i in ITEMS if i["id"] == name)
+            w = info["bboxMax"][0] - info["bboxMin"][0]
+            place(name, x + w / 2, 0, z0, 0, 1.0, palette)
+            x += w + 4
+        info0 = x
+        mid = (ZX - 40 + info0) / 2
+        shoot(cam, cam_data, (mid, 16, z0 + 44), (mid, 4, z0), 24, os.path.join(previews, f"_zone_row{r}.png"), 1000, 520)
     print("PREVIEWS done")
 
 
@@ -781,6 +1388,9 @@ def main():
     rock_cluster()
     rock_spire()
     floor_tile()
+    for build in (kelp_tall, coral_spire, coral_arch, shipwreck, barrel, crate, cannon, anchor, treasure, vent_chimney,
+                  basalt_columns, lava_crack, crystal_cluster, stalagmite, glow_mushroom, whale_skull, ribcage, glow_stalk, lollipop, glitch_cubes):
+        build()
     export_and_write()
     render_previews()
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, "blender", "ReefKit.blend"))

@@ -405,6 +405,7 @@ end
 Config.START_CASH = 100
 Config.START_TANKS = 4
 Config.MAX_TANKS = 12
+Config.HATCHERY_SPOTS = 14 -- 12 bought with cash + 2 with the +2 Hatcheries pass (Config.Store)
 Config.MAX_EQUIPPED = 3
 Config.CARRY_SLOW = 0.92
 Config.MAX_WALKSPEED = 110
@@ -547,6 +548,48 @@ Config.TankSkins = {
 	},
 	Shine = { BambooHut = 0, CoralReef = 1, PirateGalleon = 2, SunsetGlass = 3, CrystalCavern = 4, AbyssRune = 5, GoldenThrone = 6, ClamjawWreck = 7, MatriarchLantern = 8, TidewyrmStorm = 9, MoonlitPearl = 4, AuroraJelly = 5, SunsetKoi = 6 }, -- last 3: Tide Glass Skins pass
 	COOLDOWN = 0.5, -- seconds between skin buys / switches
+}
+
+---------------------------------------------------------------------------
+-- Robux store (store chat; design + fairness notes in the Brain: 20 Plans/Game passes.md).
+-- Cosmetic or convenience only: nothing sold changes Speed, guardians, eggs per trip or the Big
+-- Tank. id = 0 means "not created on the Creator Dashboard yet": the store shows it as coming
+-- soon and never prompts a purchase. Prices are what to set on the dashboard (shown in the panel).
+---------------------------------------------------------------------------
+Config.Store = {
+	PassOrder = { "VIP", "FastHatch", "AutoCollect", "ExtraHatcheries", "BigBackpack", "Radio", "Emotes", "TideSkins", "SunsetDecor" },
+	Passes = {
+		VIP = { id = 0, price = 249, name = "VIP", desc = "VIP chat tag, gold base sign, the VIP Cabana in Shell Square and +10% cash" },
+		FastHatch = { id = 0, price = 149, name = "Fast Hatch", desc = "Eggs hatch 2x faster" },
+		AutoCollect = { id = 0, price = 199, name = "Auto-Collect", desc = "Your cash collects itself, no walk to the pad" },
+		ExtraHatcheries = { id = 0, price = 249, name = "+2 Hatcheries", desc = "Two extra hatchery spots at your base (14 total)" },
+		BigBackpack = { id = 0, price = 99, name = "Big Backpack", desc = "+30 inventory slots for fish kept aside" },
+		Radio = { id = 0, price = 99, name = "Lagoon Radio", desc = "A shell radio at your base with beach tunes" },
+		Emotes = { id = 0, price = 79, name = "Emote Pack", desc = "4 extra emotes on the emote wheel" },
+		TideSkins = { id = 0, price = 299, name = "Tide Glass Skins", desc = "3 Big Tank skins you can only get here" },
+		SunsetDecor = { id = 0, price = 199, name = "Sunset Decor Pack", desc = "6 glowing decor pieces you can only get here" },
+	},
+	ProductOrder = { "Gems150", "Gems650", "Gems1400", "Gems3600", "Fireworks" },
+	Products = {
+		Gems150 = { id = 0, price = 49, name = "150 Gems", gems = 150 },
+		Gems650 = { id = 0, price = 199, name = "650 Gems", gems = 650 },
+		Gems1400 = { id = 0, price = 399, name = "1,400 Gems", gems = 1400 },
+		Gems3600 = { id = 0, price = 899, name = "3,600 Gems", gems = 3600 },
+		Fireworks = { id = 0, price = 25, name = "Sunset Fireworks", desc = "A fireworks show over your base, with your name in the sky" },
+	},
+	VIP_INCOME = 0.10, -- +10% cash income (a fifth of one rebirth's +50%)
+	HATCH_MULT = 0.5, -- Fast Hatch: hatch time x0.5
+	BACKPACK_SLOTS = 30,
+	EXTRA_HATCHERIES = 2, -- hatchery spots 13 and 14 (MAX_TANKS + 1, + 2)
+	AUTO_COLLECT_EVERY = 10, -- seconds between automatic collects (with one quiet notification)
+	FIREWORKS_COOLDOWN = 20, -- seconds between shows on one server (queued, never refused)
+	-- Bought gems spend only on cosmetics (decor, tank skins). Potions spend earned gems only.
+	-- Pass-only content: ids filled in when the models / clips exist (hidden until then).
+	TideSkins = { "MoonlitPearl", "AuroraJelly", "SunsetKoi" },
+	SunsetDecor = { "LanternArch", "KoiPond", "PearlLamp", "SunsetGate", "JellyLamp", "GlowShellBench" },
+	FreeEmotes = { "Cheer", "Victory", "Flip" }, -- the emote wheel for everyone
+	PassEmotes = { "Dance", "Flex", "FishingCast", "BellyFlop" }, -- Emote Pack (clips from the assets chat)
+	RadioTracks = {} :: { { name: string, id: number } }, -- original tracks only; uploaded by you
 }
 
 ---------------------------------------------------------------------------

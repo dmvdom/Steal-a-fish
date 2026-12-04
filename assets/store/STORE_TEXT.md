@@ -1,0 +1,45 @@
+# Steal a Fish: store text for the Creator Dashboard
+
+Everything to paste or upload when you create the passes and products. Claude doesn't create, price or upload anything on Roblox: those steps are yours. When an item is created, send its ID back to the store chat, which puts it into `Config.Store` (`src/shared/Config.luau`). Until then, the in-game store shows that item as "SOON".
+
+Design and fairness notes: Brain → `20 Plans/Game passes.md`.
+
+## Game thumbnail (1920×1080)
+Pick one or more (Roblox lets you rotate several):
+- `Thumbnail_1_Shore.png` (or `Thumbnail_1_Shore_BlueLegs.png`, same shot with blue legs): the runner (a classic yellow, blue and green Roblox avatar) escapes under the coral arch with a glowing egg, with the Giant Sea Turtle right behind.
+- `Thumbnail_2_ShellSquare.png`: Shell Square with the fountain egg, the runner and the turtle charging in from the sea.
+- `Thumbnail_3_LochNess.png`: the Loch Ness Monster lunging through the coral arch.
+
+## Game passes (Creator Dashboard → your experience → Monetization → Passes)
+
+| Icon | Name | Price | Description |
+|---|---|---|---|
+| `icons/VIP.png` | VIP | R$249 | A gold VIP chat tag, a gold trim on your base sign, entry to the VIP Cabana in Shell Square, and +10% cash from your fish. |
+| `icons/FastHatch.png` | Fast Hatch | R$149 | Your eggs hatch twice as fast. Same fish, same odds, less waiting. |
+| `icons/AutoCollect.png` | Auto-Collect | R$199 | Your cash collects itself every few seconds. No more walking back to the pad. |
+| `icons/ExtraHatcheries.png` | +2 Hatcheries | R$249 | Two bonus hatchery spots at your base (14 in total), so you can hatch more eggs at once. |
+| `icons/BigBackpack.png` | Big Backpack | R$99 | 30 more inventory slots for the fish you keep aside. |
+| `icons/Radio.png` | Lagoon Radio | R$99 | A shell radio at your base that plays our beach tunes. Visitors can mute it. |
+| `icons/Emotes.png` | Emote Pack | R$79 | Four extra emotes for the emote wheel: Dance, Flex, Fishing Cast and Belly Flop. |
+| `icons/TideSkins.png` | Tide Glass Skins | R$299 | Three Big Tank skins you can only get here: Moonlit Pearl, Aurora Jelly and Sunset Koi. |
+| `icons/SunsetDecor.png` | Sunset Decor Pack | R$199 | Six glowing decor pieces for your base that you can only get here: Lantern Arch, Koi Pond, Pearl Lamp, Sunset Gate, Jelly Lamp and Glow Shell Bench. |
+
+## Developer products (Monetization → Developer Products)
+
+| Icon | Name | Price | Description |
+|---|---|---|---|
+| `icons/Gems150.png` | 150 Gems | R$49 | 150 Gems for decor and Big Tank skins. |
+| `icons/Gems650.png` | 650 Gems | R$199 | 650 Gems for decor and Big Tank skins. |
+| `icons/Gems1400.png` | 1,400 Gems | R$399 | 1,400 Gems for decor and Big Tank skins. |
+| `icons/Gems3600.png` | 3,600 Gems | R$899 | 3,600 Gems for decor and Big Tank skins. |
+| `icons/Fireworks.png` | Sunset Fireworks | R$25 | A fireworks show over your base that the whole server sees, with your name in the sky. |
+
+Bought Gems buy decor and Big Tank skins only. Potions (luck, treadmill and shark repellent) use the Gems you earn by escaping, so nothing sold helps you outrun a guardian.
+
+## After you create them
+Send the store chat the IDs, for example "VIP 123456, Fast Hatch 234567, …". It will:
+- put them in `Config.Store`;
+- set each item's `icon` to the uploaded image's ID, if you want the in-game store cards to use the icons;
+- test a real prompt in Studio.
+
+Studio test purchases are free and don't charge you.

@@ -318,7 +318,7 @@ do
 			row(3, "Big Tank", "Max level - " .. state.bigTankCap .. " fish slots", "MAXED", Color3.fromRGB(120, 120, 140), function() end)
 		end
 		if state.invCost then
-			row(4, "Inventory  Lv " .. state.invLevel, string.format("%d > %d slots for fish kept aside", state.invCap, Config.invCap(state.invLevel + 1)), "Upgrade " .. Format.cash(state.invCost), Color3.fromRGB(255, 170, 50), function()
+			row(4, "Inventory  Lv " .. state.invLevel, string.format("%d > %d slots for fish kept aside", state.invCap, Config.invCap(state.invLevel + 1) + (state.invBonus or 0)), "Upgrade " .. Format.cash(state.invCost), Color3.fromRGB(255, 170, 50), function()
 				Store.request("Upgrade", "inv")
 			end)
 		else
@@ -336,7 +336,7 @@ do
 		end)
 		for i, item in Config.GemShop do
 			local left = state.potions[item.id] or 0
-			local desc = item.desc .. (if left > 0 then "  (active " .. Format.time(left) .. ")" else "")
+			local desc = item.desc .. " (earned Gems)" .. (if left > 0 then "  (active " .. Format.time(left) .. ")" else "")
 			row(5 + i, item.name, desc, item.price .. " Gems", Color3.fromRGB(60, 180, 255), function()
 				Store.request("BuyPotion", item.id)
 			end)
@@ -384,6 +384,15 @@ do
 		decorPreview(r, id)
 		Ui.label({ Position = UDim2.new(0, 90, 0, 8), Size = UDim2.new(1, -280, 0, 30), Text = item.name, TextXAlignment = Enum.TextXAlignment.Left, Parent = r })
 		local where = if item.zone == "tank" then "Big Tank" else "Deck"
+		if not amount then -- pass-only piece (Sunset Decor Pack): no price, the button opens the pass
+			local owned = Ui.label({ Position = UDim2.new(0, 90, 0, 42), Size = UDim2.new(1, -280, 0, 24), Text = where .. "  -  Sunset Decor Pack", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(210, 210, 230), Parent = r })
+			local buy = Ui.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(170, 50), Text = "Pass" }, GEM_C, function()
+				Store.request("StorePrompt", "pass", "SunsetDecor")
+			end)
+			buy.Parent = r
+			table.insert(rows, { id = id, owned = owned, buy = buy, where = where .. "  -  Sunset Decor Pack", pass = true })
+			return
+		end
 		local old = if featured then string.format("  (was %s)", if base.cash then Format.cash(base.cash) else base.gems .. " Gems") else ""
 		local owned = Ui.label({ Position = UDim2.new(0, 90, 0, 42), Size = UDim2.new(1, -280, 0, 24), Text = where .. old, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(210, 210, 230), Parent = r })
 		local text = if currency == "gems" then amount .. " Gems" else Format.cash(amount :: number)
@@ -405,9 +414,9 @@ do
 		local sw = Ui.panel({ Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(68, 68), Parent = r }, Color3.fromRGB(tint[1], tint[2], tint[3]))
 		Ui.label({ Size = UDim2.fromScale(1, 1), Text = tostring(Config.TankSkins.Shine[id] or 0), TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 0, Parent = sw })
 		Ui.label({ Position = UDim2.new(0, 90, 0, 8), Size = UDim2.new(1, -280, 0, 30), Text = def.name, TextXAlignment = Enum.TextXAlignment.Left, Parent = r })
-		local sub = if def.trophy then "Boss trophy: beat " .. def.trophy elseif def.default then "Free starter skin" else "Big Tank skin"
+		local sub = if def.trophy then "Boss trophy: beat " .. def.trophy elseif def.default then "Free starter skin" elseif def.pass then "Tide Glass Skins pass" else "Big Tank skin"
 		local info = Ui.label({ Position = UDim2.new(0, 90, 0, 42), Size = UDim2.new(1, -280, 0, 24), Text = sub, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(210, 210, 230), Parent = r })
-		local row = { id = id, price = price, trophy = def.trophy, default = def.default, info = info, sub = sub }
+		local row = { id = id, price = price, trophy = def.trophy, default = def.default, pass = def.pass, info = info, sub = sub }
 		row.buy = Ui.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(170, 50), Text = "" }, SKIN_C, function()
 			local s = Store.state
 			if not s then
@@ -418,6 +427,8 @@ do
 				Store.request("TankSkin", "equip", id)
 			elseif price then
 				Store.request("TankSkin", "buy", id)
+			elseif row.pass then
+				Store.request("StorePrompt", "pass", row.pass)
 			end
 		end)
 		row.buy.Parent = r
@@ -460,6 +471,11 @@ do
 		for _, row in rows do
 			local n = (state.decorOwned and state.decorOwned[row.id]) or 0
 			row.owned.Text = row.where .. (if n > 0 then "   -   you own " .. n else "")
+			if row.pass then
+				row.buy.Text = if n > 0 then "Owned" else "Pass"
+				tabColor(row.buy, n == 0, GEM_C)
+				continue
+			end
 			local afford = if row.currency == "gems" then (state.gems or 0) >= row.amount else (state.cash or 0) >= row.amount
 			tabColor(row.buy, afford, if row.currency == "gems" then GEM_C else CASH_C)
 		end
@@ -476,6 +492,8 @@ do
 				text = if gems then gems .. " Gems" else Format.cash(row.price.cash)
 				color = if gems then GEM_C else CASH_C
 				active = if gems then (state.gems or 0) >= gems else (state.cash or 0) >= row.price.cash
+			elseif row.pass then
+				text, color, active = "Pass", GEM_C, true
 			else
 				text, color, active = "Boss only", SKIN_C, false
 			end

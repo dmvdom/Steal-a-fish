@@ -1,6 +1,6 @@
 -- Living reefs (Living reefs chat): semi-realistic Blender coral reefs, a richer sea floor, bubbles and
 -- light shafts per zone. Kit: assets/blender/make_reefs.py -> templates in ServerStorage.ReefKit, laid out
--- in shared/ReefModels (part -> colour role, palettes per zone). Step 1 = the Shallow Reef look test.
+-- in shared/ReefModels (part -> colour role, palettes per zone). Every zone has a recipe (RECIPES below).
 -- Nothing here collides or blocks raycasts, and tall pieces keep clear of every nest, its guardian's
 -- spot and the run from the nest back to the beach. Without the kit this does nothing (old decor stays).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,9 +15,6 @@ local HALF = Config.MAP_HALF_WIDTH
 local rgb = Color3.fromRGB
 local BUBBLE = "rbxassetid://83956471591060"
 local SHAFT_IMAGE = "rbxassetid://126711302218684"
-
--- zones done so far (by Config.Biomes name); later steps add the rest
-local ZONES = { ["Shallow Reef"] = true }
 
 local function kit(): Folder?
 	return ServerStorage:FindFirstChild("ReefKit") :: Folder?
@@ -65,6 +62,10 @@ local function place(name: string, cf: CFrame, scale: number, palette: any, pare
 		m:ScaleTo(scale)
 	end
 	m:PivotTo(cf)
+	-- far away, streaming swaps the model for a cheap stand-in mesh (big saving on phones)
+	pcall(function()
+		m.LevelOfDetail = Enum.ModelLevelOfDetail.StreamingMesh
+	end)
 	m.Parent = parent
 	return m
 end
@@ -189,7 +190,7 @@ local function bubbles(parent: Instance, pos: Vector3, rate: number, size: numbe
 	a.Parent = parent
 end
 
-local function shaft(parent: Instance, x: number, z: number, floorY: number, rng: Random)
+local function shaft(parent: Instance, x: number, z: number, floorY: number, rng: Random, color: ColorSequence)
 	local top = Vector3.new(x, Config.WATER_Y - 0.6, z)
 	local bottom = Vector3.new(x + 7, floorY + 1, z - 3)
 	local a = Instance.new("Part")
@@ -208,7 +209,7 @@ local function shaft(parent: Instance, x: number, z: number, floorY: number, rng
 	beam.FaceCamera = true
 	beam.LightEmission = 1
 	beam.LightInfluence = 0
-	beam.Color = ColorSequence.new(rgb(255, 236, 190), rgb(200, 255, 235))
+	beam.Color = color
 	beam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(0.6, 0.78), NumberSequenceKeypoint.new(1, 1) })
 	local w = rng:NextNumber(5, 9)
 	beam.Width0, beam.Width1 = w, w * 1.9
@@ -217,13 +218,210 @@ local function shaft(parent: Instance, x: number, z: number, floorY: number, rng
 	a.Parent = parent
 end
 
-local LOW = { "BrainCoral", "Anemone", "SeaGrass", "Starfish", "Clam" }
-local CORALS = { "FanCoral", "BranchCoral", "TubeCoral", "BrainCoral", "Anemone", "SeaGrass" }
+local function smoke(parent: Instance, pos: Vector3, color: Color3)
+	local a = Instance.new("Part")
+	a.Name = "VentSmoke"
+	a.Size = Vector3.new(1, 1, 1)
+	a.Transparency = 1
+	a.Anchored, a.CanCollide, a.CanQuery, a.CanTouch, a.CastShadow = true, false, false, false, false
+	a.Position = pos
+	local e = Instance.new("ParticleEmitter")
+	e.Color = ColorSequence.new(rgb(90, 80, 80))
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.5), NumberSequenceKeypoint.new(1, 7) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 1) })
+	e.Lifetime = NumberRange.new(3, 5)
+	e.Rate = 4
+	e.Speed = NumberRange.new(4, 7)
+	e.SpreadAngle = Vector2.new(12, 12)
+	e.EmissionDirection = Enum.NormalId.Top
+	e.Parent = a
+	local l = Instance.new("PointLight")
+	l.Color = color
+	l.Range = 20
+	l.Brightness = 2
+	l.Parent = a
+	a.Parent = parent
+end
+
+-- drifting star sparkles (Cosmic Depths and the Void): a big soft box of twinkles
+local function sparkles(parent: Instance, pos: Vector3, color: Color3)
+	local a = Instance.new("Part")
+	a.Name = "StarSparkles"
+	a.Size = Vector3.new(60, 14, 60)
+	a.Transparency = 1
+	a.Anchored, a.CanCollide, a.CanQuery, a.CanTouch, a.CastShadow = true, false, false, false, false
+	a.Position = pos
+	local e = Instance.new("ParticleEmitter")
+	e.Name = "Bubbles" -- the client switches these off on low graphics, same as bubbles
+	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	e.Color = ColorSequence.new(color)
+	e.LightEmission = 1
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.5, 0.6), NumberSequenceKeypoint.new(1, 0) })
+	e.Lifetime = NumberRange.new(2, 4)
+	e.Rate = 10
+	e.Speed = NumberRange.new(0.2, 0.8)
+	e.SpreadAngle = Vector2.new(180, 180)
+	e.Shape = Enum.ParticleEmitterShape.Box
+	e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+	e.Parent = a
+	a.Parent = parent
+end
+
+-- Zone recipes: what each zone's reef is made of. anchors = the big piece of each reef patch, corals =
+-- what grows round it, low = critters and small things scattered over the floor (never tall), landmarks
+-- = extra signature pieces { name, count, min scale, max scale }, fixed = landmarks at set spots,
+-- ceiling = pieces hanging from a cave roof, glow = add PointLights to some glowing pieces,
+-- shafts = light shaft colour (nil = no shafts), keepDecor = keep the zone's old decorations.
+type Recipe = {
+	anchors: { string },
+	corals: { string },
+	low: { string },
+	landmarks: { { any } }?,
+	fixed: { { any } }?,
+	ceiling: { { any } }?,
+	glow: Color3?,
+	vents: Color3?,
+	sparkles: Color3?,
+	shafts: ColorSequence?,
+	keepDecor: boolean?,
+	scatter: number?,
+}
+
+local SUN = ColorSequence.new(rgb(255, 236, 190), rgb(200, 255, 235))
+local RECIPES: { [string]: Recipe } = {
+	["Shallow Reef"] = {
+		anchors = { "RockSpire", "RockCluster", "BranchCoral" },
+		corals = { "FanCoral", "BranchCoral", "TubeCoral", "BrainCoral", "Anemone", "SeaGrass" },
+		low = { "BrainCoral", "Anemone", "SeaGrass", "Starfish", "Clam" },
+		shafts = SUN,
+	},
+	["Kelp Forest"] = {
+		anchors = { "RockCluster", "RockSpire", "KelpTall" },
+		corals = { "KelpTall", "KelpTall", "KelpTall", "SeaGrass", "BranchCoral", "FanCoral", "Anemone" },
+		low = { "SeaGrass", "SeaGrass", "Starfish", "BrainCoral", "Clam" },
+		landmarks = { { "KelpTall", 70, 0.8, 1.5 } },
+		shafts = ColorSequence.new(rgb(240, 240, 170), rgb(170, 255, 200)),
+	},
+	["Coral Kingdom"] = {
+		anchors = { "CoralSpire", "RockCluster", "BranchCoral", "CoralSpire" },
+		corals = { "FanCoral", "BranchCoral", "TubeCoral", "BrainCoral", "Anemone", "CoralSpire" },
+		low = { "Clam", "BrainCoral", "Starfish", "Anemone" },
+		landmarks = { { "CoralArch", 7, 0.9, 1.3 }, { "CoralSpire", 14, 0.9, 1.6 }, { "Clam", 10, 1.8, 2.8 } },
+		shafts = ColorSequence.new(rgb(255, 230, 250), rgb(210, 240, 255)),
+	},
+	["Sunken Ship"] = {
+		anchors = { "RockCluster", "RockSpire" },
+		corals = { "BranchCoral", "FanCoral", "TubeCoral", "Anemone", "SeaGrass" },
+		low = { "Barrel", "Crate", "Cannon", "Starfish", "Barrel", "Crate" },
+		fixed = { { "Shipwreck", -120, -770, 23, 1.0 }, { "Shipwreck", 170, -700, -52, 1.0 } },
+		landmarks = { { "Anchor", 4, 0.9, 1.3 }, { "Treasure", 6, 0.9, 1.2 }, { "Cannon", 8, 0.9, 1.2 } },
+		shafts = ColorSequence.new(rgb(200, 220, 230), rgb(160, 200, 220)),
+	},
+	["Volcanic Vents"] = {
+		anchors = { "VentChimney", "BasaltColumns", "RockSpire" },
+		corals = { "TubeCoral", "BasaltColumns", "Anemone", "BranchCoral" },
+		low = { "LavaCrack", "LavaCrack", "BrainCoral", "Starfish", "Clam" },
+		landmarks = { { "VentChimney", 14, 0.9, 1.6 }, { "LavaCrack", 30, 0.8, 1.4 } },
+		vents = rgb(255, 120, 40),
+	},
+	["Crystal Cave"] = {
+		anchors = { "CrystalCluster", "Stalagmite", "RockSpire" },
+		corals = { "CrystalCluster", "GlowMushroom", "Anemone", "TubeCoral" },
+		low = { "GlowMushroom", "GlowMushroom", "Clam", "Starfish", "BrainCoral" },
+		landmarks = { { "CrystalCluster", 20, 1.0, 1.8 } },
+		ceiling = { { "Stalagmite", 70, 0.7, 1.6 } },
+		glow = rgb(120, 220, 255),
+	},
+	["Abyssal Trench"] = {
+		anchors = { "RockSpire", "CrystalCluster", "RockCluster" },
+		corals = { "GlowStalk", "Anemone", "CrystalCluster", "FanCoral", "TubeCoral" },
+		low = { "GlowStalk", "Anemone", "Clam", "Starfish" },
+		fixed = { { "Ribcage", -150, -1420, 0, 1.0 }, { "WhaleSkull", -150, -1450, 0, 1.2 }, { "Ribcage", 150, -1470, 180, 1.0 }, { "WhaleSkull", 150, -1440, 180, 1.2 } },
+		glow = rgb(90, 255, 230),
+	},
+	["Nebula Shallows"] = {
+		anchors = { "CrystalCluster", "RockSpire", "CoralSpire" },
+		corals = { "FanCoral", "BranchCoral", "Anemone", "GlowStalk", "CrystalCluster" },
+		low = { "GlowStalk", "Starfish", "BrainCoral", "Clam" },
+		landmarks = { { "CoralSpire", 10, 0.9, 1.5 }, { "CrystalCluster", 12, 1.0, 1.8 } },
+		glow = rgb(255, 140, 255),
+		sparkles = rgb(255, 230, 160),
+		shafts = ColorSequence.new(rgb(255, 170, 255), rgb(150, 200, 255)),
+		keepDecor = true,
+		scatter = 90,
+	},
+	["Asteroid Reef"] = {
+		anchors = { "RockCluster", "RockSpire", "CrystalCluster" },
+		corals = { "CrystalCluster", "TubeCoral", "BranchCoral", "Anemone" },
+		low = { "BrainCoral", "GlowMushroom", "Starfish" },
+		landmarks = { { "RockCluster", 18, 1.3, 2.4 }, { "CrystalCluster", 10, 1.0, 1.6 } },
+		glow = rgb(120, 220, 255),
+		sparkles = rgb(160, 220, 255),
+		keepDecor = true,
+		scatter = 90,
+	},
+	["Black Hole Trench"] = {
+		anchors = { "RockSpire", "CrystalCluster" },
+		corals = { "GlowStalk", "Anemone", "CrystalCluster" },
+		low = { "GlowStalk", "GlowMushroom" },
+		landmarks = { { "CrystalCluster", 14, 1.2, 2.0 } },
+		glow = rgb(190, 90, 255),
+		sparkles = rgb(220, 160, 255),
+		keepDecor = true,
+		scatter = 80,
+	},
+	["Candy Lagoon"] = {
+		anchors = { "Lollipop", "CoralSpire", "BranchCoral" },
+		corals = { "Lollipop", "KelpTall", "BrainCoral", "BranchCoral", "FanCoral", "Anemone", "TubeCoral" },
+		low = { "Starfish", "BrainCoral", "Clam", "SeaGrass" },
+		landmarks = { { "Lollipop", 24, 0.9, 1.8 }, { "KelpTall", 30, 0.7, 1.2 } },
+		shafts = ColorSequence.new(rgb(255, 220, 240), rgb(220, 250, 255)),
+		keepDecor = true,
+		scatter = 90,
+	},
+	["Glitch Fields"] = {
+		anchors = { "GlitchCubes", "CrystalCluster", "BasaltColumns" },
+		corals = { "GlitchCubes", "CrystalCluster", "BasaltColumns", "TubeCoral", "GlowStalk" },
+		low = { "GlowMushroom", "GlowStalk", "BrainCoral" },
+		landmarks = { { "GlitchCubes", 22, 0.9, 1.8 } },
+		glow = rgb(60, 255, 120),
+		keepDecor = true,
+		scatter = 80,
+	},
+	["The Void"] = {
+		anchors = { "RockSpire", "CrystalCluster", "GlitchCubes" },
+		corals = { "GlowStalk", "CrystalCluster", "Anemone", "GlitchCubes" },
+		low = { "GlowStalk", "GlowMushroom" },
+		glow = rgb(230, 230, 255),
+		sparkles = rgb(240, 240, 255),
+		keepDecor = true,
+		scatter = 70,
+	},
+}
+
+local function pick(list: { string }, rng: Random): string
+	return list[rng:NextInteger(1, #list)]
+end
+
+-- a PointLight in the model's first Neon part (dark zones), so glowing pieces light their surroundings
+local function addGlow(m: Model, color: Color3, range: number)
+	for _, p in m:GetChildren() do
+		if p:IsA("BasePart") and p.Material == Enum.Material.Neon then
+			local l = Instance.new("PointLight")
+			l.Color = p.Color:Lerp(color, 0.3)
+			l.Range = range
+			l.Brightness = 1.6
+			l.Parent = p
+			return
+		end
+	end
+end
 
 local function buildZone(map: Folder, i: number)
 	local b = Config.Biomes[i]
+	local recipe = RECIPES[b.name]
 	local area = (map:FindFirstChild("Biomes") :: Folder):FindFirstChild("Biome" .. i) :: Folder?
-	if not area or area:FindFirstChild("Reefs") then
+	if not recipe or not area or area:FindFirstChild("Reefs") then
 		return
 	end
 	local sets = ReefModels.Zones[b.name]
@@ -269,56 +467,73 @@ local function buildZone(map: Folder, i: number)
 		local cf = CFrame.new(0, (yTop + b.floorY) / 2, (zTop + zLow) / 2) * CFrame.Angles(-math.asin(drop / along), 0, 0)
 		floorTiles(cf, W, along, palettes[1], f)
 	end
-	-- the old blocky corals and rocks give way to the reef
+	-- the old blocky corals and rocks give way to the reef (Cosmic Depths / Dream Rift keep their floating decor)
 	local old = area:FindFirstChild("Decor")
-	if old then
+	if old and not recipe.keepDecor then
 		old:Destroy()
 	end
 
-	-- 2. reefs. Under water from a little past the shoreline to the end of the area.
+	-- 2. reefs. Under water from a little past the shoreline / area start to the end of the area.
 	local zones = nestZones(area)
 	local zFrom = if first then w.safeZ - 22 else b.zStart - 6
 	local zTo = b.zEnd + 6
-	local count = 0
-	local function put(name: string, x: number, z: number, scale: number, palette: any?): Model?
+	local count, lights = 0, 0
+	local function put(name: string, x: number, z: number, scale: number, yaw: number?, palette: any?): Model?
 		local info = ReefModels.Models[name]
+		if not info then
+			return nil
+		end
 		local radius = math.max(info.size[1], info.size[3]) * scale / 2
 		if blocked(zones, x, z, info.tall, radius * 0.7) then
 			return nil
 		end
 		local y = floorAt(i, z) - (if z > flatStart then 0.35 * scale else 0.05)
-		local m = place(name, CFrame.new(x, y, z) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0), scale, palette or pal(), f)
+		local m = place(name, CFrame.new(x, y, z) * CFrame.Angles(0, if yaw then math.rad(yaw) else rng:NextNumber(0, 2 * math.pi), 0), scale, palette or pal(), f)
 		if m then
 			count += 1
+			if recipe.glow and lights < 40 and rng:NextNumber() < 0.3 then
+				lights += 1
+				addGlow(m, recipe.glow, 16)
+			end
+			if recipe.vents and name == "VentChimney" then
+				smoke(f, Vector3.new(x, y + info.size[2] * scale, z), recipe.vents)
+			end
 		end
 		return m
 	end
-	-- a reef patch: an anchor (rock or big coral) with corals, grass and critters round it
 	local function patch(cx: number, cz: number, big: number, n: number)
-		local anchor = if rng:NextNumber() < 0.45 then "RockSpire" elseif rng:NextNumber() < 0.6 then "RockCluster" else "BranchCoral"
+		local anchor = pick(recipe.anchors, rng)
 		local s = if anchor == "BranchCoral" then big * 1.4 else big
 		if put(anchor, cx, cz, s) and rng:NextNumber() < 0.35 then
 			bubbles(f, Vector3.new(cx, floorAt(i, cz) + 1, cz), rng:NextNumber(1.5, 3), rng:NextNumber(0.5, 0.9))
 		end
 		for _ = 1, n do
 			local a, d = rng:NextNumber(0, 2 * math.pi), rng:NextNumber(3.5, 9) * big
-			local name = CORALS[rng:NextInteger(1, #CORALS)]
+			local name = pick(recipe.corals, rng)
 			local sc = rng:NextNumber(0.75, 1.5) * (if name == "BrainCoral" then 1.3 else 1)
 			put(name, cx + math.cos(a) * d, cz + math.sin(a) * d, sc)
 		end
 		for _ = 1, rng:NextInteger(1, 3) do
 			local a, d = rng:NextNumber(0, 2 * math.pi), rng:NextNumber(2, 8) * big
-			put(if rng:NextNumber() < 0.6 then "Starfish" else "Clam", cx + math.cos(a) * d, cz + math.sin(a) * d, rng:NextNumber(0.8, 1.4))
+			put(pick(recipe.low, rng), cx + math.cos(a) * d, cz + math.sin(a) * d, rng:NextNumber(0.8, 1.4))
 		end
 	end
 
-	-- 2a. thick reef walls along both side edges
+	-- 2a. landmarks at set spots first (shipwrecks, whale bones), then thick reef walls along both edges
+	local SHIFTS = { Vector2.zero, Vector2.new(35, 0), Vector2.new(-35, 0), Vector2.new(0, 30), Vector2.new(0, -30), Vector2.new(70, 0), Vector2.new(-70, 0) }
+	for _, fx in recipe.fixed or {} do
+		for _, s in SHIFTS do -- move off a nest's keep-out if the spot is taken
+			if put(fx[1], fx[2] + s.X, math.clamp(fx[3] + s.Y, zTo + 10, flatStart - 10), fx[5], fx[4]) then
+				break
+			end
+		end
+	end
 	for _, side in { -1, 1 } do
 		local z = zFrom
 		while z > zTo do
 			patch(side * rng:NextNumber(HALF - 36, HALF - 12), z, rng:NextNumber(1.2, 2.1), rng:NextInteger(4, 7))
 			if rng:NextNumber() < 0.6 then
-				put(CORALS[rng:NextInteger(1, 3)], side * rng:NextNumber(HALF - 62, HALF - 40), z + rng:NextNumber(-5, 5), rng:NextNumber(1, 1.8))
+				put(pick(recipe.corals, rng), side * rng:NextNumber(HALF - 62, HALF - 40), z + rng:NextNumber(-5, 5), rng:NextNumber(1, 1.8))
 			end
 			z -= rng:NextNumber(10, 17)
 		end
@@ -332,13 +547,35 @@ local function buildZone(map: Folder, i: number)
 			patch(mid + rng:NextNumber(-10, 10), rng:NextNumber(zTo + 8, flatStart - 4), rng:NextNumber(0.8, 1.3), rng:NextInteger(3, 5))
 		end
 	end
-	-- 2c. low life scattered over the floor and the slope (never anything tall on the run to the beach)
-	for _ = 1, 140 do
-		local name = LOW[rng:NextInteger(1, #LOW)]
-		put(name, rng:NextNumber(-HALF + 10, HALF - 10), rng:NextNumber(zTo, zFrom), rng:NextNumber(0.6, 1.3))
+	-- 2c. signature landmarks anywhere they fit
+	for _, lm in recipe.landmarks or {} do
+		local placed, tries = 0, 0
+		while placed < lm[2] and tries < lm[2] * 6 do
+			tries += 1
+			if put(lm[1], rng:NextNumber(-HALF + 15, HALF - 15), rng:NextNumber(zTo, zFrom - 4), rng:NextNumber(lm[3], lm[4])) then
+				placed += 1
+			end
+		end
+	end
+	-- 2d. low life scattered over the floor and the slope (never anything tall on the run to the beach)
+	for _ = 1, recipe.scatter or 110 do
+		put(pick(recipe.low, rng), rng:NextNumber(-HALF + 10, HALF - 10), rng:NextNumber(zTo, zFrom), rng:NextNumber(0.6, 1.3))
+	end
+	-- 2e. cave roof: stalactites hang from the ceiling (they never reach head height)
+	if recipe.ceiling and b.cave then
+		local roof = b.floorY + 30
+		for _, c in recipe.ceiling do
+			for _ = 1, c[2] do
+				local x, z = rng:NextNumber(-HALF + 10, HALF - 10), rng:NextNumber(zTo + 4, zFrom - 4)
+				local m = place(c[1], CFrame.new(x, roof, z) * CFrame.Angles(math.pi, rng:NextNumber(0, 2 * math.pi), 0), rng:NextNumber(c[3], c[4]), pal(), f)
+				if m then
+					count += 1
+				end
+			end
+		end
 	end
 
-	-- 3. bubbles from a few clams and vents, light shafts from the surface
+	-- 3. bubbles from a few clams, light shafts from the surface (not in caves or the deep dark)
 	local clams = 0
 	for _, m in f:GetChildren() do
 		if m:IsA("Model") and m.Name == "ReefClam" and clams < 10 and rng:NextNumber() < 0.5 then
@@ -346,25 +583,37 @@ local function buildZone(map: Folder, i: number)
 			bubbles(f, m:GetPivot().Position + Vector3.new(0, 1.5, 0), rng:NextNumber(0.6, 1.4), 0.45)
 		end
 	end
-	for _ = 1, 14 do
-		local x, z = rng:NextNumber(-HALF + 30, HALF - 30), rng:NextNumber(zTo + 10, zFrom - 6)
-		shaft(f, x, z, floorAt(i, z), rng)
+	if recipe.sparkles then
+		for _ = 1, 12 do
+			local x, z = rng:NextNumber(-HALF + 20, HALF - 20), rng:NextNumber(zTo + 10, zFrom - 6)
+			sparkles(f, Vector3.new(x, floorAt(i, z) + 8, z), recipe.sparkles)
+		end
+	end
+	if recipe.shafts and not b.cave then
+		for _ = 1, 14 do
+			local x, z = rng:NextNumber(-HALF + 30, HALF - 30), rng:NextNumber(zTo + 10, zFrom - 6)
+			shaft(f, x, z, floorAt(i, z), rng, recipe.shafts)
+		end
 	end
 	f:SetAttribute("Pieces", count)
 	f.Parent = area
 end
 
--- Builds the reefs for every zone done so far. Safe to call again (skips zones already built).
+-- Worlds whose reefs are switched on (all three: The Ocean, Cosmic Depths, Dream Rift).
+local WORLDS_ON = { [1] = true, [2] = true, [3] = true }
+
+-- Builds the reefs for every zone. Safe to call again (skips zones already built).
 function Reefs.ensure(map: Folder)
 	if not kit() then
 		return
 	end
 	for i, b in Config.Biomes do
-		if ZONES[b.name] then
-			local ok, err = pcall(buildZone, map, i)
-			if not ok then
-				warn("[Reefs] " .. b.name .. ": " .. tostring(err))
-			end
+		if not WORLDS_ON[b.world] then
+			continue
+		end
+		local ok, err = pcall(buildZone, map, i)
+		if not ok then
+			warn("[Reefs] " .. b.name .. ": " .. tostring(err))
 		end
 	end
 end

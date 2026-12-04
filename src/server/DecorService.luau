@@ -192,10 +192,9 @@ function DecorService.buy(player: Player, id: any)
 	lastBuy[player] = now
 	local name = Decor.Items[id].name
 	if currency == "gems" then
-		if profile.gems < amount then
+		if not Net.spendGems(profile, amount, true) then -- cosmetic: bought gems spend first
 			return refuse(player, string.format("You need %d Gems for the %s", amount, name))
 		end
-		profile.gems -= amount
 	else
 		if profile.cash < amount then
 			return refuse(player, "You need " .. Format.cash(amount) .. " for the " .. name)

@@ -34,10 +34,10 @@ local SFX = {
 
 local gui = Ui.new("ScreenGui", { Name = "MiniGames", ResetOnSpawn = false, DisplayOrder = 8, IgnoreGuiInset = false, Parent = player:WaitForChild("PlayerGui") })
 
--- Our own button (works with either HUD layout): sits just right of the bottom hotbar. Key G.
+-- Our own button (works with either HUD layout): bottom-right corner, out of the way. Key G.
 -- (its own low ScreenGui so the Shop and other panels draw over it)
 local buttonGui = Ui.new("ScreenGui", { Name = "MiniGamesButton", ResetOnSpawn = false, DisplayOrder = 1, IgnoreGuiInset = false, Parent = player:WaitForChild("PlayerGui") })
-local gamesHolder = Ui.new("Frame", { Name = "GamesHolder", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, 222, 1, -20), Size = UDim2.fromOffset(84, 70), Parent = buttonGui })
+local gamesHolder = Ui.new("Frame", { Name = "GamesHolder", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -20), Size = UDim2.fromOffset(84, 70), Parent = buttonGui })
 local gamesButton = Ui.button({
 	Name = "GamesButton",
 	Size = UDim2.fromScale(1, 1),
@@ -60,7 +60,7 @@ do
 		local s = if cam then math.clamp(cam.ViewportSize.Y / 760, 0.55, 1) else 1
 		local sc = gamesHolder:FindFirstChild("Fit") or Ui.new("UIScale", { Name = "Fit", Parent = gamesHolder })
 		sc.Scale = s
-		gamesHolder.Position = UDim2.new(0.5, math.floor(222 * s), 1, -math.floor(20 * s))
+		gamesHolder.Position = UDim2.new(1, -math.floor(16 * s), 1, -math.floor(20 * s))
 	end
 	fit()
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)

@@ -221,10 +221,9 @@ function TankSkinService.buy(player: Player, id: any)
 	end
 	local name = TankSkins[id].name
 	if price.gems then
-		if profile.gems < price.gems then
+		if not Net.spendGems(profile, price.gems, true) then -- cosmetic: bought gems spend first
 			return Net.notify(player, string.format("You need %d Gems for the %s skin", price.gems, name), RED)
 		end
-		profile.gems -= price.gems
 	else
 		if profile.cash < price.cash then
 			return Net.notify(player, "You need " .. Format.cash(price.cash) .. " for the " .. name .. " skin", RED)

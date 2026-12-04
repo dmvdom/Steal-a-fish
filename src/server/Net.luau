@@ -50,11 +50,49 @@ function Net.fishCount(profile, where: string): number
 	return n
 end
 
+-- Robux store passes (Config.Store). profile.passes is filled by StoreService.
+function Net.hasPass(profile, key: string): boolean
+	return profile ~= nil and profile.passes ~= nil and profile.passes[key] == true
+end
+
+-- Seconds an egg of this rarity takes to hatch for this player (Fast Hatch halves it).
+function Net.hatchTime(profile, rarity: string): number
+	local t = Config.Rarities[rarity].hatch
+	if Net.hasPass(profile, "FastHatch") then
+		t = math.ceil(t * Config.Store.HATCH_MULT)
+	end
+	return t
+end
+
 function Net.capOf(profile, where: string): number
 	if where == "tank" then
 		return Config.bigTankCap(profile.bigTankLevel)
 	end
-	return Config.invCap(profile.invLevel)
+	return Config.invCap(profile.invLevel) + (if Net.hasPass(profile, "BigBackpack") then Config.Store.BACKPACK_SLOTS else 0)
+end
+
+-- Gems from escapes are "earned"; gems bought with Robux are tracked in profile.gemsBought and
+-- only buy cosmetics, so Robux never buys potions (Speed, luck, slower sharks).
+-- cosmetic = true: spends bought gems first. Returns false (and spends nothing) if short.
+function Net.earnedGems(profile): number
+	return math.max(0, profile.gems - math.min(profile.gemsBought or 0, profile.gems))
+end
+
+function Net.spendGems(profile, amount: number, cosmetic: boolean): boolean
+	if cosmetic then
+		if profile.gems < amount then
+			return false
+		end
+		profile.gems -= amount
+		profile.gemsBought = math.max(0, (profile.gemsBought or 0) - amount)
+	else
+		if Net.earnedGems(profile) < amount then
+			return false
+		end
+		profile.gems -= amount
+	end
+	profile.gemsBought = math.min(profile.gemsBought or 0, profile.gems)
+	return true
 end
 
 function Net.hasRoom(profile, where: string): boolean
@@ -81,7 +119,11 @@ function Net.totalIncome(profile): number
 			total += Net.fishIncome(f)
 		end
 	end
-	return total * Config.rebirthIncomeMult(profile.rebirths or 0)
+	local mult = Config.rebirthIncomeMult(profile.rebirths or 0)
+	if Net.hasPass(profile, "VIP") then
+		mult *= 1 + Config.Store.VIP_INCOME
+	end
+	return total * mult
 end
 
 function Net.potionActive(profile, id: string): boolean
@@ -128,7 +170,7 @@ local function snapshot(player: Player, profile)
 	for key, entry in profile.tankContent do
 		local e = table.clone(entry)
 		if entry.kind == "clam" then
-			e.hatchEnd = entry.placedAt + Config.Rarities[entry.rarity].hatch
+			e.hatchEnd = entry.placedAt + Net.hatchTime(profile, entry.rarity)
 		end
 		tanks[key] = e
 	end
@@ -145,6 +187,8 @@ local function snapshot(player: Player, profile)
 	return {
 		cash = profile.cash,
 		gems = profile.gems,
+		gemsBought = math.min(profile.gemsBought or 0, profile.gems),
+		passes = profile.passes,
 		speed = profile.speed,
 		pending = profile.pending,
 		tanks = profile.tanks,
@@ -161,7 +205,8 @@ local function snapshot(player: Player, profile)
 		bigTankCap = Config.bigTankCap(tl),
 		bigTankCost = if tl < Config.BIG_TANK_MAX_LEVEL then Config.bigTankCost(tl) else nil,
 		invLevel = il,
-		invCap = Config.invCap(il),
+		invCap = Net.capOf(profile, "inv"),
+		invBonus = Net.capOf(profile, "inv") - Config.invCap(il), -- Big Backpack slots
 		invCost = if il < Config.INV_MAX_LEVEL then Config.invCost(il) else nil,
 		equipped = profile.equipped,
 		discovered = profile.discovered,

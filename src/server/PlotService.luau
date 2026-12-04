@@ -14,6 +14,7 @@ local DataService = require(script.Parent.DataService)
 local Net = require(script.Parent.Net)
 local ClamService = require(script.Parent.ClamService)
 local BigTank = require(script.Parent.Map.BigTank)
+local StoreService = require(script.Parent.StoreService) -- Robux store perks (store chat)
 
 local PlotService = {}
 
@@ -27,6 +28,15 @@ local tankModels: { [Model]: { [number]: { sig: string, model: Model? } } } = {}
 ---------------------------------------------------------------------------
 -- Helpers
 ---------------------------------------------------------------------------
+-- Is hatchery spot n usable? 1..profile.tanks are bought with cash; spots past MAX_TANKS come
+-- with the +2 Hatcheries pass.
+local function spotOpen(profile, n: number): boolean
+	if n > Config.MAX_TANKS then
+		return Net.hasPass(profile, "ExtraHatcheries")
+	end
+	return n <= profile.tanks
+end
+
 local function ownerOf(plot: Model): Player?
 	local id = plot:GetAttribute("Owner")
 	if not id or id == 0 then
@@ -205,7 +215,7 @@ local function renderTank(plot: Model, n: number, profile)
 	local glass = tank:FindFirstChild("Glass") :: BasePart?
 	local key = tostring(n)
 	local entry = profile and profile.tankContent[key]
-	local locked = not profile or n > profile.tanks
+	local locked = not profile or not spotOpen(profile, n)
 	local scaleH, scaleV = tankScaleFor(if locked then nil else entry)
 	resizeTank(tank, scaleH, scaleV)
 	if glass then
@@ -228,6 +238,13 @@ local function renderTank(plot: Model, n: number, profile)
 		sub.Text = ""
 		prompt.ActionText = "Locked"
 		prompt.ObjectText = ""
+	elseif locked and n > Config.MAX_TANKS then
+		setContentModel(plot, n, "")
+		title.Text = "Bonus Hatchery"
+		title.TextColor3 = Color3.fromRGB(255, 210, 90)
+		sub.Text = "+2 Hatcheries pass"
+		prompt.ActionText = "See pass"
+		prompt.ObjectText = "Hatchery " .. n
 	elseif locked then
 		setContentModel(plot, n, "")
 		title.Text = "Locked"
@@ -253,7 +270,7 @@ local function renderTank(plot: Model, n: number, profile)
 		end)
 		title.Text = ClamBuilder.displayName(entry.rarity, entry.variant, entry.world)
 		title.TextColor3 = Config.Rarities[entry.rarity].color
-		local left = entry.placedAt + Config.Rarities[entry.rarity].hatch - os.time()
+		local left = entry.placedAt + Net.hatchTime(profile, entry.rarity) - os.time()
 		if left > 0 then
 			sub.Text = "Opening in " .. Format.time(left)
 			prompt.ActionText = "Hatching..."
@@ -291,7 +308,7 @@ function PlotService.renderAll(player: Player)
 	if not plot then
 		return
 	end
-	for n = 1, Config.MAX_TANKS do
+	for n = 1, Config.HATCHERY_SPOTS do
 		renderTank(plot, n, profile)
 	end
 	PlotService.refreshBigTank(plot, profile)
@@ -428,7 +445,10 @@ local function onTankPrompt(player: Player, plot: Model, n: number)
 	end
 	local key = tostring(n)
 	local entry = profile.tankContent[key]
-	if n > profile.tanks then
+	if n > Config.MAX_TANKS and not spotOpen(profile, n) then
+		StoreService.prompt(player, "pass", "ExtraHatcheries")
+		return
+	elseif not spotOpen(profile, n) then
 		if n ~= profile.tanks + 1 then
 			Net.notify(player, "Unlock the tanks in order!", Color3.fromRGB(255, 200, 80))
 			return
@@ -471,7 +491,7 @@ local function onTankPrompt(player: Player, plot: Model, n: number)
 		}
 		advanceTutorial(player, profile, 3)
 	elseif entry.kind == "clam" then
-		local left = entry.placedAt + Config.Rarities[entry.rarity].hatch - os.time()
+		local left = entry.placedAt + Net.hatchTime(profile, entry.rarity) - os.time()
 		if left > 0 then
 			Net.notify(player, "Opening in " .. Format.time(left), Color3.fromRGB(200, 230, 255))
 			return
@@ -920,7 +940,7 @@ Players.PlayerRemoving:Connect(function(player)
 	plot:SetAttribute("Owner", 0)
 	setSign(plot, "Empty Aquarium")
 	showClaim(plot, true)
-	for n = 1, Config.MAX_TANKS do
+	for n = 1, Config.HATCHERY_SPOTS do
 		renderTank(plot, n, nil)
 	end
 	PlotService.refreshBigTank(plot, nil)
@@ -946,9 +966,31 @@ local function addPrompt(part: BasePart?, name: string, action: string, object: 
 	p.Parent = part
 end
 
+-- Bonus hatchery spots 13-14 (+2 Hatcheries pass): the saved map has 12, so copy Tank1 and
+-- Tank7 one row nearer the entrance (z -40, the row before the collect-pad side of the fence).
+local function ensureBonusSpots(plot: Model)
+	for k = 1, Config.HATCHERY_SPOTS - Config.MAX_TANKS do
+		local n = Config.MAX_TANKS + k
+		local src = tankOf(plot, if k == 1 then 1 else 7)
+		if src and not tankOf(plot, n) then
+			local copy = src:Clone()
+			copy.Name = "Tank" .. n
+			copy:SetAttribute("Index", n)
+			for _, c in copy:GetDescendants() do
+				if c:IsA("ProximityPrompt") or c:IsA("BillboardGui") then
+					c:Destroy() -- labels and prompts are rebuilt by tankUi for the new index
+				end
+			end
+			copy:PivotTo(src:GetPivot() * CFrame.new(0, 0, -12))
+			copy.Parent = src.Parent
+		end
+	end
+end
+
 -- Wire every tank prompt once. (Clients open the Big Tank / Sell menus from these prompts.)
 for _, plot in plotsFolder:GetChildren() do
 	if plot:IsA("Model") then
+		ensureBonusSpots(plot)
 		BigTank.ensure(plot)
 		local big = plot:FindFirstChild("BigTank")
 		addPrompt(big and big:FindFirstChild("PromptPart") :: BasePart?, "BigTankPrompt", "Open Big Tank", "Big Tank", 14)
@@ -966,7 +1008,7 @@ for _, plot in plotsFolder:GetChildren() do
 		showClaim(plot, true)
 		plot:SetAttribute("Owner", 0)
 		setSign(plot, "Empty Aquarium")
-		for n = 1, Config.MAX_TANKS do
+		for n = 1, Config.HATCHERY_SPOTS do
 			local tank = tankOf(plot, n)
 			if tank then
 				local prompt = tankUi(tank)
@@ -993,14 +1035,14 @@ local function onPad(player: Player, plot: Model): boolean
 	return math.abs(rel.X) <= pad.Size.X / 2 + 1 and math.abs(rel.Z) <= pad.Size.Z / 2 + 1 and rel.Y < 8
 end
 
-local function collect(player: Player, profile)
+local function collect(player: Player, profile, auto: boolean?)
 	if profile.pending < 1 then
 		return
 	end
 	local amount = math.floor(profile.pending)
 	profile.cash += amount
 	profile.pending -= amount
-	Net.notify(player, "+" .. Format.cash(amount), Color3.fromRGB(120, 255, 120), "cash")
+	Net.notify(player, (if auto then "Auto-Collect +" else "+") .. Format.cash(amount), Color3.fromRGB(120, 255, 120), "cash")
 	advanceTutorial(player, profile, 5)
 	Net.dirty(player)
 end
@@ -1014,6 +1056,8 @@ task.spawn(function()
 				profile.pending += Net.totalIncome(profile)
 				if onPad(player, plot) then
 					collect(player, profile)
+				elseif Net.hasPass(profile, "AutoCollect") and os.time() % Config.Store.AUTO_COLLECT_EVERY == 0 then
+					collect(player, profile, true) -- Auto-Collect pass: same income, no walk home
 				end
 				local amount, hint = padUi(plot)
 				if amount and hint then

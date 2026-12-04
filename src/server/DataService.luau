@@ -54,6 +54,9 @@ local function defaultProfile()
 		tutorial = 1,
 		rebirths = 0,
 		lastOnline = 0,
+		passes = {}, -- [passKey] = true (Config.Store; refreshed from MarketplaceService on join)
+		gemsBought = 0, -- how many of `gems` came from Robux (cosmetics only; see Net.spendGems)
+		receipts = {}, -- [PurchaseId] = unix time granted (developer products, kept 60 days)
 	}
 end
 
@@ -129,10 +132,11 @@ local function key(player: Player)
 	return "u_" .. player.UserId
 end
 
-function DataService.save(player: Player)
+-- Returns true only when the profile really reached the DataStore (purchases wait for it).
+function DataService.save(player: Player): boolean
 	local profile = profiles[player]
 	if not profile or profile._noSave or not store then
-		return
+		return false
 	end
 	profile.lastOnline = os.time()
 	local copy = table.clone(profile)
@@ -145,6 +149,7 @@ function DataService.save(player: Player)
 	if not ok then
 		warn("[DataService] save failed for", player.Name, err)
 	end
+	return ok
 end
 
 local function load(player: Player)
