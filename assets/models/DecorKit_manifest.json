@@ -1288,6 +1288,472 @@
    "display": "Palm Tree",
    "anim": {},
    "mounts": {}
+  },
+  "DecorLanternArch": {
+   "bboxMin": [
+    -2.95,
+    0.0,
+    -0.35
+   ],
+   "bboxMax": [
+    2.95,
+    6.1847,
+    0.35
+   ],
+   "parts": {
+    "Wood": {
+     "color": [
+      150,
+      105,
+      70
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "tris": 348
+    },
+    "Accent": {
+     "color": [
+      60,
+      150,
+      255
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 126,
+     "accent": true
+    },
+    "Rope": {
+     "color": [
+      90,
+      70,
+      55
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "tris": 60
+    },
+    "Glow": {
+     "color": [
+      255,
+      170,
+      100
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "tris": 400
+    }
+   },
+   "id": "LanternArch",
+   "zone": "deck",
+   "footprint": [
+    6,
+    2
+   ],
+   "display": "Lantern Arch",
+   "anim": {
+    "glow": {
+     "parts": [
+      "Glow"
+     ]
+    }
+   },
+   "mounts": {},
+   "pass": "SunsetDecor"
+  },
+  "DecorKoiPond": {
+   "bboxMin": [
+    -3.2946,
+    -0.0855,
+    -2.6393
+   ],
+   "bboxMax": [
+    3.1309,
+    0.7969,
+    2.784
+   ],
+   "parts": {
+    "Stones": {
+     "color": [
+      200,
+      160,
+      140
+     ],
+     "material": "Sandstone",
+     "transparency": 0.0,
+     "tris": 320
+    },
+    "Accent": {
+     "color": [
+      60,
+      150,
+      255
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 76,
+     "accent": true
+    },
+    "Water": {
+     "color": [
+      60,
+      180,
+      200
+     ],
+     "material": "Glass",
+     "transparency": 0.3,
+     "tris": 76
+    },
+    "Koi": {
+     "color": [
+      255,
+      150,
+      70
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 152
+    },
+    "KoiWhite": {
+     "color": [
+      250,
+      245,
+      240
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 40
+    },
+    "LilyPads": {
+     "color": [
+      70,
+      160,
+      80
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 108
+    },
+    "Lotus": {
+     "color": [
+      255,
+      170,
+      200
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 120
+    },
+    "Glow": {
+     "color": [
+      255,
+      200,
+      140
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "tris": 80
+    }
+   },
+   "id": "KoiPond",
+   "zone": "deck",
+   "footprint": [
+    7,
+    6
+   ],
+   "display": "Koi Pond",
+   "anim": {
+    "glow": {
+     "parts": [
+      "Glow"
+     ]
+    }
+   },
+   "mounts": {},
+   "pass": "SunsetDecor"
+  },
+  "DecorPearlLamp": {
+   "bboxMin": [
+    -1.0625,
+    0.0,
+    -0.75
+   ],
+   "bboxMax": [
+    1.0625,
+    3.87,
+    0.75
+   ],
+   "parts": {
+    "Stand": {
+     "color": [
+      250,
+      236,
+      210
+     ],
+     "material": "Marble",
+     "transparency": 0.0,
+     "tris": 88
+    },
+    "Accent": {
+     "color": [
+      60,
+      150,
+      255
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 36,
+     "accent": true
+    },
+    "Shell": {
+     "color": [
+      255,
+      190,
+      180
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 168
+    },
+    "Pearl": {
+     "color": [
+      250,
+      240,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "tris": 80
+    }
+   },
+   "id": "PearlLamp",
+   "zone": "deck",
+   "footprint": [
+    2,
+    2
+   ],
+   "display": "Pearl Lamp",
+   "anim": {
+    "glow": {
+     "parts": [
+      "Pearl"
+     ]
+    }
+   },
+   "mounts": {},
+   "pass": "SunsetDecor"
+  },
+  "DecorSunsetGate": {
+   "bboxMin": [
+    -3.1,
+    0.0,
+    -0.55
+   ],
+   "bboxMax": [
+    3.1,
+    7.7,
+    0.55
+   ],
+   "parts": {
+    "Stone": {
+     "color": [
+      230,
+      150,
+      135
+     ],
+     "material": "Sandstone",
+     "transparency": 0.0,
+     "tris": 440
+    },
+    "Trim": {
+     "color": [
+      250,
+      236,
+      210
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "tris": 248
+    },
+    "Accent": {
+     "color": [
+      60,
+      150,
+      255
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 28,
+     "accent": true
+    },
+    "Sun": {
+     "color": [
+      255,
+      190,
+      100
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "tris": 308
+    }
+   },
+   "id": "SunsetGate",
+   "zone": "deck",
+   "footprint": [
+    6,
+    2
+   ],
+   "display": "Sunset Gate",
+   "anim": {
+    "glow": {
+     "parts": [
+      "Sun"
+     ]
+    }
+   },
+   "mounts": {},
+   "pass": "SunsetDecor"
+  },
+  "DecorJellyLamp": {
+   "bboxMin": [
+    -0.856,
+    0.0,
+    -0.9
+   ],
+   "bboxMax": [
+    0.856,
+    3.63,
+    0.9
+   ],
+   "parts": {
+    "Base": {
+     "color": [
+      40,
+      60,
+      110
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 72
+    },
+    "Accent": {
+     "color": [
+      60,
+      150,
+      255
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 52,
+     "accent": true
+    },
+    "Jelly": {
+     "color": [
+      255,
+      160,
+      225
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "tris": 80
+    },
+    "Tentacles": {
+     "color": [
+      200,
+      230,
+      255
+     ],
+     "material": "Glass",
+     "transparency": 0.3,
+     "tris": 264
+    }
+   },
+   "id": "JellyLamp",
+   "zone": "deck",
+   "footprint": [
+    2,
+    2
+   ],
+   "display": "Jelly Lamp",
+   "anim": {
+    "glow": {
+     "parts": [
+      "Jelly"
+     ]
+    }
+   },
+   "mounts": {},
+   "pass": "SunsetDecor"
+  },
+  "DecorGlowShellBench": {
+   "bboxMin": [
+    -2.3194,
+    0.0,
+    -0.69
+   ],
+   "bboxMax": [
+    2.3194,
+    3.22,
+    0.7959
+   ],
+   "parts": {
+    "Seat": {
+     "color": [
+      150,
+      105,
+      70
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "tris": 308
+    },
+    "Shell": {
+     "color": [
+      255,
+      185,
+      170
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 180
+    },
+    "Accent": {
+     "color": [
+      60,
+      150,
+      255
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 36,
+     "accent": true
+    },
+    "Glow": {
+     "color": [
+      255,
+      200,
+      140
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "tris": 144
+    }
+   },
+   "id": "GlowShellBench",
+   "zone": "deck",
+   "footprint": [
+    5,
+    2
+   ],
+   "display": "Glow Shell Bench",
+   "anim": {
+    "glow": {
+     "parts": [
+      "Glow"
+     ]
+    }
+   },
+   "mounts": {},
+   "pass": "SunsetDecor"
   }
  }
 }

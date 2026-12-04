@@ -2082,6 +2082,702 @@
     ]
    },
    "trophy": "Old Tidewyrm"
+  },
+  "TankSkinMoonlitPearl": {
+   "bboxMin": [
+    -26.3,
+    0.0,
+    -9.93
+   ],
+   "bboxMax": [
+    26.3,
+    31.32,
+    9.55
+   ],
+   "parts": {
+    "Glass": {
+     "color": [
+      215,
+      215,
+      255
+     ],
+     "material": "Glass",
+     "transparency": 0.62,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "SideGlass": {
+     "color": [
+      215,
+      215,
+      255
+     ],
+     "material": "Glass",
+     "transparency": 0.62,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 56
+    },
+    "Sand": {
+     "color": [
+      225,
+      225,
+      240
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 390
+    },
+    "Frame": {
+     "color": [
+      238,
+      236,
+      245
+     ],
+     "material": "Marble",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 460
+    },
+    "Silver": {
+     "color": [
+      190,
+      195,
+      210
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 396
+    },
+    "Pearls": {
+     "color": [
+      250,
+      245,
+      255
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 2160
+    },
+    "Stand": {
+     "color": [
+      60,
+      62,
+      100
+     ],
+     "material": "Marble",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 44
+    },
+    "BackWall": {
+     "color": [
+      20,
+      26,
+      60
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 136
+    },
+    "Moon": {
+     "color": [
+      230,
+      235,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 108
+    },
+    "Stars": {
+     "color": [
+      210,
+      220,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 800
+    },
+    "Shell": {
+     "color": [
+      245,
+      220,
+      230
+     ],
+     "material": "Marble",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 160
+    },
+    "Pearl": {
+     "color": [
+      250,
+      248,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 80
+    },
+    "HeaderFrame": {
+     "color": [
+      238,
+      236,
+      245
+     ],
+     "material": "Marble",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 204
+    }
+   },
+   "id": "MoonlitPearl",
+   "name": "Moonlit Pearl",
+   "note": "Pass skin (Tide Glass Skins): pearly white frame with silver trim and pearl beads, a night-sky back wall with a glowing moon and stars, pale moon-sand, and a giant pearl in an open shell crowning the sign.",
+   "glassTint": [
+    215,
+    215,
+    255
+   ],
+   "glassTransparency": 0.62,
+   "glow": {
+    "parts": [
+     "Moon",
+     "Stars",
+     "Pearl"
+    ],
+    "color": [
+     210,
+     220,
+     255
+    ],
+    "range": 12,
+    "main": "Moon"
+   },
+   "sparkle": [
+    "Pearls"
+   ],
+   "header": {
+    "center": [
+     0,
+     25.15,
+     -8.3
+    ],
+    "size": [
+     30,
+     5
+    ]
+   },
+   "pass": "TideSkins"
+  },
+  "TankSkinAuroraJelly": {
+   "bboxMin": [
+    -26.3,
+    0.0,
+    -9.95
+   ],
+   "bboxMax": [
+    26.3,
+    28.15,
+    9.55
+   ],
+   "parts": {
+    "Glass": {
+     "color": [
+      200,
+      235,
+      255
+     ],
+     "material": "Glass",
+     "transparency": 0.6,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "SideGlass": {
+     "color": [
+      200,
+      235,
+      255
+     ],
+     "material": "Glass",
+     "transparency": 0.6,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 56
+    },
+    "Sand": {
+     "color": [
+      205,
+      225,
+      240
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 390
+    },
+    "Frame": {
+     "color": [
+      255,
+      150,
+      210
+     ],
+     "material": "Glass",
+     "transparency": 0.25,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 3004
+    },
+    "FrameCyan": {
+     "color": [
+      120,
+      230,
+      255
+     ],
+     "material": "Glass",
+     "transparency": 0.25,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 2704
+    },
+    "Stand": {
+     "color": [
+      40,
+      60,
+      110
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 44
+    },
+    "StandTrim": {
+     "color": [
+      120,
+      230,
+      255
+     ],
+     "material": "Glass",
+     "transparency": 0.2,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 44
+    },
+    "BackWall": {
+     "color": [
+      12,
+      24,
+      60
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "Aurora": {
+     "color": [
+      120,
+      255,
+      190
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 612
+    },
+    "AuroraViolet": {
+     "color": [
+      190,
+      130,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 306
+    },
+    "Jellies": {
+     "color": [
+      255,
+      170,
+      230
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 400
+    },
+    "Tentacles": {
+     "color": [
+      200,
+      230,
+      255
+     ],
+     "material": "Glass",
+     "transparency": 0.3,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1300
+    },
+    "HeaderFrame": {
+     "color": [
+      120,
+      230,
+      255
+     ],
+     "material": "Glass",
+     "transparency": 0.25,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 204
+    }
+   },
+   "id": "AuroraJelly",
+   "name": "Aurora Jelly",
+   "note": "Pass skin (Tide Glass Skins): a frame of soft see-through jelly glass in pink and cyan, glowing jellyfish lamps drifting along the top with trailing tentacles, and an aurora of green, teal and violet ribbons across a deep-blue back wall.",
+   "glassTint": [
+    200,
+    235,
+    255
+   ],
+   "glassTransparency": 0.6,
+   "glow": {
+    "parts": [
+     "Jellies",
+     "Aurora"
+    ],
+    "color": [
+     170,
+     255,
+     230
+    ],
+    "range": 10,
+    "main": "Jellies"
+   },
+   "sparkle": [],
+   "header": {
+    "center": [
+     0,
+     25.15,
+     -8.3
+    ],
+    "size": [
+     30,
+     5
+    ]
+   },
+   "pass": "TideSkins"
+  },
+  "TankSkinSunsetKoi": {
+   "bboxMin": [
+    -26.3,
+    0.0,
+    -9.9
+   ],
+   "bboxMax": [
+    26.3,
+    28.15,
+    9.55
+   ],
+   "parts": {
+    "Glass": {
+     "color": [
+      255,
+      215,
+      180
+     ],
+     "material": "Glass",
+     "transparency": 0.62,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "SideGlass": {
+     "color": [
+      255,
+      215,
+      180
+     ],
+     "material": "Glass",
+     "transparency": 0.62,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 56
+    },
+    "Sand": {
+     "color": [
+      235,
+      205,
+      160
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 390
+    },
+    "Frame": {
+     "color": [
+      200,
+      40,
+      40
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 452
+    },
+    "Lacquer": {
+     "color": [
+      30,
+      22,
+      24
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 576
+    },
+    "Gold": {
+     "color": [
+      255,
+      196,
+      60
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 460
+    },
+    "Stand": {
+     "color": [
+      60,
+      30,
+      28
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 44
+    },
+    "LilyPads": {
+     "color": [
+      70,
+      160,
+      80
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 308
+    },
+    "Lotus": {
+     "color": [
+      255,
+      170,
+      200
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 480
+    },
+    "Lanterns": {
+     "color": [
+      255,
+      160,
+      90
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 160
+    },
+    "WallSky1": {
+     "color": [
+      255,
+      175,
+      100
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "WallSky2": {
+     "color": [
+      240,
+      110,
+      110
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "Sun": {
+     "color": [
+      255,
+      220,
+      140
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 108
+    },
+    "Koi": {
+     "color": [
+      255,
+      120,
+      40
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 384
+    },
+    "KoiWhite": {
+     "color": [
+      250,
+      245,
+      240
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 60
+    },
+    "HeaderFrame": {
+     "color": [
+      30,
+      22,
+      24
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 204
+    }
+   },
+   "id": "SunsetKoi",
+   "name": "Sunset Koi",
+   "note": "Pass skin (Tide Glass Skins): glossy red-lacquer frame with black and gold caps, lily pads and lotus flowers along the rim, glowing paper lanterns on the corners, and orange-and-white koi swimming across a sunset back wall.",
+   "glassTint": [
+    255,
+    215,
+    180
+   ],
+   "glassTransparency": 0.62,
+   "glow": {
+    "parts": [
+     "Lanterns",
+     "Sun"
+    ],
+    "color": [
+     255,
+     170,
+     100
+    ],
+    "range": 10,
+    "main": "Lanterns"
+   },
+   "sparkle": [],
+   "header": {
+    "center": [
+     0,
+     25.15,
+     -8.3
+    ],
+    "size": [
+     30,
+     5
+    ]
+   },
+   "pass": "TideSkins"
   }
  }
 }

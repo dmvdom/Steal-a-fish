@@ -5,7 +5,8 @@
 -- The game keeps its own Water, Header (Count text) and PromptPart: `header` is the rect the skin's
 -- HeaderFrame surrounds (model space). Glass / SideGlass / PortholeGlass are separate parts.
 -- id -> { model, name, note, parts, glassTint, glassTransparency, glow = { parts, color, range, main? }
---   (Neon parts to light), sparkle = parts to give Sparkles, header, trophy = boss that unlocks it, default }.
+--   (Neon parts to light), sparkle = parts to give Sparkles, header, trophy = boss that unlocks it, default,
+--   pass = Config.Store pass that grants it (no gem/cash price) }.
 return {
 	BambooHut = {
 		model = "TankSkinBambooHut",
@@ -167,5 +168,63 @@ return {
 			size = { 30, 5 },
 		},
 		trophy = "Old Tidewyrm",
+	},
+	MoonlitPearl = {
+		model = "TankSkinMoonlitPearl",
+		name = "Moonlit Pearl",
+		note = "Pass skin (Tide Glass Skins): pearly white frame with silver trim and pearl beads, a night-sky back wall with a glowing moon and stars, pale moon-sand, and a giant pearl in an open shell crowning the sign.",
+		parts = { "Glass", "SideGlass", "Sand", "Frame", "Silver", "Pearls", "Stand", "BackWall", "Moon", "Stars", "Shell", "Pearl", "HeaderFrame" },
+		glassTint = { 215, 215, 255 },
+		glassTransparency = 0.62,
+		glow = {
+			parts = { "Moon", "Stars", "Pearl" },
+			color = { 210, 220, 255 },
+			range = 12,
+			main = "Moon",
+		},
+		sparkle = { "Pearls" },
+		header = {
+			center = { 0, 25.15, -8.3 },
+			size = { 30, 5 },
+		},
+		pass = "TideSkins",
+	},
+	AuroraJelly = {
+		model = "TankSkinAuroraJelly",
+		name = "Aurora Jelly",
+		note = "Pass skin (Tide Glass Skins): a frame of soft see-through jelly glass in pink and cyan, glowing jellyfish lamps drifting along the top with trailing tentacles, and an aurora of green, teal and violet ribbons across a deep-blue back wall.",
+		parts = { "Glass", "SideGlass", "Sand", "Frame", "FrameCyan", "Stand", "StandTrim", "BackWall", "Aurora", "AuroraViolet", "Jellies", "Tentacles", "HeaderFrame" },
+		glassTint = { 200, 235, 255 },
+		glassTransparency = 0.6,
+		glow = {
+			parts = { "Jellies", "Aurora" },
+			color = { 170, 255, 230 },
+			range = 10,
+			main = "Jellies",
+		},
+		header = {
+			center = { 0, 25.15, -8.3 },
+			size = { 30, 5 },
+		},
+		pass = "TideSkins",
+	},
+	SunsetKoi = {
+		model = "TankSkinSunsetKoi",
+		name = "Sunset Koi",
+		note = "Pass skin (Tide Glass Skins): glossy red-lacquer frame with black and gold caps, lily pads and lotus flowers along the rim, glowing paper lanterns on the corners, and orange-and-white koi swimming across a sunset back wall.",
+		parts = { "Glass", "SideGlass", "Sand", "Frame", "Lacquer", "Gold", "Stand", "LilyPads", "Lotus", "Lanterns", "WallSky1", "WallSky2", "Sun", "Koi", "KoiWhite", "HeaderFrame" },
+		glassTint = { 255, 215, 180 },
+		glassTransparency = 0.62,
+		glow = {
+			parts = { "Lanterns", "Sun" },
+			color = { 255, 170, 100 },
+			range = 10,
+			main = "Lanterns",
+		},
+		header = {
+			center = { 0, 25.15, -8.3 },
+			size = { 30, 5 },
+		},
+		pass = "TideSkins",
 	},
 }

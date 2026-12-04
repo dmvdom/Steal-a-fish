@@ -6,7 +6,8 @@
 --   anim = moving parts: lid (hinge point + axis + open angle in degrees), flicker / glow
 --   (parts), sway (Kraken-style limbs: "Kelp1_2" = limb Kelp1 segment 2, joints = the
 --   bottom of each segment), bubbles / water (emitter point),
---   mounts = attach points (the Fish Statue's fish goes at mounts.fish) }.
+--   mounts = attach points (the Fish Statue's fish goes at mounts.fish),
+--   pass = the Config.Store pass that grants it (Sunset Decor Pack items have no price) }.
 -- All points are relative to the model's pivot (bottom centre).
 -- In the place: templates are ReplicatedStorage.DecorTemplates.<model> (uploaded asset
 -- 100030623796718), pivot = bottom centre, parts with the Accent attribute take the base colour.
@@ -211,5 +212,95 @@ return {
 		parts = { "Trunk", "LeavesLight", "LeavesDark", "Coconuts", "Accent", "Soil" },
 		anim = {},
 		mounts = {},
+	},
+	LanternArch = {
+		model = "DecorLanternArch",
+		display = "Lantern Arch",
+		zone = "deck",
+		footprint = { 6, 2 },
+		size = { 5.9, 6.18, 0.7 },
+		parts = { "Wood", "Accent", "Rope", "Glow" },
+		anim = {
+			glow = {
+				parts = { "Glow" },
+			},
+		},
+		mounts = {},
+		pass = "SunsetDecor",
+	},
+	KoiPond = {
+		model = "DecorKoiPond",
+		display = "Koi Pond",
+		zone = "deck",
+		footprint = { 7, 6 },
+		size = { 6.43, 0.88, 5.42 },
+		parts = { "Stones", "Accent", "Water", "Koi", "KoiWhite", "LilyPads", "Lotus", "Glow" },
+		anim = {
+			glow = {
+				parts = { "Glow" },
+			},
+		},
+		mounts = {},
+		pass = "SunsetDecor",
+	},
+	PearlLamp = {
+		model = "DecorPearlLamp",
+		display = "Pearl Lamp",
+		zone = "deck",
+		footprint = { 2, 2 },
+		size = { 2.13, 3.87, 1.5 },
+		parts = { "Stand", "Accent", "Shell", "Pearl" },
+		anim = {
+			glow = {
+				parts = { "Pearl" },
+			},
+		},
+		mounts = {},
+		pass = "SunsetDecor",
+	},
+	SunsetGate = {
+		model = "DecorSunsetGate",
+		display = "Sunset Gate",
+		zone = "deck",
+		footprint = { 6, 2 },
+		size = { 6.2, 7.7, 1.1 },
+		parts = { "Stone", "Trim", "Accent", "Sun" },
+		anim = {
+			glow = {
+				parts = { "Sun" },
+			},
+		},
+		mounts = {},
+		pass = "SunsetDecor",
+	},
+	JellyLamp = {
+		model = "DecorJellyLamp",
+		display = "Jelly Lamp",
+		zone = "deck",
+		footprint = { 2, 2 },
+		size = { 1.71, 3.63, 1.8 },
+		parts = { "Base", "Accent", "Jelly", "Tentacles" },
+		anim = {
+			glow = {
+				parts = { "Jelly" },
+			},
+		},
+		mounts = {},
+		pass = "SunsetDecor",
+	},
+	GlowShellBench = {
+		model = "DecorGlowShellBench",
+		display = "Glow Shell Bench",
+		zone = "deck",
+		footprint = { 5, 2 },
+		size = { 4.64, 3.22, 1.49 },
+		parts = { "Seat", "Shell", "Accent", "Glow" },
+		anim = {
+			glow = {
+				parts = { "Glow" },
+			},
+		},
+		mounts = {},
+		pass = "SunsetDecor",
 	},
 }

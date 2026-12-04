@@ -102,18 +102,24 @@ return function(hub: Folder)
 
 	-- (the old title board stood where Shell Square's "STEAL A FISH" arch is now: Map/Plaza.luau)
 
+	-- Sunset Lagoon landmarks (Blender kit: arches, lantern lighthouse, lantern strings, tide pools,
+	-- sea stacks); the block lighthouse below is the fallback when the kit isn't in the place
+	local hasLandmarks = require(script.Parent.Landmarks)(hub)
+
 	-- lighthouse
 	local lx, lz = 320, 60
-	for s = 0, 11 do
+	for s = 0, if hasLandmarks then -1 else 11 do
 		local w = 10 - math.floor(s / 3)
 		D({ Size = Vector3.new(w, 3, w), Position = Vector3.new(lx, 1.5 + s * 3, lz), Color = if math.floor(s / 2) % 2 == 0 then Color3.fromRGB(240, 240, 240) else Color3.fromRGB(230, 60, 60), CanCollide = true, Parent = f })
 	end
-	local lamp = D({ Size = Vector3.new(5, 4, 5), Position = Vector3.new(lx, 39, lz), Color = Color3.fromRGB(255, 240, 150), Material = Enum.Material.Neon, Parent = f })
-	local l = Instance.new("PointLight")
-	l.Range = 40
-	l.Brightness = 2
-	l.Parent = lamp
-	D({ Size = Vector3.new(7, 1, 7), Position = Vector3.new(lx, 41.5, lz), Color = Color3.fromRGB(230, 60, 60), Parent = f })
+	if not hasLandmarks then
+		local lamp = D({ Size = Vector3.new(5, 4, 5), Position = Vector3.new(lx, 39, lz), Color = Color3.fromRGB(255, 240, 150), Material = Enum.Material.Neon, Parent = f })
+		local l = Instance.new("PointLight")
+		l.Range = 40
+		l.Brightness = 2
+		l.Parent = lamp
+		D({ Size = Vector3.new(7, 1, 7), Position = Vector3.new(lx, 41.5, lz), Color = Color3.fromRGB(230, 60, 60), Parent = f })
+	end
 
 	-- buoys along the shoreline
 	for x = -330, 330, 30 do

@@ -536,7 +536,7 @@ end
 -- level shown on the base sign and the Fanciest Tank board.
 Config.TankSkins = {
 	DEFAULT = "BambooHut",
-	Order = { "BambooHut", "CoralReef", "PirateGalleon", "SunsetGlass", "CrystalCavern", "AbyssRune", "GoldenThrone", "ClamjawWreck", "MatriarchLantern", "TidewyrmStorm" },
+	Order = { "BambooHut", "CoralReef", "PirateGalleon", "SunsetGlass", "CrystalCavern", "AbyssRune", "GoldenThrone", "ClamjawWreck", "MatriarchLantern", "TidewyrmStorm", "MoonlitPearl", "AuroraJelly", "SunsetKoi" },
 	Prices = {
 		CoralReef = { cash = 100000 },
 		PirateGalleon = { cash = 500000 },
@@ -545,7 +545,7 @@ Config.TankSkins = {
 		AbyssRune = { gems = 600 },
 		GoldenThrone = { gems = 1200 },
 	},
-	Shine = { BambooHut = 0, CoralReef = 1, PirateGalleon = 2, SunsetGlass = 3, CrystalCavern = 4, AbyssRune = 5, GoldenThrone = 6, ClamjawWreck = 7, MatriarchLantern = 8, TidewyrmStorm = 9 },
+	Shine = { BambooHut = 0, CoralReef = 1, PirateGalleon = 2, SunsetGlass = 3, CrystalCavern = 4, AbyssRune = 5, GoldenThrone = 6, ClamjawWreck = 7, MatriarchLantern = 8, TidewyrmStorm = 9, MoonlitPearl = 4, AuroraJelly = 5, SunsetKoi = 6 }, -- last 3: Tide Glass Skins pass
 	COOLDOWN = 0.5, -- seconds between skin buys / switches
 }
 

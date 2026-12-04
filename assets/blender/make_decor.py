@@ -441,6 +441,144 @@ def ring_pool():
 
 
 # =============================================================================================
+# SUNSET DECOR PACK (store pass, granted not bought): 6 glowing deck pieces in the sunset palette
+# =============================================================================================
+SUN_CORAL, SUN_ORANGE, SUN_CREAM, SUN_TEAL = (255, 122, 112), (255, 150, 70), (250, 236, 210), (40, 180, 175)
+PASS_DECOR = "SunsetDecor"
+
+
+def pass_item(name, footprint, display, glow_parts):
+    m = item(name, "deck", footprint, display, anim={"glow": {"parts": glow_parts}})
+    ITEMS[-1][1]["pass"] = PASS_DECOR
+    return m
+
+
+def lantern_arch():
+    m = pass_item("LanternArch", [6, 2], "Lantern Arch", ["Glow"])
+    wood = m.part("Wood", (150, 105, 70), "Wood")
+    acc = accent(m, "SmoothPlastic")
+    rope = m.part("Rope", (90, 70, 55), "Fabric")
+    glow = m.part("Glow", (255, 170, 100), "Neon")
+    for x in (-2.6, 2.6):
+        wood.cbox(x, 0, 0, 0.7, 0.3, 0.7, cut=0.12, bevel=0.04)
+        wood.cyl((x, 0.3, 0), (x, 4.6, 0), 0.22, 0.2, segs=8)
+    pts = [(math.cos(math.pi * (1 - t / 12)) * 2.6, 4.6 + math.sin(math.pi * t / 12) * 1.3, 0) for t in range(13)]
+    wood.tube(pts, 0.2, segs=8)
+    acc.tube([(p[0], p[1] + 0.22, p[2]) for p in pts], 0.08, segs=5)
+    for k in range(5):
+        p = pts[2 + k * 2]
+        rope.cyl(p, (p[0], p[1] - 0.6, 0), 0.02, 0.02, segs=4)
+        glow.ico((p[0], p[1] - 1.0, 0), 0.32, 2, scale=(1, 1.25, 1))
+
+
+def koi_pond():
+    m = pass_item("KoiPond", [7, 6], "Koi Pond", ["Glow"])
+    stone = m.part("Stones", (200, 160, 140), "Sandstone")
+    acc = accent(m, "SmoothPlastic")
+    water = m.part("Water", (60, 180, 200), "Glass", 0.3)
+    koi = m.part("Koi", SUN_ORANGE, "SmoothPlastic")
+    koiw = m.part("KoiWhite", (250, 245, 240), "SmoothPlastic")
+    pads = m.part("LilyPads", (70, 160, 80), "SmoothPlastic")
+    lotus = m.part("Lotus", (255, 170, 200), "SmoothPlastic")
+    glow = m.part("Glow", (255, 200, 140), "Neon")
+    rx, rz = 2.6, 2.1
+    for k in range(16):
+        a = TAU * k / 16
+        stone.ico((math.cos(a) * rx, 0.3, math.sin(a) * rz), rng.uniform(0.45, 0.6), 1, scale=(1.3, 0.7, 1.0), jitter=0.12, rot=-a)
+    acc.cyl((0, 0, 0), (0, 0.1, 0), rx - 0.2, rx - 0.2, segs=20)
+    water.cyl((0, 0.1, 0), (0, 0.45, 0), rx - 0.25, rx - 0.25, segs=20)
+    for k, (x, z, a) in enumerate(((-0.8, 0.3, 0.4), (0.7, -0.5, 2.6))):
+        dx, dz = math.cos(a), math.sin(a)
+        body = [(x + dx * t * 0.25, 0.32, z + dz * t * 0.25) for t in range(5)]
+        koi.tube(body, [0.12, 0.2, 0.2, 0.15, 0.06], segs=6)
+        koiw.ico((x + dx * 0.4, 0.4, z + dz * 0.4), 0.12, 1)
+        koi.ico((x + dx * 1.15, 0.32, z + dz * 1.15), 0.14, 1, scale=(0.8, 0.3, 1.2))
+    for x, z in ((1.2, 0.9), (-1.3, -0.8), (0.2, 1.3)):
+        disc(pads, x, 0.46, z, 0.42, segs=10)
+    for p in range(6):
+        a = TAU * p / 6
+        lotus.ico((1.2 + math.cos(a) * 0.15, 0.62, 0.9 + math.sin(a) * 0.15), 0.16, 1, scale=(0.6, 1.3, 0.6))
+    for k in range(4):  # little glowing stones in the rim
+        a = TAU * k / 4 + 0.4
+        glow.ico((math.cos(a) * rx, 0.62, math.sin(a) * rz), 0.18, 1)
+
+
+def pearl_lamp():
+    m = pass_item("PearlLamp", [2, 2], "Pearl Lamp", ["Pearl"])
+    stand = m.part("Stand", SUN_CREAM, "Marble")
+    acc = accent(m, "SmoothPlastic")
+    shell = m.part("Shell", (255, 190, 180), "SmoothPlastic")
+    pearl = m.part("Pearl", (250, 240, 255), "Neon")
+    stand.cyl((0, 0, 0), (0, 0.3, 0), 0.75, 0.7, segs=14)
+    stand.cyl((0, 0.3, 0), (0, 2.9, 0), 0.16, 0.13, segs=10)
+    acc.cyl((0, 1.4, 0), (0, 1.55, 0), 0.24, 0.24, segs=10)
+    bm.scallop_shell(shell, (0, 3.0, 0.25), (1, 0, 0), (0, 0.4, 1), size=1.1)
+    shell.ico((0, 3.0, 0), 0.75, 2, scale=(1.1, 0.25, 0.9))
+    pearl.ico((0, 3.45, -0.05), 0.42, 2)
+
+
+def sunset_gate():
+    m = pass_item("SunsetGate", [6, 2], "Sunset Gate", ["Sun"])
+    stone = m.part("Stone", (230, 150, 135), "Sandstone")
+    cream = m.part("Trim", SUN_CREAM, "Limestone")
+    acc = accent(m, "SmoothPlastic")
+    sun = m.part("Sun", (255, 190, 100), "Neon")
+    for x in (-2.5, 2.5):
+        cream.cbox(x, 0, 0, 1.1, 0.4, 1.1, cut=0.15, bevel=0.05)
+        y = 0.4
+        for k in range(5):
+            stone.cbox(x, y, 0, 0.85 - 0.03 * k, 0.85, 0.85 - 0.03 * k, cut=0.12, bevel=0.06)
+            y += 0.88
+        cream.cbox(x, y, 0, 1.1, 0.3, 1.1, cut=0.15, bevel=0.05)
+    cream.cbox(0, 4.7, 0, 6.2, 0.4, 0.9, cut=0.15, bevel=0.08)
+    acc.cbox(0, 5.1, 0, 5.8, 0.18, 0.7, cut=0.1, bevel=0.0)
+    # rising half sun with rays on top of the beam
+    pts = [(math.cos(math.pi * t / 16) * 1.5, 5.3 + math.sin(math.pi * t / 16) * 1.5, 0) for t in range(17)]
+    sun.cyl((0, 5.3, -0.12), (0, 5.3, 0.12), 1.2, 1.2, segs=24)
+    cream.cbox(0, 4.1, 0, 3.2, 1.2, 0.5, cut=0.05, bevel=0.0)  # hides the lower half of the disc behind the beam
+    sun.tube(pts, 0.08, segs=4)
+    for k in range(7):
+        a = math.pi * (k + 0.5) / 7
+        sun.cyl((math.cos(a) * 1.8, 5.3 + math.sin(a) * 1.8, 0), (math.cos(a) * 2.4, 5.3 + math.sin(a) * 2.4, 0), 0.12, 0.04, segs=4)
+
+
+def jelly_lamp():
+    m = pass_item("JellyLamp", [2, 2], "Jelly Lamp", ["Jelly"])
+    base = m.part("Base", (40, 60, 110), "SmoothPlastic")
+    acc = accent(m, "SmoothPlastic")
+    jelly = m.part("Jelly", (255, 160, 225), "Neon")
+    tent = m.part("Tentacles", (200, 230, 255), "Glass", 0.3)
+    base.cyl((0, 0, 0), (0, 0.35, 0), 0.8, 0.7, segs=14)
+    acc.cyl((0, 0.35, 0), (0, 0.45, 0), 0.72, 0.72, segs=14)
+    base.cyl((0, 0.45, 0), (0, 1.5, 0), 0.06, 0.06, segs=6)
+    jelly.ico((0, 3.0, 0), 0.9, 2, scale=(1, 0.7, 1))
+    for t in range(6):
+        a = TAU * t / 6
+        pts = [(math.cos(a) * 0.55 + 0.12 * math.sin(i * 1.1 + t), 2.75 - i * 0.22, math.sin(a) * 0.55) for i in range(6)]
+        tent.tube(pts, [0.07 - 0.008 * i for i in range(6)], segs=4)
+
+
+def glow_shell_bench():
+    m = pass_item("GlowShellBench", [5, 2], "Glow Shell Bench", ["Glow"])
+    wood = m.part("Seat", (150, 105, 70), "Wood")
+    shell = m.part("Shell", (255, 185, 170), "SmoothPlastic")
+    acc = accent(m, "SmoothPlastic")
+    glow = m.part("Glow", (255, 200, 140), "Neon")
+    for x in (-1.9, 1.9):
+        wood.cbox(x, 0, -0.1, 0.4, 1.0, 1.1, cut=0.08, bevel=0.04)
+    for k in range(5):
+        wood.cbox(0, 1.0, -0.55 + k * 0.24, 4.4, 0.16, 0.2, cut=0.04, bevel=0.03)
+    # scallop-shell backrest: a fan of ribs
+    for k in range(9):
+        a = math.pi * (k + 0.5) / 9
+        top = (math.cos(a) * 2.2, 1.2 + math.sin(a) * 1.9, 0.55)
+        shell.tube([(0, 1.15, 0.5), top], [0.12, 0.28], segs=6)
+    acc.cyl((0, 1.1, 0.45), (0, 1.1, 0.6), 0.35, 0.35, segs=10)
+    glow.tube([(math.cos(math.pi * t / 14) * 2.25, 1.2 + math.sin(math.pi * t / 14) * 1.95, 0.6) for t in range(15)], 0.07, segs=4)
+    glow.cbox(0, 0.9, -0.66, 4.2, 0.08, 0.06, cut=0.02, bevel=0.0)
+
+
+# =============================================================================================
 def export_and_write():
     manifest = {"version": 1, "models": {}}
     layout_x = 0.0
@@ -510,7 +648,8 @@ def write_luau():
         "--   anim = moving parts: lid (hinge point + axis + open angle in degrees), flicker / glow",
         "--   (parts), sway (Kraken-style limbs: \"Kelp1_2\" = limb Kelp1 segment 2, joints = the",
         "--   bottom of each segment), bubbles / water (emitter point),",
-        "--   mounts = attach points (the Fish Statue's fish goes at mounts.fish) }.",
+        "--   mounts = attach points (the Fish Statue's fish goes at mounts.fish),",
+        "--   pass = the Config.Store pass that grants it (Sunset Decor Pack items have no price) }.",
         "-- All points are relative to the model's pivot (bottom centre).",
         "-- In the place: templates are ReplicatedStorage.DecorTemplates.<model> (uploaded asset",
         "-- 100030623796718), pivot = bottom centre, parts with the Accent attribute take the base colour.",
@@ -524,6 +663,8 @@ def write_luau():
             "size": [round(mx[0] - mn[0], 2), round(mx[1] - mn[1], 2), round(mx[2] - mn[2], 2)],
             "parts": list(info["parts"].keys()), "anim": info["anim"], "mounts": info["mounts"],
         }
+        if info.get("pass"):
+            entry["pass"] = info["pass"]  # granted by this Config.Store pass (no Config.Decor price)
         lines.append(f"\t{info['id']} = {lua_val(entry, 1)},")
     lines.append("}")
     path = os.path.join(PROJECT, "src", "shared", "DecorModels.luau")
@@ -575,17 +716,19 @@ def render_sheet():
     gm.diffuse_color = (0.85, 0.78, 0.6, 1)
     ground.materials.append(gm)
     sc.collection.objects.link(gobj)
-    gobj.location = bm.R2B(1.5 * cell, -0.01, 1.5 * cell)
+    gobj.location = bm.R2B(1.5 * cell, -0.01, 2.5 * cell)
+    gobj.scale = (1, 1.5, 1)
     cam_data = bpy.data.cameras.new("SheetCam")
     cam_data.lens = 40
     cam = bpy.data.objects.new("SheetCam", cam_data)
     sc.collection.objects.link(cam)
     sc.camera = cam
-    center = bm.R2B(1.5 * cell, 1.5, 1.5 * cell - 0.5)
-    cam.location = center + bm.R2B(0, 44, -38)
+    rows = (len(ITEMS) + 3) // 4
+    center = bm.R2B(1.5 * cell, 1.5, (rows - 1) / 2 * cell - 0.5)
+    cam.location = center + bm.R2B(0, 44 * rows / 4, -38 * rows / 4)
     cam.rotation_euler = (center - cam.location).to_track_quat("-Z", "Y").to_euler()
     cam_data.clip_end = 400
-    sc.render.resolution_x, sc.render.resolution_y = 1600, 1500
+    sc.render.resolution_x, sc.render.resolution_y = 1600, 1500 + 380 * (rows - 4)
     sc.render.filepath = os.path.join(out_dir, "DecorSheet.png")
     bpy.ops.render.render(write_still=True)
     print("SHEET", sc.render.filepath)
@@ -594,7 +737,8 @@ def render_sheet():
 def main():
     bm.clear_scene()
     for fn in (chest, coral_castle, volcano, kelp, stone_arch, anemone, shipwreck, helmet,
-               tiki_torch, umbrella, fish_statue, shell_fountain, lantern_string, surf_rack, ring_pool, palm_planter):
+               tiki_torch, umbrella, fish_statue, shell_fountain, lantern_string, surf_rack, ring_pool, palm_planter,
+               lantern_arch, koi_pond, pearl_lamp, sunset_gate, jelly_lamp, glow_shell_bench):
         fn()
     export_and_write()
     render_sheet()

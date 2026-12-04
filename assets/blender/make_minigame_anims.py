@@ -127,9 +127,103 @@ P(s + 12, Waist=(8, 0, 0), Neck=(18, 0, 0), RightShoulder=(-60, 0, 130), LeftSho
 P(s + 16, Waist=(10, 0, 0), Neck=(18, 0, 0), RightShoulder=(0, 0, 155), LeftShoulder=(0, 0, -100), RightHip=(35, 0, 0), LeftHip=(-15, 0, 0), RightKnee=(-40, 0, 0), LeftKnee=(-10, 0, 0))
 clip("Flail", s, s + 16, True)
 
+# ===========================================================================
+# Emote Pack (store pass, made by the assets chat): Dance, Flex, FishingCast, BellyFlop
+# ===========================================================================
+
+# ---------------------------------------------------------------------------
+# Dance (loop): "Tide Groove": step side to side while the arms roll like a wave from one hand to
+# the other, hips swaying, head bobbing on the beat
+# ---------------------------------------------------------------------------
+s = 380
+GROOVE_KNEES = dict(RightHip=(14, 0, 0), LeftHip=(14, 0, 0), RightKnee=(-26, 0, 0), LeftKnee=(-26, 0, 0), RightAnkle=(12, 0, 0), LeftAnkle=(12, 0, 0))
+# wave travelling right -> left
+P(s, RootPos=(0.35, -0.1, 0), Waist=(0, 10, -8), Neck=(4, -6, 6), RightShoulder=(0, 0, 120), RightElbow=(0, 0, 40), LeftShoulder=(0, 0, -60), LeftElbow=(0, 0, -30),
+  RightHip=(6, 0, 10), LeftHip=(4, 0, 0), RightKnee=(-8, 0, 0), LeftKnee=(-14, 0, 0))
+P(s + 4, RootPos=(0.15, -0.35, 0), Waist=(-4, 4, -3), Neck=(-8, 0, 0), RightShoulder=(0, 0, 95), RightElbow=(0, 0, -25), LeftShoulder=(0, 0, -85), LeftElbow=(0, 0, 25), **GROOVE_KNEES)
+P(s + 8, RootPos=(-0.05, -0.1, 0), Waist=(0, -4, 4), Neck=(4, 0, 0), RightShoulder=(0, 0, 70), RightElbow=(0, 0, 30), LeftShoulder=(0, 0, -105), LeftElbow=(0, 0, -30),
+  RightHip=(6, 0, 0), LeftHip=(6, 0, 0), RightKnee=(-12, 0, 0), LeftKnee=(-12, 0, 0))
+P(s + 12, RootPos=(-0.2, -0.35, 0), Waist=(-4, -6, 6), Neck=(-8, 4, -4), RightShoulder=(0, 0, 55), RightElbow=(0, 0, -20), LeftShoulder=(0, 0, -125), LeftElbow=(0, 0, 35), **GROOVE_KNEES)
+# and back left -> right
+P(s + 16, RootPos=(-0.35, -0.1, 0), Waist=(0, -10, 8), Neck=(4, 6, -6), RightShoulder=(0, 0, 60), RightElbow=(0, 0, 30), LeftShoulder=(0, 0, -120), LeftElbow=(0, 0, -40),
+  RightHip=(4, 0, 0), LeftHip=(6, 0, -10), RightKnee=(-14, 0, 0), LeftKnee=(-8, 0, 0))
+P(s + 20, RootPos=(-0.15, -0.35, 0), Waist=(-4, -4, 3), Neck=(-8, 0, 0), RightShoulder=(0, 0, 85), RightElbow=(0, 0, -25), LeftShoulder=(0, 0, -95), LeftElbow=(0, 0, 25), **GROOVE_KNEES)
+P(s + 24, RootPos=(0.05, -0.1, 0), Waist=(0, 4, -4), Neck=(4, 0, 0), RightShoulder=(0, 0, 105), RightElbow=(0, 0, 30), LeftShoulder=(0, 0, -70), LeftElbow=(0, 0, -30),
+  RightHip=(6, 0, 0), LeftHip=(6, 0, 0), RightKnee=(-12, 0, 0), LeftKnee=(-12, 0, 0))
+P(s + 28, RootPos=(0.2, -0.35, 0), Waist=(-4, 6, -6), Neck=(-8, -4, 4), RightShoulder=(0, 0, 125), RightElbow=(0, 0, -35), LeftShoulder=(0, 0, -55), LeftElbow=(0, 0, 20), **GROOVE_KNEES)
+P(s + 32, RootPos=(0.35, -0.1, 0), Waist=(0, 10, -8), Neck=(4, -6, 6), RightShoulder=(0, 0, 120), RightElbow=(0, 0, 40), LeftShoulder=(0, 0, -60), LeftElbow=(0, 0, -30),
+  RightHip=(6, 0, 10), LeftHip=(4, 0, 0), RightKnee=(-8, 0, 0), LeftKnee=(-14, 0, 0))
+clip("Dance", s, s + 32, True)
+
+# ---------------------------------------------------------------------------
+# Flex (once): "Lifeguard Pose": wind up, front double biceps, quarter turn into a side-chest pose
+# with a wink of the head, then settle
+# ---------------------------------------------------------------------------
+s = 430
+P(s)
+P(s + 5, RootPos=(0, -0.3, 0), RightHip=(16, 0, 0), LeftHip=(16, 0, 0), RightKnee=(-30, 0, 0), LeftKnee=(-30, 0, 0), RightAnkle=(14, 0, 0), LeftAnkle=(14, 0, 0),
+  Waist=(-12, 0, 0), RightShoulder=(20, 0, 20), LeftShoulder=(20, 0, -20), RightElbow=(80, 0, 0), LeftElbow=(80, 0, 0))
+DBL = dict(RightShoulder=(0, 0, 95), LeftShoulder=(0, 0, -95), RightElbow=(0, 0, 105), LeftElbow=(0, 0, -105))
+P(s + 10, RootPos=(0, 0.15, 0), Waist=(10, 0, 0), Neck=(10, 0, 0), RightHip=(0, 0, 8), LeftHip=(0, 0, -8), **DBL)
+P(s + 18, RootPos=(0, 0.1, 0), Waist=(12, 0, 0), Neck=(12, 0, 0), RightHip=(0, 0, 8), LeftHip=(0, 0, -8), RightShoulder=(0, 0, 100), LeftShoulder=(0, 0, -100), RightElbow=(0, 0, 112), LeftElbow=(0, 0, -112))
+SIDE = dict(Root=(0, 40, 0), Waist=(4, -25, 0), Neck=(6, -30, 0), RightShoulder=(40, 0, 25), RightElbow=(100, 0, 0), LeftShoulder=(70, 0, -10), LeftElbow=(95, 0, 0),
+            RightHip=(10, 0, 0), RightKnee=(-25, 0, 0), LeftHip=(-4, 0, 0))
+P(s + 25, RootPos=(0, -0.1, 0), **SIDE)
+P(s + 32, RootPos=(0, -0.15, 0), **dict(SIDE, Neck=(6, -30, -10)))
+P(s + 38, RootPos=(0, -0.1, 0), **SIDE)
+P(s + 46)
+clip("Flex", s, s + 46, False)
+
+# ---------------------------------------------------------------------------
+# FishingCast (once): grab an invisible rod with both hands, swing it back over the right shoulder,
+# whip the cast forward on the front foot, then reel in with the right hand
+# ---------------------------------------------------------------------------
+s = 500
+P(s)
+HOLD = dict(RightShoulder=(50, 0, 10), LeftShoulder=(55, 0, -25), RightElbow=(70, 0, 0), LeftElbow=(60, 0, 0))
+P(s + 5, **HOLD)
+P(s + 12, Root=(0, -25, 0), Waist=(8, -20, 0), Neck=(0, 25, 0), RightShoulder=(150, 0, 30), LeftShoulder=(120, 0, 0), RightElbow=(60, 0, 0), LeftElbow=(80, 0, 0),
+  RightHip=(-8, 0, 0), LeftHip=(14, 0, 0), RightKnee=(-8, 0, 0), LeftKnee=(-20, 0, 0))
+P(s + 16, Root=(0, -30, 0), Waist=(12, -26, 0), Neck=(0, 30, 0), RightShoulder=(165, 0, 35), LeftShoulder=(135, 0, 0), RightElbow=(55, 0, 0), LeftElbow=(80, 0, 0),
+  RightHip=(-10, 0, 0), LeftHip=(16, 0, 0), RightKnee=(-6, 0, 0), LeftKnee=(-22, 0, 0))
+P(s + 20, RootPos=(0, -0.2, -0.3), Root=(0, 10, 0), Waist=(-22, 8, 0), Neck=(-8, -6, 0), RightShoulder=(85, 0, 10), LeftShoulder=(80, 0, -15), RightElbow=(10, 0, 0), LeftElbow=(20, 0, 0),
+  RightHip=(-12, 0, 0), LeftHip=(32, 0, 0), RightKnee=(-10, 0, 0), LeftKnee=(-45, 0, 0), LeftAnkle=(16, 0, 0))
+P(s + 24, RootPos=(0, -0.25, -0.35), Root=(0, 12, 0), Waist=(-26, 10, 0), Neck=(-4, -8, 0), RightShoulder=(65, 0, 10), LeftShoulder=(70, 0, -15), RightElbow=(5, 0, 0), LeftElbow=(15, 0, 0),
+  RightHip=(-12, 0, 0), LeftHip=(34, 0, 0), RightKnee=(-10, 0, 0), LeftKnee=(-48, 0, 0), LeftAnkle=(18, 0, 0))
+# reel: right hand circles beside the left
+for k in range(4):
+    a = k * 90
+    P(s + 30 + k * 4, RootPos=(0, -0.1, -0.15), Root=(0, 6, 0), Waist=(-10, 4, 0), Neck=(-4, -4, 0), LeftShoulder=(55, 0, -20), LeftElbow=(55, 0, 0),
+      RightShoulder=(45 + 12 * (1 if k % 2 == 0 else -1), 0, 12 + 8 * (1 if k in (1, 2) else -1)), RightElbow=(75 + 15 * (1 if k % 2 else -1), 0, 0),
+      RightHip=(-6, 0, 0), LeftHip=(18, 0, 0), LeftKnee=(-25, 0, 0))
+P(s + 52)
+clip("FishingCast", s, s + 52, False)
+
+# ---------------------------------------------------------------------------
+# BellyFlop (once): crouch, hop up with arms back, belly-flop flat on the ground arms and legs
+# spread, a little wiggle, then push back up
+# ---------------------------------------------------------------------------
+s = 570
+P(s)
+P(s + 5, RootPos=(0, -0.55, 0), RightHip=(40, 0, 0), LeftHip=(40, 0, 0), RightKnee=(-70, 0, 0), LeftKnee=(-70, 0, 0), RightAnkle=(30, 0, 0), LeftAnkle=(30, 0, 0),
+  Waist=(-18, 0, 0), RightShoulder=(-50, 0, 15), LeftShoulder=(-50, 0, -15))
+P(s + 10, RootPos=(0, 1.6, -0.4), Root=(-25, 0, 0), Waist=(10, 0, 0), Neck=(15, 0, 0), RightShoulder=(0, 0, 160), LeftShoulder=(0, 0, -160), RightHip=(-10, 0, 0), LeftHip=(-10, 0, 0))
+P(s + 15, RootPos=(0, 0.6, -1.4), Root=(-75, 0, 0), Neck=(30, 0, 0), RightShoulder=(0, 0, 120), LeftShoulder=(0, 0, -120), RightHip=(-15, 0, 10), LeftHip=(-15, 0, -10))
+SPLAT = dict(Root=(-90, 0, 0), Neck=(35, 0, 0), RightShoulder=(0, 0, 100), LeftShoulder=(0, 0, -100), RightHip=(0, 0, 18), LeftHip=(0, 0, -18))
+P(s + 18, RootPos=(0, -2.55, -2.4), **SPLAT)
+P(s + 20, RootPos=(0, -2.35, -2.4), **dict(SPLAT, Neck=(25, 0, 0)))
+P(s + 22, RootPos=(0, -2.5, -2.4), **SPLAT)
+for k in range(3):  # wiggle
+    sgn = 1 if k % 2 == 0 else -1
+    P(s + 26 + k * 3, RootPos=(0, -2.5, -2.4), **dict(SPLAT, Waist=(0, 0, 8 * sgn), RightHip=(10 * sgn, 0, 18), LeftHip=(-10 * sgn, 0, -18), RightKnee=(-30, 0, 0), LeftKnee=(-30, 0, 0)))
+P(s + 38, RootPos=(0, -1.7, -1.6), Root=(-55, 0, 0), Neck=(20, 0, 0), RightShoulder=(70, 0, 20), LeftShoulder=(70, 0, -20), RightHip=(60, 0, 0), LeftHip=(60, 0, 0), RightKnee=(-90, 0, 0), LeftKnee=(-90, 0, 0))
+P(s + 46, RootPos=(0, -0.4, -0.3), Root=(-10, 0, 0), RightHip=(30, 0, 0), LeftHip=(30, 0, 0), RightKnee=(-50, 0, 0), LeftKnee=(-50, 0, 0), RightAnkle=(20, 0, 0), LeftAnkle=(20, 0, 0))
+P(s + 52)
+clip("BellyFlop", s, s + 52, False)
+
 arm["clips"] = json.dumps(CLIPS)
 sc = bpy.context.scene
-sc.frame_end = 360
+sc.frame_end = 640
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(L.HERE, "MiniGameAnims.blend"))
 L.export_anims(arm, CLIPS, os.path.join(L.GAME, "src", "shared", "BlenderAnims.luau"))
 

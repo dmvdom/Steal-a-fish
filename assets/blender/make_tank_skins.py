@@ -680,6 +680,151 @@ def tidewyrm_storm():
 
 
 # ---------------------------------------------------------------------------------------------
+# Tide Glass Skins pass (store chat): three skins you can only get from the game pass
+# ---------------------------------------------------------------------------------------------
+def moonlit_pearl():
+    m = skin("MoonlitPearl", "Moonlit Pearl", "Pass skin (Tide Glass Skins): pearly white frame with silver trim and pearl beads, a night-sky back wall with a glowing moon and stars, pale moon-sand, and a giant pearl in an open shell crowning the sign.",
+             (215, 215, 255), glass_t=0.62, sand=(225, 225, 240),
+             glow={"parts": ["Moon", "Stars", "Pearl"], "color": [210, 220, 255], "range": 12, "main": "Moon"}, sparkle=["Pearls"])
+    nacre = m.part("Frame", (238, 236, 245), "Marble", collide=True)
+    silver = m.part("Silver", (190, 195, 210), "Metal")
+    beads = m.part("Pearls", (250, 245, 255), "SmoothPlastic", smooth=True)
+    stand = m.part("Stand", (60, 62, 100), "Marble", collide=True, fidelity="Box")
+    wall = m.part("BackWall", (20, 26, 60), "SmoothPlastic")
+    moon = m.part("Moon", (230, 235, 255), "Neon")
+    stars = m.part("Stars", (210, 220, 255), "Neon")
+    shell = m.part("Shell", (245, 220, 230), "Marble", smooth=True)
+    pearl = m.part("Pearl", (250, 248, 255), "Neon")
+    hdr = m.part("HeaderFrame", (238, 236, 245), "Marble")
+    stand.cbox(0, 0, 0, 2 * X1 + 2, SAND - 0.4, ZB - ZF + 2, cut=0.5, bevel=0.2)
+    silver.cbox(0, SAND - 0.45, 0, 2 * X1 + 2.6, 0.45, ZB - ZF + 2.6, cut=0.4, bevel=0.1)
+    for k in range(17):
+        beads.ico((-X1 + k * (2 * X1) / 16, 1.6, ZF - 1.05), 0.34, 2)
+    for x, z in CORNERS:
+        nacre.cyl((x, SAND - 0.3, z), (x, TOP + 0.4, z), 0.85, 0.8, segs=16)
+        for k in range(6):
+            beads.ico((x, SAND + 1 + k * 3.2, z + (-0.82 if z < 0 else 0.82)), 0.26, 1)
+        silver.cyl((x, TOP + 0.4, z), (x, TOP + 0.9, z), 1.1, 1.1, segs=16)
+        beads.ico((x, TOP + 1.5, z), 0.6, 2)
+    for z in (ZF, ZB):
+        nacre.cbox(0, RIM, z, 2 * X1 + 1.4, 1.0, 1.4, cut=0.3, bevel=0.25)
+        silver.cbox(0, RIM + 1.0, z, 2 * X1 + 1.0, 0.18, 1.0, cut=0.1, bevel=0.0)
+    for sx in (-1, 1):
+        nacre.cbox(sx * X1, RIM, 0, 1.4, 1.0, ZB - ZF, cut=0.3, bevel=0.25)
+    nacre.cbox(0, SAND - 0.3, ZF, 2 * X1 + 1.4, 0.8, 1.4, cut=0.2, bevel=0.15)
+    back_panel(wall)
+    moon.cyl((-10, SAND + 11, ZB + 0.05), (-10, SAND + 11, ZB + 0.1), 3.2, 3.2, segs=28)
+    wall.cyl((-8.6, SAND + 11.8, ZB - 0.05), (-8.6, SAND + 11.8, ZB), 2.8, 2.8, segs=28)  # crescent shadow
+    for k in range(40):
+        stars.ico((rng.uniform(-X1 + 0.5, X1 - 0.5), rng.uniform(SAND + 3, TOP), ZB + 0.05), rng.uniform(0.08, 0.2), 0)
+    header_frame(hdr, silver)
+    cy = HEADER["center"][1] + HEADER["size"][1] / 2 + 0.6
+    shell.ico((0, cy + 0.4, ZF + 0.3), 2.2, 2, scale=(1.2, 0.35, 0.9))
+    shell.ico((0, cy + 2.3, ZF + 1.3), 2.2, 2, scale=(1.2, 0.35, 0.9))
+    pearl.ico((0, cy + 1.4, ZF + 0.2), 1.0, 2)
+
+
+def aurora_jelly():
+    m = skin("AuroraJelly", "Aurora Jelly", "Pass skin (Tide Glass Skins): a frame of soft see-through jelly glass in pink and cyan, glowing jellyfish lamps drifting along the top with trailing tentacles, and an aurora of green, teal and violet ribbons across a deep-blue back wall.",
+             (200, 235, 255), glass_t=0.6, sand=(205, 225, 240),
+             glow={"parts": ["Jellies", "Aurora"], "color": [170, 255, 230], "range": 10, "main": "Jellies"})
+    jp = m.part("Frame", (255, 150, 210), "Glass", 0.25, collide=True)
+    jc = m.part("FrameCyan", (120, 230, 255), "Glass", 0.25)
+    stand = m.part("Stand", (40, 60, 110), "SmoothPlastic", collide=True, fidelity="Box")
+    trim = m.part("StandTrim", (120, 230, 255), "Glass", 0.2)
+    wall = m.part("BackWall", (12, 24, 60), "SmoothPlastic")
+    aur = m.part("Aurora", (120, 255, 190), "Neon")
+    aur2 = m.part("AuroraViolet", (190, 130, 255), "Neon")
+    jel = m.part("Jellies", (255, 170, 230), "Neon")
+    tent = m.part("Tentacles", (200, 230, 255), "Glass", 0.3)
+    hdr = m.part("HeaderFrame", (120, 230, 255), "Glass", 0.25)
+    stand.cbox(0, 0, 0, 2 * X1 + 2, SAND - 0.4, ZB - ZF + 2, cut=1.0, bevel=0.4)
+    trim.cbox(0, SAND - 0.5, 0, 2 * X1 + 2.6, 0.5, ZB - ZF + 2.6, cut=1.0, bevel=0.2)
+    for x, z in CORNERS:  # wobbly jelly-glass columns of soft beads, pink and cyan in turn
+        y, k = SAND - 0.3, 0
+        while y < TOP + 0.5:
+            (jp if k % 2 == 0 else jc).ico((x + 0.15 * math.sin(k), y + 0.6, z), 0.95, 2, scale=(1, 0.75, 1), jitter=0.03)
+            y += 1.15
+            k += 1
+    for z in (ZF, ZB):
+        jc.cyl((-X1, RIM + 0.5, z), (X1, RIM + 0.5, z), 0.7, 0.7, segs=12)
+    for sx in (-1, 1):
+        jp.cyl((sx * X1, RIM + 0.5, ZF), (sx * X1, RIM + 0.5, ZB), 0.7, 0.7, segs=12)
+    jp.cyl((-X1, SAND, ZF), (X1, SAND, ZF), 0.5, 0.5, segs=10)
+    for k in range(5):  # jellyfish lamps along the front rim
+        x = -X1 + 5 + k * 10
+        y = RIM + 2.6 + 0.6 * math.sin(k * 1.7)
+        jel.ico((x, y, ZF - 0.6), 1.1, 2, scale=(1, 0.75, 1))
+        for t in range(5):
+            a = TAU * t / 5
+            pts = [(x + math.cos(a) * 0.6 + 0.25 * math.sin(i * 0.9 + t), y - 0.4 - i * 0.55, ZF - 0.6 + math.sin(a) * 0.6) for i in range(7)]
+            tent.tube(pts, [0.1 - 0.01 * i for i in range(7)], segs=4)
+    back_panel(wall)
+    for band, (part, y0, amp, ph) in enumerate(((aur, SAND + 12, 1.6, 0.0), (aur2, SAND + 9.5, 1.2, 1.3), (aur, SAND + 14.5, 1.0, 2.4))):
+        pts = [(-X1 + 0.5 + t * (2 * X1 - 1) / 30, y0 + amp * math.sin(t * 0.45 + ph), ZB + 0.05) for t in range(31)]
+        part.tube(pts, [0.25 + 0.15 * math.sin(t * 0.3 + band) for t in range(31)], segs=5, up=(0, 0, 1))
+    header_frame(hdr, jc)
+
+
+def sunset_koi():
+    m = skin("SunsetKoi", "Sunset Koi", "Pass skin (Tide Glass Skins): glossy red-lacquer frame with black and gold caps, lily pads and lotus flowers along the rim, glowing paper lanterns on the corners, and orange-and-white koi swimming across a sunset back wall.",
+             (255, 215, 180), glass_t=0.62, sand=(235, 205, 160),
+             glow={"parts": ["Lanterns", "Sun"], "color": [255, 170, 100], "range": 10, "main": "Lanterns"})
+    red = m.part("Frame", (200, 40, 40), "SmoothPlastic", collide=True)
+    black = m.part("Lacquer", (30, 22, 24), "SmoothPlastic")
+    gold = m.part("Gold", (255, 196, 60), "Foil")
+    stand = m.part("Stand", (60, 30, 28), "Wood", collide=True, fidelity="Box")
+    pads = m.part("LilyPads", (70, 160, 80), "SmoothPlastic")
+    lotus = m.part("Lotus", (255, 170, 200), "SmoothPlastic", smooth=True)
+    lant = m.part("Lanterns", (255, 160, 90), "Neon")
+    sky1 = m.part("WallSky1", (255, 175, 100), "SmoothPlastic")
+    sky2 = m.part("WallSky2", (240, 110, 110), "SmoothPlastic")
+    sun = m.part("Sun", (255, 220, 140), "Neon")
+    koi = m.part("Koi", (255, 120, 40), "SmoothPlastic", smooth=True)
+    koiW = m.part("KoiWhite", (250, 245, 240), "SmoothPlastic", smooth=True)
+    hdr = m.part("HeaderFrame", (30, 22, 24), "SmoothPlastic")
+    stand.cbox(0, 0, 0, 2 * X1 + 2, SAND - 0.4, ZB - ZF + 2, cut=0.3, bevel=0.15)
+    gold.cbox(0, SAND - 0.45, 0, 2 * X1 + 2.6, 0.45, ZB - ZF + 2.6, cut=0.3, bevel=0.1)
+    for k in range(8):
+        gold.cbox(-X1 + 3 + k * 6.3, 0.8, ZF - 1.02, 3.5, 0.15, 0.1, cut=0.02, bevel=0.0)
+    for x, z in CORNERS:
+        red.cbox(x, SAND - 0.3, z, 1.4, 19.2, 1.4, cut=0.2, bevel=0.1)
+        black.cbox(x, SAND - 0.3, z, 1.8, 0.8, 1.8, cut=0.2, bevel=0.1)
+        black.cbox(x, TOP + 0.9, z, 1.9, 0.5, 1.9, cut=0.2, bevel=0.1)
+        gold.cyl((x, TOP + 1.4, z), (x, TOP + 2.0, z), 0.5, 0.2, segs=8)
+        # paper lantern hanging off the front corners
+        if z < 0:
+            black.cyl((x, TOP + 0.2, z - 0.9), (x, TOP - 0.6, z - 0.9), 0.05, 0.05, segs=4)
+            lant.ico((x, TOP - 1.6, z - 0.9), 0.75, 2, scale=(1, 1.25, 1))
+            black.cyl((x, TOP - 0.75, z - 0.9), (x, TOP - 0.55, z - 0.9), 0.4, 0.4, segs=8)
+            black.cyl((x, TOP - 2.65, z - 0.9), (x, TOP - 2.45, z - 0.9), 0.4, 0.4, segs=8)
+    for z in (ZF, ZB):
+        red.cbox(0, RIM, z, 2 * X1 + 1.4, 0.9, 1.4, cut=0.2, bevel=0.12)
+        black.cbox(0, RIM + 0.9, z, 2 * X1 + 1.8, 0.3, 1.8, cut=0.2, bevel=0.08)
+    for sx in (-1, 1):
+        red.cbox(sx * X1, RIM, 0, 1.4, 0.9, ZB - ZF, cut=0.2, bevel=0.12)
+    red.cbox(0, SAND - 0.3, ZF, 2 * X1 + 1.4, 0.8, 1.4, cut=0.2, bevel=0.1)
+    for k in range(7):  # lily pads with a lotus on every other one
+        x = -X1 + 4 + k * 7.0
+        pads.cyl((x, RIM + 1.2, ZF), (x, RIM + 1.3, ZF), 0.9, 0.9, segs=12)
+        if k % 2 == 0:
+            for p in range(6):
+                a = TAU * p / 6
+                lotus.ico((x + math.cos(a) * 0.35, RIM + 1.55, ZF + math.sin(a) * 0.35), 0.35, 1, scale=(0.6, 1.3, 0.6), rot=-a)
+            gold.ico((x, RIM + 1.65, ZF), 0.18, 1)
+    sky1.cbox(0, SAND, ZB + 0.35, 2 * X1, 9.5, 0.5, cut=0.05, bevel=0.0)
+    sky2.cbox(0, SAND + 9.5, ZB + 0.35, 2 * X1, TOP + 0.5 - SAND - 9.5, 0.5, cut=0.05, bevel=0.0)
+    sun.cyl((12, SAND + 9.5, ZB + 0.05), (12, SAND + 9.5, ZB + 0.1), 3.6, 3.6, segs=28)
+    for k, (kx, ky, flip) in enumerate(((-16, SAND + 6, 1), (-4, SAND + 12, -1), (6, SAND + 4.5, 1))):
+        body = [(kx + flip * t * 1.1, ky + 0.6 * math.sin(t * 0.8), ZB - 0.2) for t in range(7)]
+        koi.tube(body, [0.55, 0.85, 0.95, 0.9, 0.7, 0.45, 0.2], segs=8)
+        koiW.ico((kx + flip * 2.2, ky + 0.55, ZB - 0.55), 0.45, 1, scale=(1.2, 0.8, 0.5))
+        tail = body[-1]
+        koi.ico((tail[0] + flip * 0.6, tail[1], ZB - 0.2), 0.7, 1, scale=(0.8, 1.2, 0.2))
+    header_frame(hdr, red)
+
+
+# ---------------------------------------------------------------------------------------------
 def export_and_write():
     manifest = {"version": 1, "models": {}}
     layout = []
@@ -753,7 +898,8 @@ def write_luau():
         "-- The game keeps its own Water, Header (Count text) and PromptPart: `header` is the rect the skin's",
         "-- HeaderFrame surrounds (model space). Glass / SideGlass / PortholeGlass are separate parts.",
         "-- id -> { model, name, note, parts, glassTint, glassTransparency, glow = { parts, color, range, main? }",
-        "--   (Neon parts to light), sparkle = parts to give Sparkles, header, trophy = boss that unlocks it, default }.",
+        "--   (Neon parts to light), sparkle = parts to give Sparkles, header, trophy = boss that unlocks it, default,",
+        "--   pass = Config.Store pass that grants it (no gem/cash price) }.",
         "return {",
     ]
     for model, info in SKINS:
@@ -764,7 +910,7 @@ def write_luau():
         if info["sparkle"]:
             entry["sparkle"] = info["sparkle"]
         entry["header"] = info["header"]
-        for k in ("trophy", "default"):
+        for k in ("trophy", "default", "pass"):
             if k in info:
                 entry[k] = info[k]
         L.append(f"\t{info['id']} = {lua_val(entry, 1)},")
@@ -798,14 +944,14 @@ def render_sheet():
     sc.collection.objects.link(cam)
     sc.camera = cam
     # front three-quarter view over the 5 x 2 grid
-    target = bm.R2B(124, 10, -20)
-    cam.location = bm.R2B(124 - 160, 150, -20 - 330)
+    target = bm.R2B(124, 10, -40)
+    cam.location = bm.R2B(124 - 160, 150, -40 - 330)
     cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
     sc.render.resolution_x, sc.render.resolution_y = 2400, 1300
     sc.render.filepath = os.path.join(ROOT, "previews", "TankSkins.png")
     bpy.ops.render.render(write_still=True)
     # close-ups: front view of each skin, two rows of five in one image would be small, so one per row
-    for row in (0, 1):
+    for row in (0, 1, 2):
         target = bm.R2B(124, 12, row * -40)
         cam.location = bm.R2B(124, 30, row * -40 - 300)
         cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
@@ -828,6 +974,12 @@ def main():
     clamjaw_wreck()
     matriarch_lantern()
     tidewyrm_storm()
+    moonlit_pearl()
+    SKINS[-1][1]["pass"] = "TideSkins"
+    aurora_jelly()
+    SKINS[-1][1]["pass"] = "TideSkins"
+    sunset_koi()
+    SKINS[-1][1]["pass"] = "TideSkins"
     export_and_write()
     render_sheet()
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, "blender", "TankSkins.blend"))

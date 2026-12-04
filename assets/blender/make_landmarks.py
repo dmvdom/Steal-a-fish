@@ -589,7 +589,7 @@ def main():
     coral_arch()
     lighthouse()
     lantern_string()
-    tide_pool("TidePool", 7.0, 5.0, 14, [spot(80, 18), spot(-215, 20, 30), spot(300, 22, -20)])
+    tide_pool("TidePool", 7.0, 5.0, 14, [spot(66, 24), spot(-215, 20, 30), spot(300, 22, -20)])
     tide_pool("TidePoolSmall", 4.0, 3.2, 10, [spot(92, 26, 60), spot(-80, 20), spot(-300, 18, 15)])
     sea_stack("SeaStackTall", [(0, 0, 105, 14, 7, 5)],
               [spot(-420, -380, 20), spot(460, -620, -35)],

@@ -96,9 +96,9 @@ return {
 		size = { 19.57, 3.51, 14.45 },
 		parts = { "Rock", "RockDark", "Floor", "Water", "Coral", "Starfish", "Shells", "Glow", "Stems" },
 		spots = { {
-			x = 80,
+			x = 66,
 			y = 0,
-			z = 18,
+			z = 24,
 			yaw = 0,
 		}, {
 			x = -215,
