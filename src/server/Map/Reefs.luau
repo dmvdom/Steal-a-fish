@@ -563,7 +563,7 @@ local function buildZone(map: Folder, i: number)
 	end
 	-- 2e. cave roof: stalactites hang from the ceiling (they never reach head height)
 	if recipe.ceiling and b.cave then
-		local roof = b.floorY + 30
+		local roof = b.floorY + Config.CAVE_HEIGHT
 		for _, c in recipe.ceiling do
 			for _ = 1, c[2] do
 				local x, z = rng:NextNumber(-HALF + 10, HALF - 10), rng:NextNumber(zTo + 4, zFrom - 4)

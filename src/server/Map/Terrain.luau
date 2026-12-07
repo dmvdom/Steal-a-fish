@@ -246,7 +246,7 @@ return function(map: Folder)
 		-- Crystal Cave: rock ceiling, cave mouths at both ends
 		if b.cave then
 			local rockColor = Color3.fromRGB(60, 55, 75)
-			local ceilingY = b.floorY + 30
+			local ceilingY = b.floorY + Config.CAVE_HEIGHT
 			local prevY = Config.Biomes[i - 1].floorY
 			P({ Name = "Ceiling", Size = Vector3.new(W, 8, DEPTH), Position = Vector3.new(0, ceilingY + 4, (zStart + zEnd) / 2), Color = rockColor, Material = Enum.Material.Slate, Parent = f })
 			local function mouth(z: number, floorAt: number)

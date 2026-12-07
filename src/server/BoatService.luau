@@ -288,9 +288,10 @@ end
 
 -- How high a sub's centre should sit at (x, z): CRUISE above the sea floor, under the surface.
 function BoatService.cruiseY(x: number, z: number, fromY: number?): number
-	local fy = floorY(x, z, math.min(fromY or Config.WATER_Y, Config.WATER_Y) + 2)
-	local y = if fy then fy + B.CRUISE else Config.WATER_Y - 10
-	return math.min(y, Config.WATER_Y - B.SURFACE_GAP)
+	local top = Config.subTopAt(z) -- the surface, or a cave roof
+	local fy = floorY(x, z, math.min(fromY or Config.WATER_Y, top + B.SURFACE_GAP) + 2)
+	local y = if fy then fy + B.CRUISE else top - 8
+	return math.min(y, top)
 end
 
 -- `at` = where the boat's centre goes (the hull's waterline height), with its heading.
@@ -663,14 +664,17 @@ RunService.Heartbeat:Connect(function(dt)
 				local moved = (flat(rp) - flat(b.lastPos)).Magnitude
 				-- and stays in the water: under the surface cap, not sunk into the sea floor
 				-- (nothing under it = it slipped below the floor: look down from the surface instead)
-				local fy = floorY(rp.X, rp.Z, math.min(rp.Y + 3, Config.WATER_Y + 2)) or floorY(rp.X, rp.Z, Config.WATER_Y + 2)
-				local tooHigh = rp.Y > Config.WATER_Y - B.SURFACE_GAP + 2
+				-- (in a cave: under its rock roof, and the roof never counts as the floor)
+				local subTop = Config.subTopAt(rp.Z)
+				local rayTop = subTop + B.SURFACE_GAP + 2
+				local fy = floorY(rp.X, rp.Z, math.min(rp.Y + 3, rayTop)) or floorY(rp.X, rp.Z, rayTop)
+				local tooHigh = rp.Y > subTop + 4 -- the client dips under a cave mouth at up to 30 studs/s: some slack
 				local tooLow = fy ~= nil and rp.Y < fy + B.MIN_CLEAR - 2.5
 				if moved / span > cap * 1.35 + 8 then
 					b.model:PivotTo(CFrame.new(b.lastPos) * b.root.CFrame.Rotation)
 					b.root.AssemblyLinearVelocity = Vector3.zero
 				elseif tooHigh or tooLow then
-					local y = if tooHigh then Config.WATER_Y - B.SURFACE_GAP else (fy :: number) + B.MIN_CLEAR
+					local y = if tooHigh then subTop else (fy :: number) + B.MIN_CLEAR
 					b.model:PivotTo(CFrame.new(rp.X, y, rp.Z) * b.root.CFrame.Rotation)
 					b.root.AssemblyLinearVelocity = Vector3.zero
 					b.lastPos = Vector3.new(rp.X, y, rp.Z)

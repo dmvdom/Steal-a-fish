@@ -283,14 +283,16 @@ RunService.RenderStepped:Connect(function(dt)
 		vel = Vector3.new(vel.X, 0, 0)
 	end
 	-- cruise above the sea floor: look under the sub and a little ahead, take the higher one
-	local from = math.min(pos.Y + 3, Config.WATER_Y + 2)
+	-- (rays start under a cave's roof, so the roof never counts as the floor)
 	local ahead = pos + heading.LookVector * math.clamp(speed * 0.5, 4, 16)
-	local f1 = floorAt(pos.X, pos.Z, from) or floorAt(pos.X, pos.Z, Config.WATER_Y + 2) -- below the floor? look from the top
+	local surfaceY = math.min(Config.subTopAt(pos.Z), Config.subTopAt(ahead.Z)) -- the surface, or a cave roof
+	local top = surfaceY + B.SURFACE_GAP + 2
+	local from = math.min(pos.Y + 3, top)
+	local f1 = floorAt(pos.X, pos.Z, from) or floorAt(pos.X, pos.Z, top) -- below the floor? look from the top
 	local f2 = floorAt(ahead.X, ahead.Z, from)
 	local floorY = if f1 and f2 then math.max(f1, f2) else (f1 or f2)
 	-- rise / dive: move the height we hold above the floor, between MIN_CLEAR and the surface cap
 	local vert = math.clamp(keys.up + (if held.up then 1 else 0), 0, 1) - math.clamp(keys.down + (if held.down then 1 else 0), 0, 1)
-	local surfaceY = Config.WATER_Y - B.SURFACE_GAP
 	local targetY
 	if floorY then
 		-- shallow water only squeezes the height for now; the wanted height is kept unless you press a key

@@ -656,6 +656,21 @@ function Config.boatTier(speed: number): number
 	return tier
 end
 
+Config.CAVE_HEIGHT = 30 -- a cave area's rock roof hangs this far above its floor (Map/Terrain, Map/Reefs)
+local ROOF_GAP = 6 -- in a cave a sub's centre stays at least this far under the roof
+local CAVE_MARGIN = 12 -- this close to a cave mouth already counts as inside, so the sub dips before the rock
+
+-- The highest a sub's centre may go at this Z: just under the water surface, or under the rock roof in a cave.
+function Config.subTopAt(z: number): number
+	local top = Config.WATER_Y - Config.Boats.SURFACE_GAP
+	for _, b in Config.Biomes do
+		if b.cave and z < b.zStart + CAVE_MARGIN and z > b.zEnd - CAVE_MARGIN then
+			top = math.min(top, b.floorY + Config.CAVE_HEIGHT - ROOF_GAP)
+		end
+	end
+	return top
+end
+
 -- Boat skins: recolour the boat's Hull / Trim / Accent parts. Cosmetic only, never faster.
 -- `price` = { cash = n } or { gems = n } (Seashells); `pass` = only with that Robux pass.
 Config.BoatSkins = {
