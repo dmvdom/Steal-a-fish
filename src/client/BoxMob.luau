@@ -21,6 +21,11 @@ local SPECIES: { [string]: { template: string, clips: string, fit: number? } } =
 	["Astro Turtle"] = { template = "AstroTurtle", clips = "TurtleClips" },
 	["Great White Shark"] = { template = "Shark", clips = "SharkClips" }, -- the Shark Chase thumbnail sharks
 	["Megalodon"] = { template = "Megalodon", clips = "SharkClips" },
+	-- assets/blender/make_crabs.py: thick box crabs in place of the flat voxel crab sprites
+	["Coconut Crab"] = { template = "CoconutCrab", clips = "CrabClips" },
+	["Nebula Crab"] = { template = "NebulaCrab", clips = "CrabClips" },
+	["Japanese Spider Crab"] = { template = "SpiderCrab", clips = "SpiderCrabClips", fit = 0.85 },
+	["Sprinkle Crab"] = { template = "SprinkleCrab", clips = "SpiderCrabClips", fit = 0.85 },
 	["Captain Clamjaw"] = { template = "Clamjaw", clips = "ClamjawClips" }, -- Boss Lagoon (client/BossMob)
 	["The Lantern Matriarch"] = { template = "Matriarch", clips = "MatriarchClips" }, -- Boss Lagoon (client/BossMob)
 	["Old Tidewyrm"] = { template = "Tidewyrm", clips = "TidewyrmClips" }, -- Boss Lagoon (client/BossMob)

@@ -41,6 +41,11 @@ local LIDS: { [string]: LidSpec } = {
 	["Megalodon"] = { box = "Head", z = { 3 / 11, 6 / 11 }, y = { 2 / 8, 4 / 8 }, skin = rgb(52, 60, 74) },
 	-- make_nessie.py: Head side face 13 x 7 px, eye columns 1-3, rows 1-2
 	["Loch Ness Monster"] = { box = "Head", z = { 1 / 13, 4 / 13 }, y = { 1 / 7, 3 / 7 }, skin = rgb(60, 125, 105) },
+	-- make_crabs.py: the eyes are the Eyes stalk bar's end faces, 2 x 3 px, eye = the top two rows
+	["Coconut Crab"] = { box = "Eyes", z = { 0, 1 }, y = { 0, 2 / 3 }, skin = rgb(120, 75, 165) },
+	["Nebula Crab"] = { box = "Eyes", z = { 0, 1 }, y = { 0, 2 / 3 }, skin = rgb(200, 90, 255) },
+	["Japanese Spider Crab"] = { box = "Eyes", z = { 0, 1 }, y = { 0, 2 / 3 }, skin = rgb(230, 110, 50) },
+	["Sprinkle Crab"] = { box = "Eyes", z = { 0, 1 }, y = { 0, 2 / 3 }, skin = rgb(255, 160, 220) },
 }
 
 type Lid = { lid: BasePart, line: BasePart, skin: Color3, offLid: CFrame, offLine: CFrame }
