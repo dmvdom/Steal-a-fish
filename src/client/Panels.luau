@@ -300,7 +300,7 @@ do
 	local refreshMain = function(state)
 		clear(scroll)
 		local lvl = state.treadmill
-		row(1, "Current Treadmill  Lv " .. lvl, string.format("+%s > +%s Speed per step", Format.short(Config.treadmillGain(lvl)), Format.short(Config.treadmillGain(lvl + 1))), "Upgrade " .. Format.cash(Config.treadmillCost(lvl)), Color3.fromRGB(80, 200, 90), function()
+		row(1, "Boat Workshop  Lv " .. lvl, string.format("+%s > +%s Speed per step", Format.short(Config.treadmillGain(lvl)), Format.short(Config.treadmillGain(lvl + 1))), "Upgrade " .. Format.cash(Config.treadmillCost(lvl)), Color3.fromRGB(80, 200, 90), function()
 			Store.request("UpgradeTreadmill")
 		end)
 		if state.tanks < Config.MAX_TANKS then
@@ -445,10 +445,40 @@ do
 		table.insert(skinRows, row)
 	end
 
+	-- Boat skins (boats chat): recolour your boat and the one on your Boat Workshop. Cosmetic only.
+	local boatRows: { any } = {}
+	local function boatRow(order: number, id: string)
+		local def = Config.BoatSkins.Defs[id]
+		local r = Ui.panel({ LayoutOrder = order, Size = UDim2.new(1, -12, 0, 84), Parent = decorScroll }, Color3.fromRGB(25, 70, 95))
+		local sw = Ui.panel({ Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(68, 68), Parent = r }, def.Hull or Color3.fromRGB(255, 122, 112))
+		Ui.panel({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0.35, 0), Parent = sw }, def.Trim or Color3.fromRGB(250, 236, 210))
+		Ui.label({ Position = UDim2.new(0, 90, 0, 8), Size = UDim2.new(1, -280, 0, 30), Text = def.name, TextXAlignment = Enum.TextXAlignment.Left, Parent = r })
+		local sub = if def.pass then "Boat Skin Pack pass" elseif def.price then "Boat skin, fits every boat" else (def.desc or "")
+		local info = Ui.label({ Position = UDim2.new(0, 90, 0, 42), Size = UDim2.new(1, -280, 0, 24), Text = sub, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(210, 210, 230), Parent = r })
+		local row = { id = id, price = def.price, pass = def.pass, info = info, sub = sub, default = id == Config.BoatSkins.DEFAULT }
+		row.buy = Ui.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(170, 50), Text = "" }, SKIN_C, function()
+			local st = Store.state
+			if not st then
+				return
+			end
+			local owned = row.default or (st.boatSkinsOwned and st.boatSkinsOwned[id]) or (row.pass and st.passes and st.passes[row.pass])
+			if owned then
+				Store.request("BoatSkin", "equip", id)
+			elseif row.price then
+				Store.request("BoatSkin", "buy", id)
+			elseif row.pass then
+				Store.request("StorePrompt", "pass", row.pass)
+			end
+		end)
+		row.buy.Parent = r
+		table.insert(boatRows, row)
+	end
+
 	local function buildDecor()
 		builtDay = today()
 		table.clear(rows)
 		table.clear(skinRows)
+		table.clear(boatRows)
 		clear(decorScroll)
 		local featured = Config.decorFeatured(builtDay)
 		Ui.label({ LayoutOrder = 0, Size = UDim2.new(1, -12, 0, 34), Text = "FEATURED TODAY  -  25% OFF", TextColor3 = Color3.fromRGB(255, 210, 90), Parent = decorScroll })
@@ -467,6 +497,10 @@ do
 			if TankSkins[id] then
 				skinRow(100 + i, id)
 			end
+		end
+		Ui.label({ LayoutOrder = 200, Size = UDim2.new(1, -12, 0, 34), Text = "BOAT SKINS  -  paint your boat (looks only)", TextColor3 = Color3.fromRGB(120, 230, 255), Parent = decorScroll })
+		for i, id in Config.BoatSkins.Order do
+			boatRow(200 + i, id)
 		end
 	end
 
@@ -510,6 +544,26 @@ do
 			row.buy.Text = text
 			tabColor(row.buy, active, color)
 			row.info.Text = row.sub .. (if on then "   -   on your tank" elseif owned and not row.default then "   -   owned" else "")
+		end
+		for _, row in boatRows do
+			local owned = row.default or (state.boatSkinsOwned and state.boatSkinsOwned[row.id]) or (row.pass and state.passes and state.passes[row.pass])
+			local on = (state.boatSkin or Config.BoatSkins.DEFAULT) == row.id
+			local text, color, active
+			if on then
+				text, color, active = "On your boat", CASH_C, false
+			elseif owned then
+				text, color, active = "Put on", CASH_C, true
+			elseif row.price then
+				local gems = row.price.gems
+				text = if gems then "🐚 " .. gems else Format.cash(row.price.cash)
+				color = if gems then GEM_C else CASH_C
+				active = if gems then (state.gems or 0) >= gems else (state.cash or 0) >= row.price.cash
+			else
+				text, color, active = "Pass", GEM_C, true
+			end
+			row.buy.Text = text
+			tabColor(row.buy, active, color)
+			row.info.Text = row.sub .. (if on then "   -   on your boat" elseif owned and not row.default then "   -   owned" else "")
 		end
 	end
 

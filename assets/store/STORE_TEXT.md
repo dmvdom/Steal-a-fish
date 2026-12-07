@@ -4,12 +4,16 @@ Everything to paste or upload when you create the passes and products. Claude do
 
 Design and fairness notes: Brain → `20 Plans/Game passes.md`.
 
+## Game icon (512×512)
+`GameIcon.png` (uploaded as image 139165630132331, approved 2026-12-07, but not yet set as the icon: set it on the Creator Dashboard; `GameIcon_1024.png` is the same at double size): a close square crop of the Great White scene with the STEAL A FISH title, the glowing egg and the shark's open jaws. Made by `make_game_icon.py`. Roblox rounds the icon's corners, so nothing important sits in them.
+
 ## Game thumbnail (1920×1080)
 Your order (slot 1 first): `Thumbnail_1_Shore_BlueLegs.png`, then Shark Chase, Shell Square and Loch Ness. All of them:
 - `Thumbnail_1_Shore.png` (or `Thumbnail_1_Shore_BlueLegs.png`, same shot with blue legs): the runner (a classic yellow, blue and green Roblox avatar) escapes under the coral arch with a glowing egg, with the Giant Sea Turtle right behind.
 - `Thumbnail_2_ShellSquare.png`: Shell Square with the fountain egg, the runner and the turtle charging in from the sea.
 - `Thumbnail_3_LochNess.png`: the Loch Ness Monster lunging through the coral arch.
-- `Thumbnail_4_SharkChase.png`: underwater, the avatar swims up toward the light with the glowing egg while a giant blocky shark lunges with its jaws wide open.
+- `Thumbnail_4_SharkChase.png`: underwater, the avatar swims up toward the light with the glowing egg while the giant Megalodon (charcoal, scarred, red glowing throat) lunges with its jaws wide open. The first, smaller-shark version is `Thumbnail_4_SharkChase_v1.png`; the uploaded Shark Chase image (134772702235753) is that first version.
+- `Thumbnail_5_GreatWhite.png` (new, not uploaded): the Great White Shark guardian lunges at the avatar, jaws wide, as it swims off with the glowing egg (`THUMB_SHOT=greatwhite` in make_thumbnail_shark.py).
 
 ## Game passes (Creator Dashboard → your experience → Monetization → Passes)
 

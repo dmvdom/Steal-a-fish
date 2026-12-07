@@ -6,8 +6,14 @@
 -- ClaimPrompt), Treadmill.Belt (invisible box you run on), Treadmill.Chevron (slid by the client),
 -- Treadmill.UpgradeBoard (invisible, SpeedService adds the board gui), Treadmill.UpgradeButton (the
 -- push button you step on; SpeedService colours it and handles the touch).
+-- Boats update (2026-12-04): with ServerStorage.BoatKit in the place the treadmill is the Boat
+-- Workshop (runway + paddle wheel + a cradle showing your boat). It keeps the "Treadmill" name and
+-- the Belt / Chevron / UpgradeBoard / UpgradeButton parts so the step + upgrade code is unchanged;
+-- it adds Treadmill.PaddleWheel (spun by the client), Treadmill.Cradle (BoatService puts your boat
+-- there) and Treadmill.WorkshopSign (invisible, faces -Z; BoatService writes the sign).
 local ServerStorage = game:GetService("ServerStorage")
 local BaseProps = require(game.ReplicatedStorage.Shared.BaseProps)
+local BoatKit = require(game.ReplicatedStorage.Shared.BoatKit)
 local Util = require(script.Parent.Util)
 local Models = require(script.Parent.Models)
 local P, D = Util.P, Util.D
@@ -83,14 +89,89 @@ function BaseKit.claimSign(plot: Model, floorCF: CFrame)
 	return sign
 end
 
--- The Current Treadmill (you face -Z on it) + its upgrade board.
+-- Boat Workshop where the treadmill was: the runway lands where the old belt was (plot x = 0).
+local WORKSHOP_SPOT = { x = 3.25, z = 10.9 }
+
+local function boatTemplate(name: string): Model?
+	local kit = ServerStorage:FindFirstChild("BoatKit")
+	return kit and kit:FindFirstChild(name) :: Model?
+end
+
+local function workshop(tm: Model, floorCF: CFrame): boolean
+	local tpl = boatTemplate("Workshop")
+	local def = BoatKit.Workshop
+	if not tpl or not def then
+		return false
+	end
+	local cf = floorCF * CFrame.new(WORKSHOP_SPOT.x, 0, WORKSHOP_SPOT.z)
+	local art = tpl:Clone()
+	art.Name = "Art"
+	art:PivotTo(cf)
+	for _, p in art:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanTouch = false
+			p.CanQuery = false
+		end
+	end
+	art.Parent = tm
+	-- the runway top in the art sits ~0.2 below the manifest box centre + half height
+	local bc, bs = v3(def.belt.center) - Vector3.new(0, 0.2, 0), v3(def.belt.size)
+	P({ Name = "Belt", Size = bs, CFrame = cf * CFrame.new(bc), Transparency = 1, Parent = tm })
+	-- low deck collider over the workshop floor (walkable, never walls anyone off)
+	P({ Name = "Deck", Size = Vector3.new(def.size[1], 0.3, def.size[3]), CFrame = cf * CFrame.new(0, 0.15, 0), Transparency = 1, CanTouch = false, CanQuery = false, Parent = tm })
+	for k = 0, 3 do
+		D({
+			Name = "Chevron",
+			Size = Vector3.new(2.4, 0.04, 0.3),
+			CFrame = cf * CFrame.new(bc.X, bc.Y + bs.Y / 2 + 0.03, bc.Z - bs.Z / 2 + (k + 0.5) * bs.Z / 4),
+			Color = Color3.fromRGB(90, 255, 220),
+			Material = Enum.Material.Neon,
+			Transparency = 0.25,
+			CanQuery = false,
+			CanTouch = false,
+			Parent = tm,
+		})
+	end
+	local wheelTpl = boatTemplate("PaddleWheel")
+	if wheelTpl then
+		local w = wheelTpl:Clone()
+		w.Name = "PaddleWheel"
+		local axle = cf * CFrame.new(v3(def.spots.wheel))
+		w:PivotTo(axle * CFrame.new(0, -BoatKit.PaddleWheel.size[2] / 2, 0))
+		for _, p in w:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.Anchored = true
+				p.CanCollide = false
+				p.CanTouch = false
+				p.CanQuery = false
+			end
+		end
+		w:SetAttribute("Axle", axle)
+		w:SetAttribute("HalfHeight", BoatKit.PaddleWheel.size[2] / 2)
+		w.Parent = tm
+	end
+	P({ Name = "Cradle", Size = Vector3.new(1, 0.2, 1), CFrame = cf * CFrame.new(v3(def.spots.cradle)), Transparency = 1, CanCollide = false, CanTouch = false, CanQuery = false, Parent = tm })
+	local fc = v3(def.face.center)
+	P({ Name = "WorkshopSign", Size = Vector3.new(def.face.size[1], def.face.size[2], 0.05), CFrame = cf * CFrame.new(fc.X, fc.Y, fc.Z - 0.03), Transparency = 1, CanCollide = false, CanTouch = false, CanQuery = false, Parent = tm })
+	local bdef = BaseProps.TreadmillBoard
+	local bcf = floorCF * CFrame.new(bdef.spot.x, 0, bdef.spot.z)
+	placeKit("TreadmillBoard", bcf, tm, "BoardArt")
+	facePart("UpgradeBoard", bcf, bdef.face, tm)
+	return true
+end
+
+-- The Boat Workshop (or, without the boat kit, the Current Treadmill; you face -Z on it) + its upgrade board.
 function BaseKit.treadmill(plot: Model, floorCF: CFrame, accent: Color3)
 	local def = BaseProps.Treadmill
 	local tm = Instance.new("Model")
 	tm.Name = "Treadmill"
 	local cf = floorCF * CFrame.new(def.spot.x, 0, def.spot.z)
-	local art = placeKit("Treadmill", cf, tm, "Art")
-	if art then
+	local art = if workshop(tm, floorCF) then nil else placeKit("Treadmill", cf, tm, "Art")
+	if tm:FindFirstChild("Belt") then
+		-- Boat Workshop built
+	elseif art then
 		local b = def.belt
 		local bc, bs = v3(b.center), v3(b.size)
 		P({ Name = "Belt", Size = bs, CFrame = cf * CFrame.new(bc), Transparency = 1, Parent = tm })

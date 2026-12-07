@@ -1,4 +1,6 @@
--- Speed stat: treadmill steps, treadmill upgrades, walk speed, biome unlocks and leaderstats.
+-- Speed stat: workshop runway steps, workshop upgrades, walk / boat speed, biome unlocks and leaderstats.
+-- The "treadmill" is the Boat Workshop since the boats update (Map/BaseKit): you run on its
+-- runway to tune your boat; Speed is how fast your boat sails (BoatService, Config.boatTier).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -56,7 +58,7 @@ local function boardLabel(plot: Model): TextLabel?
 		t.TextColor3 = Color3.new(1, 1, 1)
 		t.Font = Enum.Font.FredokaOne
 		t.TextScaled = true
-		t.Text = "Current Treadmill"
+		t.Text = "Boat Workshop"
 		local pad = Instance.new("UIPadding")
 		pad.PaddingTop = UDim.new(0.08, 0)
 		pad.PaddingBottom = UDim.new(0.08, 0)
@@ -82,10 +84,10 @@ function SpeedService.updateBoard(player: Player)
 	end
 	local lvl = profile.treadmill
 	if lvl >= MAX_TREADMILL then
-		t.Text = string.format("CURRENT TREADMILL\nLevel %d (MAX)\n+%s Speed/step", lvl, Format.short(Config.treadmillGain(lvl)))
+		t.Text = string.format("BOAT WORKSHOP\nLevel %d (MAX)\n+%s Speed/step", lvl, Format.short(Config.treadmillGain(lvl)))
 	else
 		t.Text = string.format(
-			"CURRENT TREADMILL\nLevel %d > %d\n+%s > +%s /step\nStep on the button: %s",
+			"BOAT WORKSHOP\nLevel %d > %d\n+%s > +%s /step\nStep on the button: %s",
 			lvl,
 			lvl + 1,
 			Format.short(Config.treadmillGain(lvl)),
@@ -101,7 +103,7 @@ function SpeedService.upgradeTreadmill(player: Player)
 		return
 	end
 	if profile.treadmill >= MAX_TREADMILL then
-		Net.notify(player, "Your treadmill is maxed out!", Color3.fromRGB(255, 200, 80))
+		Net.notify(player, "Your workshop is maxed out!", Color3.fromRGB(255, 200, 80))
 		return
 	end
 	local cost = Config.treadmillCost(profile.treadmill)
@@ -111,7 +113,7 @@ function SpeedService.upgradeTreadmill(player: Player)
 	end
 	profile.cash -= cost
 	profile.treadmill += 1
-	Net.notify(player, "Treadmill upgraded to Level " .. profile.treadmill .. "!", Color3.fromRGB(120, 255, 140))
+	Net.notify(player, "Boat Workshop upgraded to Level " .. profile.treadmill .. "!", Color3.fromRGB(120, 255, 140))
 	SpeedService.updateBoard(player)
 	Net.dirty(player)
 end
@@ -218,6 +220,13 @@ Net.Step.OnServerEvent:Connect(function(player)
 			profile.gems += reward
 			Net.notify(player, "+" .. reward .. " Seashells - You can now outrun the guardians of " .. biome.name .. "!", biome.accent, "big")
 		end
+	end
+	local tier = Config.boatTier(profile.speed)
+	if tier > Config.boatTier(before) then
+		local name = Config.Boats.Tiers[tier].name
+		task.delay(1.2, function()
+			Net.notify(player, "NEW BOAT: " .. string.upper(name) .. "!", Color3.fromRGB(90, 255, 220), "big")
+		end)
 	end
 	SpeedService.refresh(player)
 	Net.dirty(player)

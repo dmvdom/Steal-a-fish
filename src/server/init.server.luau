@@ -21,6 +21,7 @@ local DecorService = require(script.DecorService)
 local TankSkinService = require(script.TankSkinService) -- Big Tank skins (skins chat)
 local StoreService = require(script.StoreService) -- Robux store: passes + products (store chat)
 local SeashellService = require(script.SeashellService) -- rare Seashell pickups in the sea
+local BoatService = require(script.BoatService) -- boats, claw grabs, boat skins (boats chat)
 local RunService = game:GetService("RunService")
 
 local lastRequest: { [Player]: number } = {}
@@ -88,6 +89,7 @@ function handlers.DropClam(player: Player)
 end
 
 function handlers.MiniGames(player: Player)
+	BoatService.remove(player) -- step off your boat before teleporting
 	MiniGameService.goToIsland(player)
 end
 
@@ -96,6 +98,7 @@ function handlers.Home(player: Player)
 		Net.notify(player, "You can't teleport while being chased!", Color3.fromRGB(255, 90, 90))
 		return
 	end
+	BoatService.remove(player)
 	PlotService.teleportHome(player)
 end
 
@@ -222,6 +225,16 @@ end
 -- Decor Shop: buy one item into your Decor storage
 function handlers.DecorBuy(player: Player, id: any)
 	DecorService.buy(player, id)
+end
+
+-- Boats: drop the claw on the egg under your boat
+function handlers.Grab(player: Player)
+	BoatService.grab(player)
+end
+
+-- Boat skins: ("buy", id) | ("equip", id); buying one you own just puts it on
+function handlers.BoatSkin(player: Player, action: any, id: any)
+	BoatService.skin(player, action, id)
 end
 
 -- Big Tank skins: ("buy", id) | ("equip", id)

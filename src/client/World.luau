@@ -716,12 +716,21 @@ end
 
 -- treadmill chevrons slide along the belt
 local chevronBase: { [BasePart]: CFrame } = {}
+local wheelAngle, wheelT = 0, 0
 animateBelt = function(t: number)
 	local plot = myPlot()
 	local treadmill = plot and plot:FindFirstChild("Treadmill")
 	local belt = treadmill and treadmill:FindFirstChild("Belt") :: BasePart?
 	if not belt then
 		return
+	end
+	-- Boat Workshop: the paddle wheel turns slowly, and fast while you run on the runway
+	local wheel = (treadmill :: Instance):FindFirstChild("PaddleWheel") :: Model?
+	local axle = wheel and wheel:GetAttribute("Axle")
+	if wheel and typeof(axle) == "CFrame" then
+		wheelAngle += (if locked then 4 else 0.6) * (t - wheelT)
+		wheelT = t
+		wheel:PivotTo(axle * CFrame.Angles(wheelAngle, 0, 0) * CFrame.new(0, -((wheel:GetAttribute("HalfHeight") or 2.2) :: number), 0))
 	end
 	local len = belt.Size.Z
 	for _, c in (treadmill :: Instance):GetChildren() do

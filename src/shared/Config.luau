@@ -615,13 +615,72 @@ Config.TankSkins = {
 }
 
 ---------------------------------------------------------------------------
+-- Boats (boats chat, 2026-12-04). You sail the ocean in your own little sub and grab eggs with a
+-- claw. Subs cruise underwater a few studs above the sea floor (the user wants players to see the
+-- reefs on the way), following the slopes on their own: the stick only steers. Speed is boat speed (Config.walkSpeed curve, same guardSpeed balance as
+-- before). The hull is picked by Speed: each tier starts at a world-1 area's recSpeed, so a new
+-- boat means you can now outrun that area's guardians. Models: ServerStorage.BoatKit (shared/BoatKit).
+---------------------------------------------------------------------------
+Config.Boats = {
+	Tiers = {
+		{ id = "Raft", name = "Driftwood Raft", speed = 0 },
+		{ id = "Dinghy", name = "Coral Dinghy", speed = 150 },
+		{ id = "Skiff", name = "Lagoon Skiff", speed = 1500 },
+		{ id = "Speedboat", name = "Sunset Speedboat", speed = 15000 },
+		{ id = "Hydrofoil", name = "Hydrofoil", speed = 150000 },
+		{ id = "JetBoat", name = "Twin Jet Boat", speed = 600000 },
+		{ id = "StormCruiser", name = "Storm Cruiser", speed = 2500000 },
+	},
+	TURN_RATE = 2.6, -- radians per second at full stick
+	ACCEL = 2.2, -- how fast the boat reaches the speed you steer for (per second)
+	GRAB_RADIUS = 7, -- studs (flat) from the boat's centre to an egg the claw can reach
+	CLAW_TIME = 1.2, -- seconds for the claw to drop and come back up
+	CRUISE = 6, -- how high the sub's centre holds above the sea floor until you rise or dive
+	MIN_CLEAR = 2.5, -- diving: the sub's centre never goes closer to the floor than this
+	SURFACE_GAP = 2.5, -- rising: always at least this far under the water surface
+	DIVE_SPEED = 16, -- studs per second up or down while you hold rise / dive
+	GRAB_HEIGHT = 14, -- the claw reaches eggs at most this far below (or above) the sub
+	EMBARK = 4, -- walk this far past the safe line into the sea and your boat appears
+	DOCK = 1, -- sail to within this of the safe line and you hop out onto the beach
+	TUTORIAL_GUARD = 0.8, -- the tutorial egg's guardian swims at this fraction of its speed
+	TUTORIAL_DELAY = 1.5, -- ...and wakes up this much later
+}
+
+function Config.boatTier(speed: number): number
+	local tier = 1
+	for i, t in Config.Boats.Tiers do
+		if speed >= t.speed then
+			tier = i
+		end
+	end
+	return tier
+end
+
+-- Boat skins: recolour the boat's Hull / Trim / Accent parts. Cosmetic only, never faster.
+-- `price` = { cash = n } or { gems = n } (Seashells); `pass` = only with that Robux pass.
+Config.BoatSkins = {
+	DEFAULT = "Classic",
+	Order = { "Classic", "SunsetStripe", "SeaGlass", "CoralCandy", "PearlShell", "NeonLagoon", "GoldenGalleon" },
+	Defs = {
+		Classic = { name = "Classic", desc = "Each boat's own paint" },
+		SunsetStripe = { name = "Sunset Stripe", price = { cash = 25000 }, Hull = rgb(255, 176, 92), Trim = rgb(255, 104, 120), Accent = rgb(250, 236, 210) },
+		SeaGlass = { name = "Sea Glass", price = { cash = 400000 }, Hull = rgb(130, 225, 205), Trim = rgb(250, 250, 246), Accent = rgb(40, 180, 175), HullMaterial = "Glass" },
+		CoralCandy = { name = "Coral Candy", price = { gems = 150 }, Hull = rgb(255, 150, 190), Trim = rgb(255, 235, 245), Accent = rgb(120, 220, 255) },
+		PearlShell = { name = "Pearl Shell", price = { gems = 450 }, Hull = rgb(245, 238, 250), Trim = rgb(215, 190, 255), Accent = rgb(255, 210, 120), HullMaterial = "Foil" },
+		NeonLagoon = { name = "Neon Lagoon", pass = "BoatSkins", Hull = rgb(30, 28, 60), Trim = rgb(90, 255, 220), Accent = rgb(255, 90, 200), TrimMaterial = "Neon", AccentMaterial = "Neon" },
+		GoldenGalleon = { name = "Golden Galleon", pass = "BoatSkins", Hull = rgb(120, 70, 40), Trim = rgb(255, 205, 70), Accent = rgb(255, 245, 200), TrimMaterial = "Metal" },
+	},
+	COOLDOWN = 0.5,
+}
+
+---------------------------------------------------------------------------
 -- Robux store (store chat; design + fairness notes in the Brain: 20 Plans/Game passes.md).
 -- Cosmetic or convenience only: nothing sold changes Speed, guardians, eggs per trip or the Big
 -- Tank. id = 0 means "not created on the Creator Dashboard yet": the store shows it as coming
 -- soon and never prompts a purchase. Prices are what to set on the dashboard (shown in the panel).
 ---------------------------------------------------------------------------
 Config.Store = {
-	PassOrder = { "VIP", "FastHatch", "AutoCollect", "ExtraHatcheries", "BigBackpack", "Radio", "Emotes", "TideSkins", "SunsetDecor" },
+	PassOrder = { "VIP", "FastHatch", "AutoCollect", "ExtraHatcheries", "BigBackpack", "Radio", "Emotes", "TideSkins", "SunsetDecor", "BoatSkins" },
 	Passes = {
 		VIP = { id = 2110611227, price = 249, name = "VIP", desc = "VIP chat tag, gold base sign, the VIP Cabana in Shell Square and +10% cash" },
 		FastHatch = { id = 2110241307, price = 149, name = "Fast Hatch", desc = "Eggs hatch 2x faster" },
@@ -632,6 +691,7 @@ Config.Store = {
 		Emotes = { id = 2108323287, price = 79, name = "Emote Pack", desc = "4 extra emotes on the emote wheel" },
 		TideSkins = { id = 2108323288, price = 299, name = "Tide Glass Skins", desc = "3 Big Tank skins you can only get here" },
 		SunsetDecor = { id = 2107945238, price = 199, name = "Sunset Decor Pack", desc = "6 glowing decor pieces you can only get here" },
+		BoatSkins = { id = 0, price = 199, name = "Boat Skin Pack", desc = "2 glowing boat skins you can only get here: Neon Lagoon and Golden Galleon" }, -- boats chat: create on the Dashboard, then set the id
 	},
 	ProductOrder = { "Gems150", "Gems650", "Gems1400", "Gems3600", "Fireworks" },
 	Products = {

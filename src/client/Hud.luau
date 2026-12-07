@@ -85,12 +85,12 @@ local bannerTitle = Ui.label({ Position = UDim2.new(0, 12, 0, 4), Size = UDim2.n
 local bannerSub = Ui.label({ Position = UDim2.new(0, 12, 0, 34), Size = UDim2.new(1, -24, 0, 22), Parent = banner })
 
 local TUTORIAL = {
-	{ "STEAL YOUR FIRST EGG", "Follow the arrow into the ocean and hold E on a glowing egg" },
-	{ "RUN HOME!", "Get back up to the beach before the shark catches you" },
+	{ "STEAL YOUR FIRST EGG", "Walk into the sea to launch your boat, sail over a glowing egg and press GRAB" },
+	{ "SAIL HOME!", "Get back to the beach before the shark catches your boat" },
 	{ "PLACE YOUR EGG", "Go into your aquarium and hold E at an empty hatchery" },
 	{ "OPEN YOUR EGG", "When the timer ends, hold E on the hatchery - your fish swims into the Big Tank" },
 	{ "COLLECT YOUR CASH", "Your fish earn money! Stand on the green pad to collect it" },
-	{ "GET FASTER", "Run on your Current Treadmill to gain Speed" },
+	{ "GET A FASTER BOAT", "Run on your Boat Workshop's runway to gain Speed" },
 }
 
 local resetLabel = Ui.label({

@@ -15,6 +15,7 @@ SHOTS = [
     ("nessie", "Thumbnail_3_LochNess.png", "topright"),
     ("shoreblue", "Thumbnail_1_Shore_BlueLegs.png", "top"),  # classic avatar with blue legs
     ("shark", "Thumbnail_4_SharkChase.png", "top"),  # underwater chase (make_thumbnail_shark.py)
+    ("greatwhite", "Thumbnail_5_GreatWhite.png", "top"),  # THUMB_SHOT=greatwhite make_thumbnail_shark.py
 ]
 
 
@@ -84,7 +85,7 @@ def title_block(width):
 def finish(opt, out_name, where):
     raw = os.path.join(HERE, "raw", "thumb_%s_raw.png" % opt)
     img = Image.open(raw).convert("RGB")
-    if opt == "shark":  # underwater: more punch through the haze, deep-sea vignette
+    if opt in ("shark", "greatwhite"):  # underwater: more punch through the haze, deep-sea vignette
         img = ImageEnhance.Contrast(img).enhance(1.22)
         img = ImageEnhance.Color(img).enhance(1.3)
         img = vignette(bloom(img), (6, 28, 60))

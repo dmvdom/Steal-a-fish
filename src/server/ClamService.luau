@@ -47,13 +47,14 @@ type Guardian = {
 type Nest = { biome: number, home: CFrame, spots: { any }, guardian: Guardian?, boss: string? }
 type Spot = { part: BasePart, nest: Nest, biome: number, clam: Model?, rarity: string?, variant: string?, respawnAt: number }
 type Carry = { rarity: string, variant: string, chased: boolean, biome: number, nest: Nest?, world: number }
-type Chase = { guardian: Guardian, speed: number, start: number }
+type Chase = { guardian: Guardian, speed: number, start: number, delay: number }
 
 local nests: { Nest } = {}
 local spots: { Spot } = {}
 local guardians: { Guardian } = {}
 local carries: { [Player]: Carry } = {}
 local chases: { [Player]: Chase } = {}
+local dropped: { Spot } = {} -- eggs dropped in the sea (caught or the Drop button), grabbable again
 
 ---------------------------------------------------------------------------
 -- Helpers
@@ -331,7 +332,13 @@ local function startChase(player: Player, nest: Nest)
 	if profile and Net.potionActive(profile, "Repel") then
 		speed *= Config.REPEL_MULT
 	end
-	chases[player] = { guardian = g, speed = speed, start = os.clock() }
+	local delay = Config.SHARK_DELAY
+	if profile and profile.tutorial <= 2 then
+		-- the very first steal stays easy: the guardian wakes later and swims slower
+		speed *= Config.Boats.TUTORIAL_GUARD
+		delay += Config.Boats.TUTORIAL_DELAY
+	end
+	chases[player] = { guardian = g, speed = speed, start = os.clock(), delay = delay }
 	Net.Chase:FireClient(player, "start", { biome = nest.biome, speed = speed, guardian = g.part, species = g.species })
 end
 
@@ -400,8 +407,8 @@ local function dropEgg(player: Player, carry: Carry)
 	local floorY = if hit then hit.Position.Y else Config.Biomes[nest.biome].floorY
 	local landing = Vector3.new(start.X, floorY, start.Z)
 	local yaw = CFrame.Angles(0, rng:NextNumber() * math.pi * 2, 0)
-	local dropped: Spot = { part = hrp, nest = nest, biome = nest.biome, clam = nil, respawnAt = 0 }
-	local model = makeEgg(dropped, carry.rarity, carry.variant, CFrame.new(start) * yaw, false)
+	local drop: Spot = { part = hrp, nest = nest, biome = nest.biome, clam = nil, respawnAt = 0 }
+	local model = makeEgg(drop, carry.rarity, carry.variant, CFrame.new(start) * yaw, false)
 	-- tumble down and bounce on the floor, then it can be grabbed again
 	local cfv = Instance.new("CFrameValue")
 	cfv.Value = CFrame.new(start) * yaw
@@ -414,16 +421,48 @@ local function dropEgg(player: Player, carry: Carry)
 	tween:Play()
 	tween.Completed:Connect(function()
 		cfv:Destroy()
-		if model.Parent and dropped.clam == model then
-			ClamService.addPrompt(dropped)
+		if model.Parent and drop.clam == model then
+			ClamService.addPrompt(drop)
 		end
 	end)
+	table.insert(dropped, drop)
 	task.delay(DROPPED_LIFETIME, function()
-		if dropped.clam == model then
+		if drop.clam == model then
 			model:Destroy()
-			dropped.clam = nil
+			drop.clam = nil
+		end
+		local i = table.find(dropped, drop)
+		if i then
+			table.remove(dropped, i)
 		end
 	end)
+end
+
+-- The egg a boat's claw can reach: the nearest one (flat distance) within `radius` of `pos`,
+-- nest eggs and dropped ones alike, out in the sea. Returns the spot and the egg's position.
+function ClamService.findGrabbable(pos: Vector3, radius: number): (Spot?, Vector3?)
+	local best, bestPos, bestD = nil, nil, radius
+	local function check(spot: Spot)
+		local m = spot.clam
+		if not m or not m.Parent then
+			return
+		end
+		local p = m:GetPivot().Position
+		if p.Z > Config.safeZAt(p.Z) then
+			return -- on a beach: walk up and take it
+		end
+		local d = Vector3.new(p.X - pos.X, 0, p.Z - pos.Z).Magnitude
+		if d <= bestD then
+			best, bestPos, bestD = spot, p, d
+		end
+	end
+	for _, spot in spots do
+		check(spot)
+	end
+	for _, spot in dropped do
+		check(spot)
+	end
+	return best, bestPos
 end
 
 local function escaped(player: Player)
@@ -508,7 +547,7 @@ RunService.Heartbeat:Connect(function(dt)
 			endChase(player)
 			continue
 		end
-		if elapsed >= Config.SHARK_DELAY then
+		if elapsed >= chase.delay then
 			if g.state ~= "Chase" then
 				setState(g, "Chase")
 			end
@@ -521,7 +560,7 @@ RunService.Heartbeat:Connect(function(dt)
 				continue
 			end
 			-- ramp up to full speed over the first second of the chase
-			local ramp = math.clamp((elapsed - Config.SHARK_DELAY) / 1, 0.3, 1)
+			local ramp = math.clamp((elapsed - chase.delay) / 1, 0.3, 1)
 			g.pos += delta.Unit * math.min(chase.speed * ramp * dt, dist)
 		end
 		face(g, target)

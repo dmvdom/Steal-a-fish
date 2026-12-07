@@ -8,7 +8,8 @@ from mathutils import Vector, Euler
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-OUT = args[0] if args and args[0] != "-" else os.path.join(HERE, "..", "store", "raw", "thumb_shark_raw.png")
+RAW_NAME = "thumb_greatwhite_raw.png" if os.environ.get("THUMB_SHOT") == "greatwhite" else "thumb_shark_raw.png"
+OUT = args[0] if args and args[0] != "-" else os.path.join(HERE, "..", "store", "raw", RAW_NAME)
 W = int(args[1]) if len(args) > 1 else 1920
 H = int(args[2]) if len(args) > 2 else 1080
 random.seed(7)
@@ -282,40 +283,83 @@ def swimmer(loc, pitch, heading, scale):
 # ---------------------------------------------------------------------------
 # The giant shark: blocky voxel style, mouth wide open. Built nose at x=0 facing -X.
 # ---------------------------------------------------------------------------
-def shark(loc, heading, pitch, scale):
+def shark(loc, heading, pitch, scale, mega=False):
+    """mega=True is the bigger, scarier Megalodon: charcoal hide with scars, a wider gape, two rows
+    of big jagged teeth, an angry brow over larger glowing eyes and a red glow from the throat."""
     root = empty("Shark")
-    top = mat("SharkTop", rgb(78, 96, 118), 0.55)
-    top2 = mat("SharkTop2", rgb(64, 80, 100), 0.55)
-    belly = mat("SharkBelly", rgb(228, 232, 238), 0.55)
-    mouth = mat("SharkMouth", rgb(150, 28, 45), 0.7, emit=rgb(120, 10, 25), strength=0.6)
-    tooth = mat("Tooth", rgb(255, 255, 250), 0.3)
-    eye = mat("SharkEye", rgb(255, 40, 30), 0.3, emit=rgb(255, 40, 30), strength=8.0)
-    gill = mat("Gill", rgb(40, 50, 64), 0.6)
+    if mega:
+        top = mat("SharkTop", rgb(52, 60, 74), 0.6)
+        top2 = mat("SharkTop2", rgb(40, 47, 60), 0.6)
+        belly = mat("SharkBelly", rgb(196, 200, 206), 0.6)
+        mouth = mat("SharkMouth", rgb(150, 18, 30), 0.7, emit=rgb(200, 20, 30), strength=2.2)
+        tooth = mat("Tooth", rgb(255, 252, 236), 0.3, emit=rgb(255, 250, 230), strength=0.25)
+        eye = mat("SharkEye", rgb(255, 30, 20), 0.3, emit=rgb(255, 30, 20), strength=22.0)
+        gill = mat("Gill", rgb(120, 20, 30), 0.6, emit=rgb(150, 15, 25), strength=0.8)
+        scar = mat("Scar", rgb(170, 175, 180), 0.7)
+    else:
+        top = mat("SharkTop", rgb(78, 96, 118), 0.55)
+        top2 = mat("SharkTop2", rgb(64, 80, 100), 0.55)
+        belly = mat("SharkBelly", rgb(228, 232, 238), 0.55)
+        mouth = mat("SharkMouth", rgb(150, 28, 45), 0.7, emit=rgb(120, 10, 25), strength=0.6)
+        tooth = mat("Tooth", rgb(255, 255, 250), 0.3)
+        eye = mat("SharkEye", rgb(255, 40, 30), 0.3, emit=rgb(255, 40, 30), strength=8.0)
+        gill = mat("Gill", rgb(40, 50, 64), 0.6)
     # jaws, hinged near x=8
     upper = empty("Upper")
     upper.parent = root
     upper.location = (8, 0, 0.6)
-    upper.rotation_euler = Euler((0, math.radians(26), 0))  # snout lifts
+    upper.rotation_euler = Euler((0, math.radians(32 if mega else 26), 0))  # snout lifts
     box("Snout", (8.5, 7.4, 3.4), (-4.2, 0, 1.7), top, upper)
     box("SnoutBelly", (8.0, 7.0, 0.9), (-4.0, 0, 0.2), belly, upper)
     box("SnoutTip", (2.0, 5.4, 2.6), (-8.9, 0, 1.6), top, upper)
     lower = empty("Lower")
     lower.parent = root
     lower.location = (8, 0, -0.6)
-    lower.rotation_euler = Euler((0, math.radians(-30), 0))  # jaw drops
+    lower.rotation_euler = Euler((0, math.radians(-38 if mega else -30), 0))  # jaw drops
+    if mega:
+        # angry brow ridges slanting down toward the snout, over bigger eyes
+        for side in (-1, 1):
+            box("Brow", (3.2, 1.2, 0.9), (-3.4, side * 3.4, 3.55), top2, upper, (side * 10, -18, 0))
+            box("EyeRing", (1.9, 0.25, 1.5), (-3.5, side * 3.7, 2.35), mouth, upper, bevel=0.03)
+            box("Eye", (1.5, 0.35, 1.1), (-3.5, side * 3.8, 2.3), eye, upper, bevel=0.03)
+        # throat glow so the open mouth reads as a red cave
+        gl = bpy.data.lights.new("Throat", "POINT")
+        gl.energy = 2500
+        gl.color = (1.0, 0.15, 0.1)
+        go = bpy.data.objects.new("Throat", gl)
+        scene.collection.objects.link(go)
+        go.parent = root
+        go.location = (5.5, 0, 0)
+        # scars across the snout and flank
+        for (x, z, ry) in ((-5.5, 3.45, 30), (-2.0, 3.45, -25)):
+            box("Scar", (2.6, 0.35, 0.15), (x, 0.8, z), scar, upper, (0, 0, ry), bevel=0)
+        for side in (-1, 1):
+            for (x, z, rx) in ((14, 2.0, 35), (16, 1.0, 35), (22, 2.4, -30)):
+                box("Scar", (3.0, 0.15, 0.32), (x, side * 4.58, z), scar, root, (rx, 0, 0), bevel=0)
     box("Jaw", (7.6, 6.6, 2.0), (-3.8, 0, -1.0), belly, lower)
     box("JawTop", (7.2, 6.0, 0.4), (-3.6, 0, 0.1), mouth, lower)
     # gullet behind the jaws
     box("Gullet", (3.0, 6.2, 4.4), (8.2, 0, -0.1), mouth, root)
     # teeth: upper row along the snout's underside, lower row along the jaw rim
-    for i in range(7):
-        x = -7.4 + i * 1.05
+    if mega:  # two rows of big jagged teeth, uneven lengths, the front ones longest
+        for i in range(6):
+            x = -7.4 + i * 1.25
+            ln = 2.4 - i * 0.12 + (0.35 if i % 2 else 0)
+            for side in (-1, 1):
+                box("ToothU", (0.85, 0.85, ln), (x, side * 3.2, -ln * 0.5), tooth, upper, (0, 0, 45), bevel=0.04)
+                box("ToothL", (0.8, 0.8, ln * 0.85), (x + 0.4, side * 2.8, 0.2 + ln * 0.42), tooth, lower, (0, 0, 45), bevel=0.04)
+            fl = 2.6 if i in (1, 5) else 2.0
+            box("ToothFront", (0.85, 0.85, fl), (-8.1, (i - 3) * 0.75, -fl * 0.5), tooth, upper, (0, 0, 45), bevel=0.04)
+            box("ToothFrontL", (0.75, 0.75, fl * 0.8), (-7.0, (i - 3) * 0.7, 0.2 + fl * 0.4), tooth, lower, (0, 0, 45), bevel=0.04)
+    else:
+        for i in range(7):
+            x = -7.4 + i * 1.05
+            for side in (-1, 1):
+                box("ToothU", (0.65, 0.65, 1.5), (x, side * 3.2, -0.75), tooth, upper, (0, 0, 45), bevel=0.04)
+                box("ToothL", (0.6, 0.6, 1.3), (x + 0.4, side * 2.8, 0.85), tooth, lower, (0, 0, 45), bevel=0.04)
+            box("ToothFront", (0.65, 0.65, 1.5), (-8.1, (i - 3) * 0.75, -0.75), tooth, upper, (0, 0, 45), bevel=0.04)
         for side in (-1, 1):
-            box("ToothU", (0.65, 0.65, 1.5), (x, side * 3.2, -0.75), tooth, upper, (0, 0, 45), bevel=0.04)
-            box("ToothL", (0.6, 0.6, 1.3), (x + 0.4, side * 2.8, 0.85), tooth, lower, (0, 0, 45), bevel=0.04)
-        box("ToothFront", (0.65, 0.65, 1.5), (-8.1, (i - 3) * 0.75, -0.75), tooth, upper, (0, 0, 45), bevel=0.04)
-    for side in (-1, 1):
-        box("Eye", (1.1, 0.3, 0.9), (-3.6, side * 3.72, 2.3), eye, upper, bevel=0.03)
+            box("Eye", (1.1, 0.3, 0.9), (-3.6, side * 3.72, 2.3), eye, upper, bevel=0.03)
     # body: tapering blocks
     for (x, ln, wd, ht, m) in ((12.5, 7, 9.0, 8.4, top), (19, 7, 8.6, 7.8, top2), (25.5, 7, 7.2, 6.4, top), (31.5, 6, 5.4, 4.8, top2), (36.5, 5, 3.6, 3.2, top)):
         box("Body", (ln, wd, ht * 0.62), (x, 0, ht * 0.19), m, root)
@@ -324,7 +368,11 @@ def shark(loc, heading, pitch, scale):
         for side in (-1, 1):
             box("Gill", (0.3, 0.2, 3.0), (10.0 + i * 0.9, side * 4.52, 0.6), gill, root, bevel=0)
     # fins
-    box("Dorsal", (6.5, 1.2, 8.5), (19, 0, 7.6), top, root, (0, 32, 0))
+    if mega:  # taller, notched dorsal
+        box("Dorsal", (7.0, 1.3, 11.0), (19, 0, 8.6), top, root, (0, 34, 0))
+        box("DorsalNotch", (2.0, 1.5, 2.0), (22.6, 0, 13.4), top2, root, (0, 34, 0))
+    else:
+        box("Dorsal", (6.5, 1.2, 8.5), (19, 0, 7.6), top, root, (0, 32, 0))
     for side in (-1, 1):
         box("Pectoral", (5.0, 7.0, 0.8), (16, side * 7.4, -2.6), top2, root, (side * -24, 18, side * -18))
     box("TailUp", (3.0, 1.1, 10.0), (41.5, 0, 4.4), top, root, (0, 38, 0))
@@ -363,8 +411,24 @@ def bubbles(start, direction, count, spread, size):
 # ---------------------------------------------------------------------------
 # Shot
 # ---------------------------------------------------------------------------
-SW = swimmer((-4.5, -10, -1.0), 52, -38, 2.0)
-SH = shark((3, 4, -2.5), 48, -10, 1.55)
+def envv(name, default):
+    return tuple(float(v) for v in os.environ.get(name, default).split(","))
+
+SHOT = os.environ.get("THUMB_SHOT", "mega")
+if SHOT == "greatwhite":  # Thumbnail_5_GreatWhite: the Great White guardian lunges, jaws wide, at the avatar
+    SW = swimmer(envv("THUMB_SW_LOC", "-9,0,6"), *envv("THUMB_SW_ROT", "52,-30"), 2.0)
+    SH = shark(envv("THUMB_SHARK_LOC", "3,-4,-6"), float(os.environ.get("THUMB_SHARK_HEAD", "40")), -14,
+               float(os.environ.get("THUMB_SHARK_SCALE", "1.9")))
+else:
+    SW = swimmer((-4.5, -10, -1.0), 52, -38, 2.0)
+# THUMB_SHARK=classic renders the first (smaller) shark; the default is the Megalodon
+if SHOT == "greatwhite":
+    pass
+elif os.environ.get("THUMB_SHARK") == "classic":
+    SH = shark((3, 4, -2.5), 48, -10, 1.55)
+else:
+    SH = shark(tuple(float(v) for v in os.environ.get("THUMB_SHARK_LOC", "6,10,1").split(",")),
+               float(os.environ.get("THUMB_SHARK_HEAD", "48")), -10, float(os.environ.get("THUMB_SHARK_SCALE", "2.2")), mega=True)
 bubbles((-5, -3, 1), (6, 8, -3), 34, 0.9, 0.3)      # trail behind the swimmer's kicks
 bubbles((0, 0, -1), (-3, -3, 8), 20, 1.8, 0.4)       # churn from the shark's mouth
 bubbles((-20, -10, -14), (6, 4, 40), 26, 6.0, 0.28)    # loose bubbles rising

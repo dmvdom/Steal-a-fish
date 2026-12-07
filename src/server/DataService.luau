@@ -46,6 +46,8 @@ local function defaultProfile()
 		decorNext = 1,
 		tankSkin = "BambooHut", -- Big Tank skin on show (Config.TankSkins)
 		tankSkinsOwned = {}, -- [skinId] = true (bought or won from a boss)
+		boatSkin = "Classic", -- boat skin on show (Config.BoatSkins)
+		boatSkinsOwned = {}, -- [skinId] = true (bought; pass skins come with the pass)
 		discovered = {}, -- [fishName] = true
 		potions = {}, -- [id] = expiry unix time
 		streak = 0,

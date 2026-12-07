@@ -14,6 +14,8 @@ Mobs.Specs = {
 	["Basking Shark"] = { c1 = rgb(95, 95, 105), c2 = rgb(180, 175, 170), c3 = rgb(40, 40, 40), scale = 1.35, pal = { R = rgb(220, 120, 130) } },
 	["Goblin Shark"] = { c1 = rgb(225, 145, 155), c2 = rgb(245, 205, 210), c3 = rgb(40, 30, 30), scale = 1.2 },
 	["Megamouth Shark"] = { c1 = rgb(70, 60, 65), c2 = rgb(150, 140, 140), c3 = rgb(30, 25, 25), scale = 1.45 },
+	-- the Shark Chase thumbnail's Megalodon (3D box-mob, see client/BoxMob; the sprite is only a fallback)
+	["Megalodon"] = { sprite = "Great White Shark", c1 = rgb(50, 55, 68), c2 = rgb(205, 205, 215), c3 = rgb(255, 30, 30), scale = 1.8 },
 	-- Giant ocean animals
 	["Giant Sea Turtle"] = { sprite = "Sea Turtle", c1 = rgb(70, 120, 60), c2 = rgb(160, 180, 110), c3 = rgb(90, 70, 40), scale = 2.2 },
 	["Coconut Crab"] = { c1 = rgb(120, 75, 165), c2 = rgb(200, 160, 230), c3 = rgb(30, 20, 40), scale = 2 },
@@ -93,7 +95,7 @@ Mobs.ByArea = {
 	{ "Hammerhead Shark", "Giant Pacific Octopus", "Japanese Spider Crab", "Humboldt Squid", "Electric Eel" },
 	{ "Great White Shark", "Giant Isopod", "Fangtooth Fish", "Stargazer Fish", "Giant Squid" },
 	{ "Goblin Shark", "Blobfish", "Barreleye Fish", "Deep-Sea Hatchetfish", "Giant Grenadier", "Oarfish" },
-	{ "Megamouth Shark", "Anglerfish", "Viperfish", "Sloane's Viperfish", "Dragonfish", "Gulper Eel", "Pelican Eel", "Black Swallower", "Colossal Squid" },
+	{ "Megamouth Shark", "Anglerfish", "Viperfish", "Sloane's Viperfish", "Dragonfish", "Gulper Eel", "Pelican Eel", "Black Swallower", "Colossal Squid", "Megalodon" },
 	{ "Star Shark", "Comet Eel", "Nebula Crab", "Astro Turtle" },
 	{ "Meteor Shark", "Rock Lobster", "Moon Grouper", "Orbit Ray" },
 	{ "Void Megamouth", "Singularity Squid", "Event Horizon Angler", "Dark Matter Eel" },

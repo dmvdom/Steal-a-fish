@@ -19,6 +19,8 @@ local BoxMob = {}
 local SPECIES: { [string]: { template: string, clips: string, fit: number? } } = {
 	["Giant Sea Turtle"] = { template = "SeaTurtle", clips = "TurtleClips" },
 	["Astro Turtle"] = { template = "AstroTurtle", clips = "TurtleClips" },
+	["Great White Shark"] = { template = "Shark", clips = "SharkClips" }, -- the Shark Chase thumbnail sharks
+	["Megalodon"] = { template = "Megalodon", clips = "SharkClips" },
 	["Captain Clamjaw"] = { template = "Clamjaw", clips = "ClamjawClips" }, -- Boss Lagoon (client/BossMob)
 	["The Lantern Matriarch"] = { template = "Matriarch", clips = "MatriarchClips" }, -- Boss Lagoon (client/BossMob)
 	["Old Tidewyrm"] = { template = "Tidewyrm", clips = "TidewyrmClips" }, -- Boss Lagoon (client/BossMob)
