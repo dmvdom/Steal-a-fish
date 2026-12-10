@@ -1,7 +1,7 @@
 -- Shell Square: the plaza at spawn in the middle of the home beach (positions in
 -- shared/HubLayout). Greybox for now: the boardwalk deck, the Golden Egg Fountain, the
--- "STEAL A FISH" spawn arch, signposts to the areas, and marked spots for the boards, huts,
--- Daily Chest, Rebirth Statue and portals that later steps fill in.
+-- "STEAL A FISH" spawn arch, signposts to the areas, and marked spots for the boards, huts
+-- and Rebirth Statue. (No portal row or Daily Chest dock: the chest is a HUD button, client/Hud.)
 -- Built at runtime (Plaza.ensure, from init.server), so a saved map can never block it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
@@ -71,15 +71,14 @@ end
 
 -- a labelled placeholder pad for something a later step builds
 local SPOT_KIT = {
-	GemHut = PlazaModels.GemHut, DecorHut = PlazaModels.DecorHut, DailyChest = PlazaModels.DailyChestDock,
-	RebirthStatue = PlazaModels.RebirthStatue, Portal = PlazaModels.PortalFrame,
+	GemHut = PlazaModels.GemHut, DecorHut = PlazaModels.DecorHut, RebirthStatue = PlazaModels.RebirthStatue,
 }
 local function spot(f: Instance, name: string, cf: CFrame, size: Vector2, label: string, y: number)
 	local m = Instance.new("Model")
 	m.Name = name
 	local base = cf + Vector3.new(0, y, 0)
-	-- the kit's model for this spot (huts, statue, dock, portal frame), with the label beside it
-	local spec = SPOT_KIT[name] or (if string.sub(name, 1, 6) == "Portal" then SPOT_KIT.Portal else nil)
+	-- the kit's model for this spot (huts, statue), with the label beside it
+	local spec = SPOT_KIT[name]
 	if spec and kit(spec.model, base, m) then
 		local _, t = sign(m, base * CFrame.new(0, 1.2, -(spec.size[3] / 2) - 1.2), Vector3.new(math.min(size.X, 8), 1.6, 0.2), label, rgb(30, 40, 70), rgb(255, 240, 180), 30)
 		t.Parent.Parent.CanCollide = false
@@ -252,6 +251,13 @@ end
 function Plaza.ensure(map: Instance): Folder
 	local existing = map:FindFirstChild("ShellSquare")
 	if existing then
+		-- a square saved with an older layout: take out the realm portal row and the chest dock
+		for _, name in { "PortalMiniGames", "PortalWorld2", "PortalWorld3", "PortalBoss", "DailyChest" } do
+			local old = existing:FindFirstChild(name)
+			if old then
+				old:Destroy()
+			end
+		end
 		return existing :: Folder
 	end
 	local f = Instance.new("Folder")
@@ -415,9 +421,8 @@ function Plaza.ensure(map: Instance): Folder
 		GemHut = "GEM SHOP",
 		DecorHut = "DECOR SHOP",
 		RebirthStatue = "REBIRTH STATUE",
-		DailyChest = "DAILY CHEST (free!)",
 	}
-	local sizes = { OddsWall = Vector2.new(12, 3), GemHut = Vector2.new(8, 7), DecorHut = Vector2.new(8, 7), RebirthStatue = Vector2.new(6, 6), DailyChest = Vector2.new(8, 8) }
+	local sizes = { OddsWall = Vector2.new(12, 3), GemHut = Vector2.new(8, 7), DecorHut = Vector2.new(8, 7), RebirthStatue = Vector2.new(6, 6) }
 	-- the boards (step 2): LobbyService writes their rows
 	local BOARDS = {
 		LeaderThieves = { "TOP THIEVES", rgb(255, 120, 80) },
@@ -432,13 +437,8 @@ function Plaza.ensure(map: Instance): Folder
 		elseif name == "OddsWall" then
 			oddsWall(f, cf, y)
 		else
-			local ground = if name == "DailyChest" then lift else y
-			spot(f, name, cf, sizes[name] or Vector2.new(6, 2), labels[name] or name, ground)
+			spot(f, name, cf, sizes[name] or Vector2.new(6, 2), labels[name] or name, y)
 		end
-	end
-	local portalLabels = { MiniGames = "MINI-GAME ISLAND (soon)", World2 = "COSMIC DEPTHS (soon)", World3 = "DREAM RIFT (soon)", Boss = "BOSS LAGOON (soon)" }
-	for id, cf in HubLayout.portals do
-		spot(f, "Portal" .. id, cf, Vector2.new(10, 3), portalLabels[id], lift)
 	end
 
 	-- lamp posts round the rim

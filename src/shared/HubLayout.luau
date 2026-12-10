@@ -4,7 +4,9 @@
 --
 -- The whole plaza stays inside |x| <= 38 so the walks from the six bases (x = +-50, +-150,
 -- +-250) down to the sea never cross it, and it's all on the beach, so it's a safe zone.
--- Spots for things later steps add (boards, huts, chest, statue, portals) are marked here.
+-- Spots for things later steps add (boards, huts, statue) are marked here. The realm portal row
+-- and the Daily Chest dock are gone (2026-12-07): the chest is a HUD button now, and the real
+-- Cosmic Depths / Dream Rift portals stand further along the beach (Map/Terrain, x = +-90).
 local HubLayout = {}
 
 local CX, CZ = 0, 70 -- plaza centre (the old hub spawn)
@@ -37,20 +39,12 @@ HubLayout.spots = {
 	LeaderTank = rim(90, 31), -- Fanciest Tank (Big Tank skins), between the huts on the inland side
 	-- step 3: the Egg Odds Wall (east rim)
 	OddsWall = rim(6),
-	-- step 4: stalls on the inland side, the Rebirth Statue, the Daily Chest dock by the shore
+	-- step 4: stalls on the inland side and the Rebirth Statue
 	GemHut = rim(58),
 	DecorHut = rim(122),
 	RebirthStatue = rim(-24, 29),
-	DailyChest = CFrame.lookAt(Vector3.new(CX - 31, 0, 24), Vector3.new(CX - 31, 0, 60)),
 	VipCabana = rim(180, 72), -- on the open sand west of the deck, between the base paths (store chat, Map/VipCabana.luau)
 }
-
--- step 5: the portal row between the arch and the shore, facing the plaza
-HubLayout.portals = {}
-for i, id in { "MiniGames", "World2", "World3", "Boss" } do
-	local x = CX - 27 + (i - 1) * 18
-	HubLayout.portals[id] = CFrame.lookAt(Vector3.new(x, 0, 24), Vector3.new(x, 0, 60))
-end
 
 -- is (x, z) inside the plaza (plus a margin)? Used to keep beach props out.
 function HubLayout.inPlaza(x: number, z: number, margin: number?): boolean
@@ -58,7 +52,7 @@ function HubLayout.inPlaza(x: number, z: number, margin: number?): boolean
 	if Vector2.new(x - CX, z - CZ).Magnitude <= HubLayout.radius + m then
 		return true
 	end
-	-- the arch / portal row strip between the plaza and the shore
+	-- the arch strip between the plaza and the shore (kept clear of beach props)
 	return math.abs(x - CX) <= 38 and z >= 14 and z <= CZ
 end
 

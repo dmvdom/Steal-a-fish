@@ -115,6 +115,10 @@ local function setSpecies(g: Guardian, species: string)
 	local size = sizeOf(species)
 	g.half = size.Y / 2
 	g.reach = math.max(Config.SHARK_CATCH_DIST, math.max(size.X, size.Z) * 0.35)
+	-- how far the part sits above the nest floor: clients hang Blender box-mobs (often taller than
+	-- the voxel sprite measured here) from this, so their bellies rest on the floor, not under it.
+	-- Set before Species: clients rebuild the model when Species changes and read Half then.
+	g.part:SetAttribute("Half", g.half)
 	g.part:SetAttribute("Species", species)
 end
 

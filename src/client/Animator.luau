@@ -28,10 +28,24 @@ function Animator.register(model: Model)
 	local parts, rels, w = {}, {}, {}
 	local halfLen = 0.01
 	local limbs: { [string]: { BasePart } } = {}
+	-- Read every part's pose BEFORE removing the welds, and pin it back once anchored. Right after a
+	-- PivotTo, welded unanchored parts only catch up with the root on the next physics step; destroying
+	-- the welds first stranded them where the model was built (the world origin, by the beach dock),
+	-- while the root alone went to the nest: every voxel guardian was drawn at the dock in pieces.
+	local poses: { [BasePart]: CFrame } = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			poses[d] = d.CFrame
+		end
+	end
 	for _, d in model:GetDescendants() do
 		if d:IsA("WeldConstraint") then
 			d:Destroy() -- local only; lets us pose each part ourselves
 		end
+	end
+	for p, cf in poses do
+		p.Anchored = true
+		p.CFrame = cf
 	end
 	for _, p in model:GetChildren() do
 		if p:IsA("BasePart") and p ~= root then

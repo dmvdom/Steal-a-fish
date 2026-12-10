@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextChatService = game:GetService("TextChatService")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
+local MarketplaceService = game:GetService("MarketplaceService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Anims = require(ReplicatedStorage.Shared.BlenderAnims)
@@ -23,22 +24,23 @@ local rgb = Color3.fromRGB
 
 local PassShop = {}
 
--- what each card shows (an emoji-free glyph keeps it readable on every device)
+-- what each card shows until (or unless) the dashboard icon loads
 local LOOK = {
-	VIP = { glyph = "VIP", color = rgb(255, 196, 70) },
-	FastHatch = { glyph = "2x", color = rgb(255, 150, 90) },
-	AutoCollect = { glyph = "$", color = rgb(110, 225, 140) },
-	ExtraHatcheries = { glyph = "+2", color = rgb(90, 200, 255) },
-	BigBackpack = { glyph = "+30", color = rgb(200, 160, 110) },
-	Radio = { glyph = "~", color = rgb(255, 120, 170) },
-	Emotes = { glyph = ":D", color = rgb(255, 210, 110) },
-	TideSkins = { glyph = "3", color = rgb(120, 230, 230) },
-	SunsetDecor = { glyph = "6", color = rgb(255, 140, 100) },
-	Gems150 = { glyph = "150", color = rgb(150, 120, 255) },
-	Gems650 = { glyph = "650", color = rgb(150, 120, 255) },
-	Gems1400 = { glyph = "1.4K", color = rgb(150, 120, 255) },
-	Gems3600 = { glyph = "3.6K", color = rgb(150, 120, 255) },
-	Fireworks = { glyph = "*", color = rgb(255, 120, 90) },
+	VIP = { glyph = "👑", color = rgb(255, 196, 70) },
+	FastHatch = { glyph = "⚡", color = rgb(255, 150, 90) },
+	AutoCollect = { glyph = "💰", color = rgb(110, 225, 140) },
+	ExtraHatcheries = { glyph = "🥚", color = rgb(90, 200, 255) },
+	BigBackpack = { glyph = "🎒", color = rgb(200, 160, 110) },
+	Radio = { glyph = "📻", color = rgb(255, 120, 170) },
+	Emotes = { glyph = "💃", color = rgb(255, 210, 110) },
+	TideSkins = { glyph = "🌊", color = rgb(120, 230, 230) },
+	SunsetDecor = { glyph = "🌅", color = rgb(255, 140, 100) },
+	BoatSkins = { glyph = "⛵", color = rgb(90, 200, 255) },
+	Gems150 = { glyph = "🐚", color = rgb(255, 150, 140) },
+	Gems650 = { glyph = "🐚", color = rgb(255, 150, 140) },
+	Gems1400 = { glyph = "🐚", color = rgb(255, 150, 140) },
+	Gems3600 = { glyph = "🐚", color = rgb(255, 150, 140) },
+	Fireworks = { glyph = "🎆", color = rgb(255, 120, 90) },
 }
 
 local function owns(key: string): boolean
@@ -56,46 +58,56 @@ local gui = Ui.new("ScreenGui", {
 	Parent = player:WaitForChild("PlayerGui"),
 })
 
-local frame = Ui.panel({
-	Name = "Store",
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.5, 0.52),
-	Size = UDim2.fromScale(0.62, 0.7),
-	Visible = false,
-	Parent = gui,
-})
-Ui.new("UISizeConstraint", { MinSize = Vector2.new(340, 300), MaxSize = Vector2.new(920, 640), Parent = frame })
-Ui.label({ Position = UDim2.new(0, 16, 0, 8), Size = UDim2.new(0.5, -16, 0, 40), Text = "Lagoon Store", TextXAlignment = Enum.TextXAlignment.Left, Parent = frame })
-Ui.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 8), Size = UDim2.fromOffset(44, 40), Text = "X", Parent = frame }, rgb(230, 70, 70), function()
-	PassShop.close()
-end)
+local ROBUX = "\u{E002}" -- Roblox's Robux glyph (renders in every Roblox font)
+local win = Ui.window(gui, { name = "Store", title = "Lagoon Store", subtitle = "Passes, Seashells and extras", glyph = "🛍️", accent = rgb(255, 186, 70), size = Vector2.new(880, 568) })
+local frame = win.frame
+local body = win.body
+
+local tab = "passes"
+local tabs
+local well = Ui.well({ Position = UDim2.fromOffset(0, 60), Size = UDim2.new(1, 0, 1, -88), Parent = body })
 Ui.label({
-	Position = UDim2.new(0, 16, 1, -30),
-	Size = UDim2.new(1, -32, 0, 22),
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.new(0, 0, 1, 0),
+	Size = UDim2.new(1, 0, 0, 22),
 	Text = "Everything here is cosmetic or a time-saver. Nothing makes you faster or slows the guardians.",
 	TextColor3 = T.SAND,
 	StrokeThickness = 1.5,
-	Parent = frame,
+	Parent = body,
 })
+local scroll = Ui.scroll({ Size = UDim2.fromScale(1, 1), Parent = well })
+Ui.new("UIGridLayout", { CellSize = UDim2.fromOffset(196, 262), CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = scroll })
 
-local tabBar = Ui.new("Frame", { BackgroundTransparency = 1, Position = UDim2.new(0.5, 0, 0, 10), Size = UDim2.new(0.5, -64, 0, 38), Parent = frame })
-Ui.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = tabBar })
+local cards: { [string]: { button: TextButton, kind: string, card: Frame } } = {}
 
-local scroll = Ui.new("ScrollingFrame", {
-	Position = UDim2.new(0, 12, 0, 58),
-	Size = UDim2.new(1, -24, 1, -94),
-	BackgroundTransparency = 1,
-	BorderSizePixel = 0,
-	ScrollBarThickness = 8,
-	AutomaticCanvasSize = Enum.AutomaticSize.Y,
-	CanvasSize = UDim2.new(),
-	Parent = frame,
-})
-Ui.new("UIGridLayout", { CellSize = UDim2.fromOffset(196, 228), CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = scroll })
-Ui.new("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 8), Parent = scroll })
-
-local tab = "passes"
-local cards: { [string]: { button: TextButton, kind: string } } = {}
+-- product icons come from the Creator Dashboard (looked up once); passes use rbxthumb
+local productIcons: { [number]: number } = {}
+local function iconFor(kind: string, item: any, set: (string) -> ())
+	if not item.id or item.id == 0 then
+		return
+	end
+	if kind == "pass" then
+		set("rbxthumb://type=GamePass&id=" .. item.id .. "&w=150&h=150")
+		return
+	end
+	local cached = productIcons[item.id]
+	if cached then
+		if cached ~= 0 then
+			set("rbxassetid://" .. cached)
+		end
+		return
+	end
+	task.spawn(function()
+		local ok, info = pcall(function()
+			return MarketplaceService:GetProductInfo(item.id, Enum.InfoType.Product)
+		end)
+		local icon = if ok and info then info.IconImageAssetId or 0 else 0
+		productIcons[item.id] = icon
+		if icon ~= 0 then
+			set("rbxassetid://" .. icon)
+		end
+	end)
+end
 
 local function clearCards()
 	for _, c in scroll:GetChildren() do
@@ -108,68 +120,73 @@ end
 
 local function card(order: number, kind: string, key: string, item: any)
 	local look = LOOK[key] or { glyph = "?", color = T.CORAL }
-	local f = Ui.panel({ LayoutOrder = order, Parent = scroll }, look.color)
-	-- icon: the uploaded pass icon when Config has one, else a shell-coloured glyph
-	local icon: GuiObject
-	if item.icon and item.icon ~= 0 then
-		icon = Ui.new("ImageLabel", { BackgroundTransparency = 1, Image = "rbxassetid://" .. item.icon, ScaleType = Enum.ScaleType.Fit })
-	else
-		icon = Ui.new("Frame", { BackgroundColor3 = look.color, BorderSizePixel = 0 })
-		Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = icon })
-		Ui.stroke(3).Parent = icon
-		Ui.gradient(look.color:Lerp(Color3.new(1, 1, 1), 0.4), look.color).Parent = icon
-		Ui.label({ Size = UDim2.fromScale(1, 1), Text = look.glyph, Parent = icon })
+	local f = Ui.card({ LayoutOrder = order, Parent = scroll }, look.color)
+	local thumb = Ui.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 124), Parent = f })
+	Ui.glow(thumb, look.color)
+	-- the emoji badge shows at once; the dashboard icon covers it when it has loaded
+	Ui.medal({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromOffset(84, 84), ZIndex = 2, Parent = thumb }, look.glyph, look.color)
+	local img = Ui.new("ImageLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromOffset(104, 104), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, ZIndex = 3, Visible = false, Parent = thumb })
+	Ui.new("UICorner", { CornerRadius = UDim.new(0, 18), Parent = img })
+	iconFor(kind, item, function(id)
+		img.Image = id
+		img.Visible = true
+	end)
+	if key == "Gems3600" then
+		Ui.tag({ Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(98, 22), Parent = f }, "BEST VALUE", T.RED)
 	end
-	icon.AnchorPoint = Vector2.new(0.5, 0)
-	icon.Position = UDim2.new(0.5, 0, 0, 10)
-	icon.Size = UDim2.fromOffset(70, 70)
-	icon.Parent = f
-	Ui.label({ Position = UDim2.new(0, 8, 0, 86), Size = UDim2.new(1, -16, 0, 28), Text = item.name, Parent = f })
-	Ui.label({
+	Ui.label({ Position = UDim2.fromOffset(8, 124), Size = UDim2.new(1, -16, 0, 28), Text = item.name, Parent = f })
+	local desc = Ui.label({
 		Name = "Desc",
-		Position = UDim2.new(0, 10, 0, 116),
-		Size = UDim2.new(1, -20, 0, 54),
+		Position = UDim2.fromOffset(10, 154),
+		Size = UDim2.new(1, -20, 0, 50),
 		Text = item.desc or "",
 		TextWrapped = true,
-		TextColor3 = T.CREAM,
+		TextColor3 = T.SAND,
 		StrokeThickness = 1.5,
 		Parent = f,
 	})
+	Ui.new("UITextSizeConstraint", { MaxTextSize = 17, Parent = desc })
 	if key == "Radio" and kind == "pass" and owns("Radio") then
 		-- owners get the radio controls in place of the description
-		Ui.button({ Position = UDim2.new(0, 10, 0, 120), Size = UDim2.new(0.5, -14, 0, 40), Text = "Next song", Parent = f }, T.CORAL, function()
+		Ui.button({ Position = UDim2.fromOffset(10, 158), Size = UDim2.new(0.5, -14, 0, 40), Text = "Next song", Parent = f }, T.CORAL, function()
 			PassShop.radioNext()
 		end)
-		Ui.button({ Position = UDim2.new(0.5, 4, 0, 120), Size = UDim2.new(0.5, -14, 0, 40), Text = "Mute others", Parent = f }, T.GLASS_DEEP, function()
+		Ui.button({ Position = UDim2.new(0.5, 4, 0, 158), Size = UDim2.new(0.5, -14, 0, 40), Text = "Mute others", Parent = f }, T.GLASS_DEEP, function()
 			PassShop.setMuteOthers(not PassShop.muteOthers)
 			Hud.notify(if PassShop.muteOthers then "Other radios muted" else "Other radios on", T.SAND)
 		end)
 		f:FindFirstChild("Desc"):Destroy()
 	end
-	local b = Ui.button({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.new(1, -24, 0, 42), Text = "", Parent = f }, T.GOLD, function()
+	local b = Ui.button({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.new(1, -24, 0, 44), Text = "", Parent = f }, T.CASH, function()
 		if kind == "pass" and owns(key) then
 			return
 		end
 		Store.request("StorePrompt", kind, key)
 	end)
-	cards[key] = { button = b, kind = kind }
+	cards[key] = { button = b, kind = kind, card = f }
 end
 
 local function refreshCards()
 	for key, c in cards do
 		local item = if c.kind == "pass" then S.Passes[key] else S.Products[key]
-		if c.kind == "pass" and owns(key) then
+		local owned = c.kind == "pass" and owns(key)
+		if owned then
 			c.button.Text = "OWNED"
+			Ui.tint(c.button, T.GREEN:Lerp(T.GREY, 0.35))
 		elseif item.id == 0 then
-			c.button.Text = "SOON  R$" .. item.price
+			c.button.Text = "SOON  " .. ROBUX .. item.price
+			Ui.tint(c.button, T.GREY)
 		else
-			c.button.Text = "R$ " .. item.price
+			c.button.Text = ROBUX .. " " .. item.price
+			Ui.tint(c.button, T.CASH)
 		end
+		c.card.Border.Color = if owned then T.GREEN else (LOOK[key] or { color = T.CORAL }).color
 	end
 end
 
 local function build()
 	clearCards()
+	tabs.set(tab)
 	if tab == "passes" then
 		for i, key in S.PassOrder do
 			card(i, "pass", key, S.Passes[key])
@@ -178,7 +195,7 @@ local function build()
 		for i, key in S.ProductOrder do
 			local item = table.clone(S.Products[key])
 			if item.gems then
-				item.desc = "Seashells for decor, tank skins and hatching eggs faster. (Potions use Seashells you earn.)"
+				item.desc = "Seashells for decor, tank skins and hatching eggs faster"
 			end
 			card(i, "product", key, item)
 		end
@@ -186,34 +203,29 @@ local function build()
 	refreshCards()
 end
 
-local tabButtons = {}
-for i, t in { { "passes", "Passes" }, { "extras", "Seashells & Extras" } } do
-	tabButtons[t[1]] = Ui.button({ LayoutOrder = i, Size = UDim2.new(0.5, -4, 1, 0), Text = t[2], Parent = tabBar }, if i == 1 then T.CORAL else T.GLASS_DEEP, function()
-		tab = t[1]
-		for id, b in tabButtons do
-			b.BackgroundTransparency = if id == tab then 0 else 0.35
-		end
-		build()
-	end)
-end
-tabButtons.extras.BackgroundTransparency = 0.35
+tabs = Ui.tabs(body, { Size = UDim2.new(1, 0, 0, 50) }, {
+	{ "passes", "⭐", "Game Passes", rgb(255, 186, 70) },
+	{ "extras", Ui.SHELL, "Seashells & Extras", T.SHELL },
+}, function(id)
+	tab = id
+	build()
+end)
 
 function PassShop.open(focusKey: string?)
 	Panels.close()
-	tab = if focusKey and S.Products[focusKey] then "extras" else "passes"
-	for id, b in tabButtons do
-		b.BackgroundTransparency = if id == tab then 0 else 0.35
+	if PassShop.closeEmotes then
+		PassShop.closeEmotes()
 	end
+	tab = if focusKey and S.Products[focusKey] then "extras" else "passes"
 	build()
-	frame.Visible = true
-	Ui.pop(frame)
+	win.open()
 	if focusKey and cards[focusKey] then
-		Ui.pop(cards[focusKey].button)
+		Ui.pop(cards[focusKey].card)
 	end
 end
 
 function PassShop.close()
-	frame.Visible = false
+	win.close()
 end
 
 local ownedSig = ""
@@ -237,13 +249,6 @@ Hud.addMenuButton("Store", "Store", T.GOLD, function()
 		PassShop.open()
 	end
 end)
-
--- The other panels close this one (they share the middle of the screen).
-for _, b in Hud.menuButtons do
-	if b.Name ~= "Store" then
-		b.Activated:Connect(PassShop.close)
-	end
-end
 
 -- Bonus hatchery prompts open the store at the +2 Hatcheries card.
 game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt, who)
@@ -299,17 +304,12 @@ end)
 ---------------------------------------------------------------------------
 -- Emote wheel (free emotes for everyone + the Emote Pack's)
 ---------------------------------------------------------------------------
-local emoteFrame = Ui.panel({
-	Name = "Emotes",
-	AnchorPoint = Vector2.new(0, 1),
-	Position = UDim2.new(0, 200, 1, -16),
-	Size = UDim2.fromOffset(330, 150),
-	Visible = false,
-	Parent = gui,
-})
-Ui.label({ Position = UDim2.new(0, 12, 0, 6), Size = UDim2.new(1, -24, 0, 26), Text = "Emotes", TextXAlignment = Enum.TextXAlignment.Left, Parent = emoteFrame })
-local emoteGrid = Ui.new("Frame", { BackgroundTransparency = 1, Position = UDim2.new(0, 10, 0, 36), Size = UDim2.new(1, -20, 1, -44), Parent = emoteFrame })
-Ui.new("UIGridLayout", { CellSize = UDim2.fromOffset(72, 46), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = emoteGrid })
+local EMOTE_GLYPH = { Cheer = "🙌", Victory = "✌️", Flip = "🤸", Dance = "💃", Flex = "💪", FishingCast = "🎣", BellyFlop = "🐳" }
+local emoteWin = Ui.window(gui, { name = "Emotes", title = "Emotes", subtitle = "Tap one to play it", glyph = "💃", accent = rgb(255, 140, 120), size = Vector2.new(600, 400), minHeight = 320 })
+local emoteFrame = emoteWin.frame
+local emoteWell = Ui.well({ Size = UDim2.fromScale(1, 1), Parent = emoteWin.body })
+local emoteGrid = Ui.scroll({ Size = UDim2.fromScale(1, 1), Parent = emoteWell })
+Ui.new("UIGridLayout", { CellSize = UDim2.fromOffset(124, 112), CellPadding = UDim2.fromOffset(10, 10), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Parent = emoteGrid })
 
 local function pretty(name: string): string
 	return (name:gsub("(%l)(%u)", "%1 %2"))
@@ -327,9 +327,21 @@ local function buildEmotes()
 			return -- clip not made yet
 		end
 		order += 1
-		Ui.button({ LayoutOrder = order, Text = (if locked then "[L] " else "") .. pretty(name), Parent = emoteGrid }, if locked then rgb(120, 120, 140) else T.CORAL, function()
+		local color = if locked then T.GREY else T.CORAL
+		local b = Ui.new("TextButton", { LayoutOrder = order, Text = "", AutoButtonColor = false, BackgroundColor3 = T.GLASS_DEEP, BorderSizePixel = 0, Parent = emoteGrid })
+		Ui.corner(14).Parent = b
+		Ui.new("UIStroke", { Thickness = 3, Color = color, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = b })
+		Ui.new("UIGradient", { Color = ColorSequence.new(color:Lerp(T.GLASS_DEEP, 0.4), T.GLASS_DEEP), Rotation = 90, Parent = b })
+		local icon = Ui.icon({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(56, 56), Parent = b }, EMOTE_GLYPH[name] or "🙂")
+		if locked then
+			icon.TextTransparency = 0.5
+			Ui.tag({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(32, 24), Parent = b }, "🔒", T.GOLD)
+		end
+		Ui.label({ Position = UDim2.new(0, 6, 1, -36), Size = UDim2.new(1, -12, 0, 28), Text = pretty(name), TextColor3 = if locked then T.SAND else T.CREAM, Parent = b })
+		Ui.feedback(b)
+		b.Activated:Connect(function()
 			if locked then
-				emoteFrame.Visible = false
+				emoteWin.close()
 				PassShop.open("Emotes")
 				return
 			end
@@ -348,13 +360,30 @@ local function buildEmotes()
 	end
 end
 
+function PassShop.closeEmotes()
+	emoteWin.close()
+end
+
 Hud.addMenuButton("Emote", "Emote", rgb(255, 150, 120), function()
-	emoteFrame.Visible = not emoteFrame.Visible
 	if emoteFrame.Visible then
+		emoteWin.close()
+	else
+		Panels.close()
+		PassShop.close()
 		buildEmotes()
-		Ui.pop(emoteFrame)
+		emoteWin.open()
 	end
 end)
+
+-- The other menu buttons close the Store and the emotes (they share the middle of the screen).
+for _, b in Hud.menuButtons do
+	if b.Name ~= "Store" then
+		b.Activated:Connect(PassShop.close)
+	end
+	if b.Name ~= "Emote" then
+		b.Activated:Connect(PassShop.closeEmotes)
+	end
+end
 
 ---------------------------------------------------------------------------
 -- Lagoon Radio: plays near the owner's base; a mute switch for other people's radios

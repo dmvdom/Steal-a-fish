@@ -16,7 +16,7 @@ local SpeedService = require(script.SpeedService)
 local Format = require(ReplicatedStorage.Shared.Format)
 local WorldService = require(script.WorldService)
 local MiniGameService = require(script.MiniGameService)
-require(script.LobbyService) -- Shell Square boards + top-thief hat (mini-games chat)
+local LobbyService = require(script.LobbyService) -- Shell Square boards, top-thief hat, Daily Chest
 local DecorService = require(script.DecorService)
 local TankSkinService = require(script.TankSkinService) -- Big Tank skins (skins chat)
 local StoreService = require(script.StoreService) -- Robux store: passes + products (store chat)
@@ -86,6 +86,11 @@ end
 
 function handlers.DropClam(player: Player)
 	ClamService.drop(player)
+end
+
+-- the HUD Daily Chest button (LobbyService keeps the 20-hour timer)
+function handlers.DailyChest(player: Player)
+	LobbyService.claimDaily(player)
 end
 
 function handlers.MiniGames(player: Player)

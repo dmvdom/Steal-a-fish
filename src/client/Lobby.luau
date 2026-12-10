@@ -200,14 +200,12 @@ end)
 
 ---------------------------------------------------------------------------
 -- stalls (step 4): hut and statue prompts open their panels; the statue shows your rebirth
--- progress and lights up when you can afford it; the Daily Chest shows when it's ready
+-- progress and lights up when you can afford it (the Daily Chest is a HUD button: client/Hud)
 ---------------------------------------------------------------------------
-local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local Panels = require(script.Parent.Panels)
 local Store = require(script.Parent.Store)
 local Format = require(ReplicatedStorage.Shared.Format)
-local player = Players.LocalPlayer
 
 ProximityPromptService.PromptTriggered:Connect(function(prompt)
 	local opens = prompt:GetAttribute("Opens")
@@ -280,15 +278,6 @@ task.spawn(function()
 						p.Color = if ready then Color3.fromRGB(255, 215, 70) else p:GetAttribute("BaseColor")
 					end
 				end
-			end
-			-- Daily Chest
-			local chest = sq:FindFirstChild("DailyChest")
-			local canchor = chest and chest:FindFirstChild("PromptAnchor") :: BasePart?
-			if canchor then
-				local left = (player:GetAttribute("DailyChestAt") or 0) + 20 * 3600 - os.time()
-				local t = label(canchor, "Status")
-				t.Text = if left <= 0 then "DAILY CHEST READY!" else string.format("Refills in %d:%02d:%02d", left // 3600, (left % 3600) // 60, left % 60)
-				t.TextColor3 = if left <= 0 then Color3.fromRGB(120, 255, 140) else Color3.fromRGB(220, 220, 230)
 			end
 		end)
 	end

@@ -35,84 +35,51 @@ local gui = Ui.new("ScreenGui", {
 	Parent = player:WaitForChild("PlayerGui"),
 })
 
-local W, HGT = 440, 500
-local frame = Ui.panel({
-	Name = "Hatch",
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromOffset(W, HGT),
-	Visible = false,
-	Parent = gui,
-})
-local scale = Ui.new("UIScale", { Parent = frame })
-local function applyScale()
-	local cam = workspace.CurrentCamera
-	if cam then
-		local v = cam.ViewportSize
-		-- fit under Roblox's top bar (the gui sits below its inset) with a little margin
-		scale.Scale = math.clamp(math.min((v.Y - 70) / (HGT + 20), (v.X - 20) / W), 0.4, 1.15)
-	end
-end
-applyScale()
-workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(applyScale)
-
-local title = Ui.label({ Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -84, 0, 34), TextXAlignment = Enum.TextXAlignment.Left, Parent = frame })
-local zoneLabel = Ui.label({ Position = UDim2.fromOffset(16, 44), Size = UDim2.new(1, -84, 0, 22), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Ui.T.SAND, Parent = frame })
-Ui.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(48, 44), Text = "X" }, Color3.fromRGB(230, 70, 70), function()
+local win = Ui.window(gui, { name = "Hatch", title = "", subtitle = "", glyph = "🥚", accent = Color3.fromRGB(255, 160, 130), size = Vector2.new(500, 600), minHeight = 470, onClose = function()
 	HatchPanel.close()
-end).Parent = frame
+end })
+local frame = win.frame
+local body = win.body
+local title = win.title
+local zoneLabel = win.subtitle
+local eggShown = "" -- which egg the header medallion shows
 
 -- countdown + progress bar
-local timeLabel = Ui.label({ Position = UDim2.fromOffset(16, 72), Size = UDim2.new(1, -32, 0, 40), Text = "", TextColor3 = Ui.T.CREAM, Parent = frame })
-local barBack = Ui.new("Frame", { Position = UDim2.fromOffset(20, 116), Size = UDim2.new(1, -40, 0, 18), BackgroundColor3 = Ui.T.GLASS_DEEP, BorderSizePixel = 0, Parent = frame })
-Ui.corner(9).Parent = barBack
-Ui.stroke(2).Parent = barBack
-local barFill = Ui.new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = SHELL_C, BorderSizePixel = 0, Parent = barBack })
-Ui.corner(9).Parent = barFill
-Ui.gradient(Color3.fromRGB(255, 210, 190), SHELL_C).Parent = barFill
+local timeWell = Ui.well({ Size = UDim2.new(1, 0, 0, 84), Parent = body })
+local timeLabel = Ui.label({ Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -24, 0, 38), Text = "", Parent = timeWell })
+local _, setBar = Ui.progress({ Position = UDim2.fromOffset(16, 54), Size = UDim2.new(1, -32, 0, 18), Parent = timeWell }, SHELL_C)
 
 -- tier status: "Slow: needs Tier 6" + upgrade button, or "Full speed"
-local status = Ui.panel({ Position = UDim2.fromOffset(14, 144), Size = UDim2.new(1, -28, 0, 64) }, Color3.fromRGB(60, 40, 80))
-status.Parent = frame
-local statusText = Ui.label({ Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -190, 1, -12), TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, Parent = status })
-local upgradeBtn = Ui.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(170, 48), Text = "" }, CASH_C)
+local status = Ui.card({ Position = UDim2.fromOffset(0, 94), Size = UDim2.new(1, 0, 0, 72), Parent = body }, Color3.fromRGB(150, 110, 220))
+Ui.medal({ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0), Size = UDim2.fromOffset(50, 50), Parent = status }, "⏱️", Color3.fromRGB(150, 110, 220))
+local statusText = Ui.label({ Position = UDim2.fromOffset(70, 8), Size = UDim2.new(1, -246, 1, -16), TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, Parent = status })
+local upgradeBtn = Ui.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(164, 50), Text = "" }, CASH_C)
 upgradeBtn.Parent = status
 
 -- Seashell skips (buttons) and the confirm step (same spot)
-local skipRow = Ui.new("Frame", { Position = UDim2.fromOffset(14, 218), Size = UDim2.new(1, -28, 0, 64), BackgroundTransparency = 1, Parent = frame })
+local skipRow = Ui.new("Frame", { Position = UDim2.fromOffset(0, 176), Size = UDim2.new(1, 0, 0, 70), BackgroundTransparency = 1, Parent = body })
 local speedBtn = Ui.button({ Size = UDim2.new(0.5, -5, 1, 0), Text = "" }, Color3.fromRGB(60, 180, 200))
 speedBtn.Parent = skipRow
 local nowBtn = Ui.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.5, -5, 1, 0), Text = "" }, SHELL_C)
 nowBtn.Parent = skipRow
 
-local confirm = Ui.panel({ Position = UDim2.fromOffset(14, 212), Size = UDim2.new(1, -28, 0, 76), Visible = false }, Color3.fromRGB(120, 60, 70))
-confirm.Parent = frame
-local confirmText = Ui.label({ Position = UDim2.fromOffset(10, 4), Size = UDim2.new(1, -20, 0, 28), Parent = confirm })
-local yesBtn = Ui.button({ Position = UDim2.new(0, 10, 0, 34), Size = UDim2.new(0.5, -15, 0, 36), Text = "Yes" }, Ui.T.GREEN)
+local confirm = Ui.card({ Position = UDim2.fromOffset(0, 172), Size = UDim2.new(1, 0, 0, 78), Visible = false, Parent = body }, Ui.T.GOLD)
+local confirmText = Ui.label({ Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 26), Parent = confirm })
+local yesBtn = Ui.button({ Position = UDim2.new(0, 10, 0, 36), Size = UDim2.new(0.5, -15, 0, 36), Text = "Yes" }, Ui.T.GREEN)
 yesBtn.Parent = confirm
-local noBtn = Ui.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 34), Size = UDim2.new(0.5, -15, 0, 36), Text = "Cancel" }, GREY)
+local noBtn = Ui.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 36), Size = UDim2.new(0.5, -15, 0, 36), Text = "Cancel" }, GREY)
 noBtn.Parent = confirm
 
-local balance = Ui.label({ Position = UDim2.fromOffset(16, 290), Size = UDim2.new(1, -32, 0, 22), TextColor3 = Ui.T.SAND, Parent = frame })
+local _, balance = Ui.chip({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 256), Size = UDim2.fromOffset(260, 30), Parent = body }, SHELL, "", Ui.T.SHELL)
 
 -- tier ladder
-Ui.label({ Position = UDim2.fromOffset(16, 318), Size = UDim2.new(1, -32, 0, 24), Text = "Hatchery tiers: zones hatched at full speed", TextXAlignment = Enum.TextXAlignment.Left, Parent = frame })
-local ladder = Ui.new("ScrollingFrame", {
-	Position = UDim2.fromOffset(14, 346),
-	Size = UDim2.new(1, -28, 1, -358),
-	BackgroundTransparency = 1,
-	BorderSizePixel = 0,
-	ScrollBarThickness = 6,
-	AutomaticCanvasSize = Enum.AutomaticSize.Y,
-	CanvasSize = UDim2.new(),
-	Parent = frame,
-})
-Ui.new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = ladder })
+Ui.section({ Position = UDim2.fromOffset(0, 296), Size = UDim2.new(1, 0, 0, 32), Parent = body }, "🥚", "Hatchery tiers: zones at full speed", Color3.fromRGB(150, 110, 220))
+local ladder = Ui.scroll({ Position = UDim2.fromOffset(0, 334), Size = UDim2.new(1, 0, 1, -334), Parent = body })
+Ui.new("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder, Parent = ladder })
 local ladderRows: { { row: Frame, label: TextLabel } } = {}
 for t = 1, H.MAX_TIER do
-	local row = Ui.panel({ LayoutOrder = t, Size = UDim2.new(1, -10, 0, 34) }, Color3.fromRGB(45, 30, 75))
-	row.Parent = ladder
-	local label = Ui.label({ Position = UDim2.fromOffset(8, 4), Size = UDim2.new(1, -16, 1, -8), TextXAlignment = Enum.TextXAlignment.Left, Parent = row })
+	local row = Ui.card({ LayoutOrder = t, Size = UDim2.new(1, -10, 0, 34), Parent = ladder }, Ui.T.GLASS)
+	local label = Ui.label({ Position = UDim2.fromOffset(10, 5), Size = UDim2.new(1, -20, 1, -10), TextXAlignment = Enum.TextXAlignment.Left, Parent = row })
 	ladderRows[t] = { row = row, label = label }
 end
 
@@ -159,9 +126,15 @@ local function refresh()
 	local shells = state.gems or 0
 
 	title.Text = ClamBuilder.displayName(e.rarity, e.variant, e.world)
-	title.TextColor3 = Config.Rarities[e.rarity].color
-	zoneLabel.Text = if e.biome and Config.Biomes[e.biome] then "From " .. Config.Biomes[e.biome].name .. "  -  Hatchery " .. current else "Hatchery " .. current
-	barFill.Size = UDim2.fromScale(math.clamp(1 - left / total, 0, 1), 1)
+	zoneLabel.Text = string.upper(e.rarity) .. (if e.biome and Config.Biomes[e.biome] then "  -  from " .. Config.Biomes[e.biome].name else "") .. "  -  Hatchery " .. current
+	zoneLabel.TextColor3 = Config.Rarities[e.rarity].color:Lerp(Ui.T.CREAM, 0.35)
+	local eggKey = e.rarity .. "|" .. tostring(e.variant) .. "|" .. tostring(e.world)
+	if eggKey ~= eggShown then
+		eggShown = eggKey
+		local ok, egg = pcall(ClamBuilder.build, e.rarity, e.variant, nil, nil, e.world)
+		win.setArt(if ok then Ui.viewport({}, egg, { yaw = 25, zoom = 2.1, lift = 0.25 }) else nil)
+	end
+	setBar(1 - left / total)
 
 	if left <= 0 then
 		timeLabel.Text = "READY! Hold E on the egg to open it"
@@ -196,8 +169,8 @@ local function refresh()
 		setButton(speedBtn, "Speed up", GREY, false)
 		setButton(nowBtn, "Open it!", Ui.T.GREEN, true)
 	else
-		setButton(speedBtn, if canSpeed then string.format("Speed up -%s\n%s %d", Format.duration(H.SPEED_UP_SECONDS), SHELL, H.SPEED_UP_SHELLS) else "Speed up\n(under 10m)", Color3.fromRGB(60, 180, 200), canSpeed and shells >= H.SPEED_UP_SHELLS)
-		setButton(nowBtn, string.format("Hatch now\n%s %d", SHELL, nowCost), SHELL_C, shells >= nowCost)
+		setButton(speedBtn, if canSpeed then string.format("⏩ Speed up -%s\n%s %d", Format.duration(H.SPEED_UP_SECONDS), SHELL, H.SPEED_UP_SHELLS) else "Speed up\n(under 10m)", Color3.fromRGB(60, 180, 200), canSpeed and shells >= H.SPEED_UP_SHELLS)
+		setButton(nowBtn, string.format("⚡ Hatch now\n%s %d", SHELL, nowCost), SHELL_C, shells >= nowCost)
 	end
 	if pending == "now" then
 		pendingCost = nowCost
@@ -208,7 +181,7 @@ local function refresh()
 	end
 	confirm.Visible = pending ~= nil
 	skipRow.Visible = pending == nil
-	balance.Text = string.format("You have %s %s Seashells", SHELL, Format.short(shells))
+	balance.Text = string.format("You have %s Seashells", Format.short(shells))
 
 	for t, r in ladderRows do
 		local zones = Config.zonesForTier(t, true)
@@ -216,7 +189,7 @@ local function refresh()
 		r.label.Text = string.format("Tier %d%s:  %s", t, cost, table.concat(zones, ", "))
 		local mine = t <= tier
 		r.label.TextColor3 = if t == need then Ui.T.GOLD elseif mine then Ui.T.GREEN else Ui.T.CREAM
-		r.row.BackgroundTransparency = if t == tier then 0 else 0.06
+		r.row.Border.Color = if t == need then Ui.T.GOLD elseif t == tier then Ui.T.GREEN else Ui.T.INK
 	end
 end
 
@@ -284,19 +257,14 @@ function HatchPanel.open(n: number)
 	Panels.close()
 	current = n
 	pending = nil
-	applyScale() -- the camera (and its viewport signal) can change after this script starts
-	frame.Visible = true
-	-- pop in to the fitted scale (Ui.pop would tween the UIScale to 1 and undo the fit)
-	local fit = scale.Scale
-	scale.Scale = fit * 0.6
-	TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = fit }):Play()
 	refresh()
+	win.open()
 end
 
 function HatchPanel.close()
 	current = nil
 	pending = nil
-	frame.Visible = false
+	win.close()
 end
 
 -- Your own hatchery's prompt on a hatching egg opens the panel (the server ignores it).

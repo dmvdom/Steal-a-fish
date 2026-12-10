@@ -8,6 +8,7 @@ local Format = require(Shared.Format)
 local FishBuilder = require(Shared.FishBuilder)
 local Decor = require(Shared.Decor)
 local TankSkins = require(Shared.TankSkins)
+local ClamBuilder = require(Shared.ClamBuilder)
 local Ui = require(script.Parent.Ui)
 local Store = require(script.Parent.Store)
 local Hud = require(script.Parent.Hud)
@@ -22,39 +23,22 @@ local gui = Ui.new("ScreenGui", {
 })
 
 local openName: string? = nil
-local panels: { [string]: { frame: Frame, refresh: (any) -> () } } = {}
+local panels: { [string]: { frame: Frame, win: any, refresh: (any) -> () } } = {}
+local T = Ui.T
 
-local function makePanel(name: string, title: string, color: Color3)
-	local frame = Ui.panel({
-		Name = name,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.52),
-		Size = UDim2.fromScale(0.6, 0.68),
-		Visible = false,
-		Parent = gui,
-	}, color)
-	Ui.new("UISizeConstraint", { MinSize = Vector2.new(340, 300), MaxSize = Vector2.new(900, 620), Parent = frame })
-	local header = Ui.label({ Name = "Title", Position = UDim2.new(0, 16, 0, 8), Size = UDim2.new(1, -90, 0, 40), Text = title, TextXAlignment = Enum.TextXAlignment.Left, Parent = frame })
-	Ui.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 8), Size = UDim2.fromOffset(44, 40), Text = "X" }, Color3.fromRGB(230, 70, 70), function()
+-- A menu window in the shared style (header banner + icon medallion, fitted to the screen).
+-- Returns the frame, the content area and the title label. `glyph` is the header icon.
+local function makePanel(name: string, title: string, color: Color3, glyph: string?, size: Vector2?)
+	local win = Ui.window(gui, { name = name, title = title, accent = color, glyph = glyph or "", size = size or Vector2.new(820, 548), onClose = function()
 		Panels.close()
-	end).Parent = frame
-	local scroll = Ui.new("ScrollingFrame", {
-		Name = "Scroll",
-		Position = UDim2.new(0, 12, 0, 56),
-		Size = UDim2.new(1, -24, 1, -68),
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		ScrollBarThickness = 8,
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		CanvasSize = UDim2.new(),
-		Parent = frame,
-	})
-	return frame, scroll, header
+	end })
+	panels[name] = { frame = win.frame, win = win, refresh = function() end }
+	return win.frame, win.body, win.title, win
 end
 
 function Panels.close()
 	if openName then
-		panels[openName].frame.Visible = false
+		panels[openName].win.close()
 		openName = nil
 	end
 end
@@ -65,38 +49,34 @@ function Panels.toggle(name: string)
 	if not wasOpen then
 		openName = name
 		local p = panels[name]
-		p.frame.Visible = true
-		Ui.pop(p.frame)
+		p.win.open()
 		if Store.state then
 			p.refresh(Store.state)
 		end
 	end
 end
 
-local function fishViewport(parent: Instance, fishName: string, mutation: string, silhouette: boolean?): ViewportFrame
-	local vp = Ui.new("ViewportFrame", {
-		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0.55, 0),
-		Ambient = Color3.fromRGB(210, 210, 210),
-		LightColor = Color3.new(1, 1, 1),
-		ImageColor3 = if silhouette then Color3.new(0, 0, 0) else Color3.new(1, 1, 1),
-		Parent = parent,
-	})
-	local cam = Ui.new("Camera", { FieldOfView = 35, Parent = vp })
-	vp.CurrentCamera = cam
-	local m = FishBuilder.build(fishName, mutation)
+-- A 3D thumbnail of a fish (Blender box-mob or voxel), turned to show its best side.
+local function fishModel(fishName: string, mutation: string?): (Model, number)
+	local m = FishBuilder.build(fishName, mutation or "Normal")
+	local yaw = 115
 	if m:GetAttribute("TopView") then
-		m:PivotTo(CFrame.Angles(math.rad(-65), math.rad(20), 0))
-	else
-		-- voxel front sprites are mirrored, so they turn round; Blender models already face the camera
-		local faceOn = m:GetAttribute("FaceOn")
-		m:PivotTo(CFrame.Angles(0, math.rad(if faceOn and m:GetAttribute("Mesh") then 0 elseif faceOn then 180 else 115), 0))
+		return m, 20
 	end
-	m.Parent = vp
-	local _, size = m:GetBoundingBox()
-	local d = math.max(size.X, size.Y, size.Z) * 1.7 + 1
-	cam.CFrame = CFrame.lookAt(Vector3.new(0, size.Y * 0.2, -d), Vector3.zero)
-	return vp
+	-- voxel front sprites are mirrored, so they turn round; Blender models already face the camera
+	local faceOn = m:GetAttribute("FaceOn")
+	if faceOn and m:GetAttribute("Mesh") then
+		yaw = 0
+	elseif faceOn then
+		yaw = 180
+	end
+	return m, yaw
+end
+
+local function fishViewport(props: { [string]: any }, fishName: string, mutation: string?, silhouette: boolean?): ViewportFrame
+	local m, yaw = fishModel(fishName, mutation)
+	local pitch = if m:GetAttribute("TopView") then -65 else 0
+	return Ui.viewport(props, m, { yaw = yaw, pitch = pitch, zoom = 1.75, lift = 0.15, silhouette = silhouette })
 end
 
 local function clear(scroll: Instance)
@@ -107,61 +87,55 @@ local function clear(scroll: Instance)
 	end
 end
 
+local RARITY_GLYPH = { Common = "C", Uncommon = "U", Rare = "R", Epic = "E", Legendary = "L", Mythic = "M", Secret = "S" }
+
 ---------------------------------------------------------------------------
 -- My Fish: Big Tank + Inventory tabs (move / equip / sell, upgrades, bulk sell)
 ---------------------------------------------------------------------------
 local fishTab = "tank"
 do
-	local frame, scroll, header = makePanel("Fish", "Big Tank", Color3.fromRGB(35, 90, 140))
-	scroll.Position = UDim2.new(0, 12, 0, 192)
-	scroll.Size = UDim2.new(1, -24, 1, -204)
-	Ui.new("UIGridLayout", { CellSize = UDim2.fromOffset(150, 236), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder, Parent = scroll })
-
+	local _, body, header, win = makePanel("Fish", "Big Tank", Color3.fromRGB(70, 160, 235), "🐠")
 	local render: (any) -> ()
-	local tabTank = Ui.button({ Position = UDim2.new(0, 14, 0, 54), Size = UDim2.new(0.5, -18, 0, 40), Text = "Big Tank" }, Color3.fromRGB(60, 170, 255), function()
-		fishTab = "tank"
+	local function pick(id: string)
+		fishTab = id
 		if Store.state then
 			render(Store.state)
 		end
-	end)
-	tabTank.Parent = frame
-	local tabInv = Ui.button({ Position = UDim2.new(0.5, 4, 0, 54), Size = UDim2.new(0.5, -18, 0, 40), Text = "Inventory" }, Color3.fromRGB(120, 120, 140), function()
-		fishTab = "inv"
-		if Store.state then
-			render(Store.state)
-		end
-	end)
-	tabInv.Parent = frame
-	local info = Ui.label({ Position = UDim2.new(0, 16, 0, 100), Size = UDim2.new(0.5, -22, 0, 40), Text = "", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(210, 230, 255), Parent = frame })
-	local upgrade = Ui.button({ Position = UDim2.new(0.5, 4, 0, 100), Size = UDim2.new(0.5, -18, 0, 40), Text = "Upgrade" }, Color3.fromRGB(80, 200, 90), function()
-		Store.request("Upgrade", fishTab)
-	end)
-	upgrade.Parent = frame
-	local sellCommon = Ui.button({ Position = UDim2.new(0.5, 4, 0, 146), Size = UDim2.new(0.5, -18, 0, 38), Text = "Sell all Common" }, Color3.fromRGB(230, 150, 50), function()
-		Store.request("SellAllCommon")
-	end)
-	sellCommon.Parent = frame
-	local sellInv = Ui.button({ Position = UDim2.new(0, 14, 0, 146), Size = UDim2.new(0.5, -18, 0, 38), Text = "Sell inventory" }, Color3.fromRGB(230, 90, 70), function()
+	end
+	local tabs = Ui.tabs(body, { Size = UDim2.new(1, 0, 0, 50) }, {
+		{ "tank", "🐠", "Big Tank", T.SKY },
+		{ "inv", "🎒", "Inventory", T.ORANGE },
+	}, pick)
+
+	-- toolbar: earnings chips on the left, actions on the right
+	local bar = Ui.well({ Position = UDim2.fromOffset(0, 60), Size = UDim2.new(1, 0, 0, 56), Parent = body })
+	local earnChip, earnText = Ui.chip({ Position = UDim2.fromOffset(10, 11), Size = UDim2.fromOffset(150, 34), Parent = bar }, "💵", "", T.CASH)
+	local followChip, followText = Ui.chip({ Position = UDim2.fromOffset(168, 11), Size = UDim2.fromOffset(150, 34), Parent = bar }, "⭐", "", T.GOLD)
+	local actions = Ui.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.new(1, -340, 0, 40), Parent = bar })
+	Ui.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = actions })
+	local sellInv = Ui.button({ LayoutOrder = 1, Size = UDim2.fromOffset(120, 40), Text = "Sell all", Parent = actions }, T.RED, function()
 		Store.request("SellInventory")
 	end)
-	sellInv.Parent = frame
+	local sellCommon = Ui.button({ LayoutOrder = 2, Size = UDim2.fromOffset(140, 40), Text = "Sell Commons", Parent = actions }, T.ORANGE, function()
+		Store.request("SellAllCommon")
+	end)
+	local upgrade = Ui.button({ LayoutOrder = 3, Size = UDim2.fromOffset(196, 40), Text = "", Parent = actions }, T.CASH, function()
+		Store.request("Upgrade", fishTab)
+	end)
 
-	local function setText(b: Instance, text: string)
-		local l = if b:IsA("TextButton") then b else b:FindFirstChildWhichIsA("TextButton", true)
-		if l then
-			(l :: TextButton).Text = text
-		end
-	end
-	local function setColor(b: Instance, c: Color3)
-		local g = b:FindFirstChildOfClass("UIGradient")
-		if g then
-			local h, s, v = c:ToHSV()
-			g.Color = ColorSequence.new(Color3.fromHSV(h, s * 0.8, math.min(v * 1.15, 1)), Color3.fromHSV(h, s, v * 0.8))
-		end
-	end
+	-- the grid sits in a darker well; the empty state shows in the same well
+	local well = Ui.well({ Position = UDim2.fromOffset(0, 126), Size = UDim2.new(1, 0, 1, -126), Parent = body })
+	local scroll = Ui.scroll({ Size = UDim2.fromScale(1, 1), Parent = well })
+	Ui.new("UIGridLayout", { CellSize = UDim2.fromOffset(170, 240), CellPadding = UDim2.fromOffset(10, 10), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Parent = scroll })
+	local emptyHolder = Ui.new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false, Parent = well })
+	local emptyTank = Ui.empty(emptyHolder, Ui.viewport({}, ClamBuilder.build("Common"), { yaw = 25, zoom = 1.6, lift = 0.3 }), "Your Big Tank is empty", "Hatch eggs at your base to fill it")
+	local emptyInv = Ui.empty(emptyHolder, "🎒", "Nothing in your Inventory", "Fish you move here wait for a spot")
+	local headerFish = "" -- which fish the header medallion shows
+
+	local builtSig = ""
+	local cardRefs: { any } = {}
 
 	render = function(state)
-		clear(scroll)
 		local fish = state.fish or {}
 		local nTank, nInv = 0, 0
 		local ids = {}
@@ -181,67 +155,100 @@ do
 			end
 			return a < b
 		end)
-		setText(tabTank, string.format("Big Tank  %d/%d", nTank, state.bigTankCap or 0))
-		setText(tabInv, string.format("Inventory  %d/%d", nInv, state.invCap or 0))
-		setColor(tabTank, if fishTab == "tank" then Color3.fromRGB(60, 170, 255) else Color3.fromRGB(90, 100, 120))
-		setColor(tabInv, if fishTab == "inv" then Color3.fromRGB(255, 170, 50) else Color3.fromRGB(90, 100, 120))
+		tabs.set(fishTab)
+		tabs.text("tank", string.format("Big Tank  %d/%d", nTank, state.bigTankCap or 0))
+		tabs.text("inv", string.format("Inventory  %d/%d", nInv, state.invCap or 0))
 		sellInv.Visible = fishTab == "inv"
 		local cost = if fishTab == "tank" then state.bigTankCost else state.invCost
 		local level = if fishTab == "tank" then state.bigTankLevel else state.invLevel
 		if cost then
-			setText(upgrade, string.format("Upgrade Lv%d  (+%d)  %s", level or 1, if fishTab == "tank" then 3 else 5, Format.cash(cost)))
-			setColor(upgrade, if state.cash >= cost then Color3.fromRGB(80, 200, 90) else Color3.fromRGB(110, 120, 110))
+			upgrade.Text = string.format("Lv%d  +%d slots  %s", level or 1, if fishTab == "tank" then 3 else 5, Format.cash(cost))
+			Ui.tint(upgrade, if state.cash >= cost then T.CASH else T.GREY)
 		else
-			setText(upgrade, "MAX LEVEL")
-			setColor(upgrade, Color3.fromRGB(120, 120, 140))
+			upgrade.Text = "MAX LEVEL"
+			Ui.tint(upgrade, T.GREY)
 		end
+		earnText.Text = Format.cash(state.income) .. "/s"
+		followText.Text = "Following " .. #state.equipped .. "/" .. Config.MAX_EQUIPPED
+		earnChip.Visible = fishTab == "tank"
+		followChip.Position = UDim2.fromOffset(if fishTab == "tank" then 168 else 10, 11)
 		if fishTab == "tank" then
 			header.Text = "Big Tank"
-			info.Text = "Earning " .. Format.cash(state.income) .. "/s  -  following " .. #state.equipped .. "/" .. Config.MAX_EQUIPPED
+			win.subtitle.Text = "Fish in here earn cash for you"
 		else
 			header.Text = "Inventory"
-			info.Text = "Fish here don't earn cash"
+			win.subtitle.Text = "Fish kept aside - they don't earn cash"
+		end
+		-- header art: your best fish on this tab (or the tab icon)
+		local best = ids[1] and fish[ids[1]]
+		local want = if best then best.name .. "|" .. tostring(best.mutation) else fishTab
+		if want ~= headerFish then
+			headerFish = want
+			win.setArt(if best then fishViewport({}, best.name, best.mutation) else nil)
+			win.medal:FindFirstChildWhichIsA("TextLabel").Text = if fishTab == "tank" then "🐠" else "🎒"
 		end
 
-		for order, id in ids do
-			local entry = fish[id]
-			local spec = Config.FishByName[entry.name]
-			if not spec then
-				continue
-			end
-			local color = Config.Rarities[spec.rarity].color
-			local equipped = table.find(state.equipped, id) ~= nil
-			local card = Ui.panel({ LayoutOrder = order, Parent = scroll }, if fishTab == "tank" then Color3.fromRGB(25, 50, 85) else Color3.fromRGB(70, 50, 30))
-			if equipped then
-				local s = card:FindFirstChildOfClass("UIStroke") :: UIStroke
-				s.Color = Color3.fromRGB(120, 255, 140)
-			end
-			local vp = fishViewport(card, entry.name, entry.mutation)
-			vp.Size = UDim2.new(1, 0, 0.46, 0)
-			local prefix = if entry.mutation ~= "Normal" then entry.mutation .. " " else ""
-			Ui.label({ Position = UDim2.fromScale(0.05, 0.45), Size = UDim2.fromScale(0.9, 0.11), Text = prefix .. entry.name, TextColor3 = color, Parent = card })
-			Ui.label({
-				Position = UDim2.fromScale(0.05, 0.555),
-				Size = UDim2.fromScale(0.9, 0.08),
-				Text = if fishTab == "tank" then Format.cash(entry.income) .. "/s" else "(" .. Format.cash(entry.income) .. "/s in tank)",
-				TextColor3 = if fishTab == "tank" then Color3.fromRGB(120, 255, 120) else Color3.fromRGB(200, 200, 200),
-				Parent = card,
-			})
-			Ui.button({ Position = UDim2.fromScale(0.05, 0.65), Size = UDim2.fromScale(0.9, 0.15), Text = if fishTab == "tank" then "To Inventory" else "To Big Tank" }, if fishTab == "tank" then Color3.fromRGB(255, 170, 50) else Color3.fromRGB(60, 170, 255), function()
-				Store.request("MoveFish", id)
-			end).Parent = card
-			Ui.button({ Position = UDim2.fromScale(0.05, 0.82), Size = UDim2.fromScale(0.42, 0.15), Text = if equipped then "Unequip" else "Equip" }, if equipped then Color3.fromRGB(120, 120, 140) else Color3.fromRGB(150, 110, 255), function()
-				Store.request("Equip", id)
-			end).Parent = card
-			Ui.button({ Position = UDim2.fromScale(0.53, 0.82), Size = UDim2.fromScale(0.42, 0.15), Text = "Sell " .. Format.cash(entry.sell) }, Color3.fromRGB(230, 90, 70), function()
-				Store.request("Sell", id)
-			end).Parent = card
+		emptyHolder.Visible = #ids == 0
+		emptyTank.Visible = fishTab == "tank"
+		emptyInv.Visible = fishTab == "inv"
+
+		-- rebuild the cards only when the fish (or which are followed) change: cash ticks every
+		-- second and rebuilding the 3D thumbnails each time would flicker
+		local sig = fishTab
+		for _, id in ids do
+			sig ..= "|" .. id .. (if table.find(state.equipped, id) then "*" else "")
 		end
-		if #ids == 0 then
-			Ui.label({ Size = UDim2.fromOffset(420, 40), Text = if fishTab == "tank" then "Your Big Tank is empty - hatch some eggs!" else "Inventory is empty", Parent = scroll })
+		if sig ~= builtSig then
+			builtSig = sig
+			clear(scroll)
+			table.clear(cardRefs)
+			for order, id in ids do
+				local entry = fish[id]
+				local spec = Config.FishByName[entry.name]
+				if not spec then
+					continue
+				end
+				local color = Config.Rarities[spec.rarity].color
+				local equipped = table.find(state.equipped, id) ~= nil
+				local card = Ui.card({ LayoutOrder = order, Parent = scroll }, if equipped then T.GREEN else color)
+				local thumb = Ui.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 120), Parent = card })
+				Ui.glow(thumb, color)
+				fishViewport({ Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = thumb }, entry.name, entry.mutation)
+				Ui.tag({ Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(76, 22), Parent = card }, string.upper(spec.rarity), color)
+				if entry.mutation ~= "Normal" then
+					local mc = Color3.fromRGB(230, 230, 230)
+					for _, m in Config.Mutations do
+						if m.name == entry.mutation then
+							mc = m.color
+						end
+					end
+					Ui.tag({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 6), Size = UDim2.fromOffset(70, 22), Parent = card }, entry.mutation, mc)
+				end
+				if equipped then
+					local star = Ui.new("Frame", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -6, 0, 118), Size = UDim2.fromOffset(30, 30), BackgroundColor3 = T.GOLD, ZIndex = 4, Parent = card })
+					Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = star })
+					Ui.stroke(2).Parent = star
+					Ui.icon({ Size = UDim2.fromScale(0.8, 0.8), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 5, Parent = star }, "⭐")
+				end
+				Ui.label({ Position = UDim2.fromOffset(8, 120), Size = UDim2.new(1, -16, 0, 24), Text = entry.name, TextColor3 = color:Lerp(T.CREAM, 0.25), Parent = card })
+				local inTank = fishTab == "tank"
+				local chip = Ui.chip({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 146), Size = UDim2.fromOffset(120, 24), Parent = card }, "💵", Format.cash(entry.income) .. "/s", if inTank then T.CASH else T.GREY:Lerp(T.CREAM, 0.4))
+				if not inTank then
+					chip.BackgroundTransparency = 0.5
+				end
+				Ui.button({ Position = UDim2.fromOffset(8, 176), Size = UDim2.new(1, -16, 0, 26), Text = if inTank then "To Inventory" else "To Big Tank" }, if inTank then T.ORANGE else T.SKY, function()
+					Store.request("MoveFish", id)
+				end).Parent = card
+				Ui.button({ Position = UDim2.fromOffset(8, 206), Size = UDim2.new(0.5, -11, 0, 26), Text = if equipped then "Unequip" else "Equip" }, if equipped then T.GREY else T.PURPLE, function()
+					Store.request("Equip", id)
+				end).Parent = card
+				Ui.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 206), Size = UDim2.new(0.5, -11, 0, 26), Text = "Sell " .. Format.cash(entry.sell) }, T.RED, function()
+					Store.request("Sell", id)
+				end).Parent = card
+			end
 		end
 	end
-	panels.Fish = { frame = frame, refresh = render }
+	panels.Fish.refresh = render
 end
 
 -- Opens the fish menu on a tab ("tank" or "inv").
@@ -259,80 +266,74 @@ end
 ---------------------------------------------------------------------------
 local shopTab = "main" -- "main" (upgrades, potions) | "decor" (Decor Shop)
 do
-	local frame, scroll = makePanel("Shop", "Shop", Color3.fromRGB(120, 60, 150))
-	scroll.Position = UDim2.new(0, 12, 0, 104)
-	scroll.Size = UDim2.new(1, -24, 1, -116)
-	Ui.new("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, Parent = scroll })
-	local decorScroll = scroll:Clone()
-	decorScroll.Name = "DecorScroll"
-	decorScroll.Visible = false
-	decorScroll.Parent = frame
+	local _, body, _, win = makePanel("Shop", "Shop", Color3.fromRGB(190, 110, 230), "🛒")
 	local refreshAll: (any) -> ()
-	local function tabColor(b: TextButton, on: boolean, c: Color3)
-		local g = b:FindFirstChildOfClass("UIGradient")
-		if g then
-			local h, s, v = (if on then c else Color3.fromRGB(90, 100, 120)):ToHSV()
-			g.Color = ColorSequence.new(Color3.fromHSV(h, s * 0.8, math.min(v * 1.15, 1)), Color3.fromHSV(h, s, v * 0.8))
-		end
-	end
 	local MAIN_C, DECOR_C = Color3.fromRGB(80, 205, 195), Color3.fromRGB(255, 150, 60) -- sea glass, sunset orange
-	local tabMain, tabDecor
-	tabMain = Ui.button({ Position = UDim2.new(0, 14, 0, 54), Size = UDim2.new(0.5, -18, 0, 40), Text = "Upgrades" }, MAIN_C, function()
-		shopTab = "main"
+	local tabs = Ui.tabs(body, { Size = UDim2.new(1, 0, 0, 50) }, {
+		{ "main", "🔧", "Upgrades", MAIN_C },
+		{ "decor", "🎨", "Decor", DECOR_C },
+	}, function(id)
+		shopTab = id
 		if Store.state then
 			refreshAll(Store.state)
 		end
 	end)
-	tabMain.Parent = frame
-	tabDecor = Ui.button({ Position = UDim2.new(0.5, 4, 0, 54), Size = UDim2.new(0.5, -18, 0, 40), Text = "Decor" }, DECOR_C, function()
-		shopTab = "decor"
-		if Store.state then
-			refreshAll(Store.state)
-		end
-	end)
-	tabDecor.Parent = frame
-	local function row(order: number, title: string, desc: string, buttonText: string, color: Color3, onClick: () -> ())
-		local r = Ui.panel({ LayoutOrder = order, Size = UDim2.new(1, -12, 0, 76), Parent = scroll }, Color3.fromRGB(45, 30, 75))
-		Ui.label({ Position = UDim2.new(0, 14, 0, 8), Size = UDim2.new(1, -200, 0, 32), Text = title, TextXAlignment = Enum.TextXAlignment.Left, Parent = r })
-		Ui.label({ Position = UDim2.new(0, 14, 0, 40), Size = UDim2.new(1, -200, 0, 24), Text = desc, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(210, 210, 230), Parent = r })
-		Ui.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(170, 50), Text = buttonText }, color, onClick).Parent = r
+	local well = Ui.well({ Position = UDim2.fromOffset(0, 60), Size = UDim2.new(1, 0, 1, -60), Parent = body })
+	local scroll = Ui.scroll({ Size = UDim2.fromScale(1, 1), Parent = well })
+	Ui.new("UIListLayout", { Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Parent = scroll })
+	local decorScroll = Ui.scroll({ Size = UDim2.fromScale(1, 1), Visible = false, Parent = well })
+	Ui.new("UIListLayout", { Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Parent = decorScroll })
+
+	-- one upgrade row: icon badge, title, description and a buy button
+	local function row(order: number, glyph: string, accent: Color3, title: string, desc: string, buttonText: string, color: Color3, onClick: () -> ())
+		local r = Ui.card({ LayoutOrder = order, Size = UDim2.new(1, -8, 0, 84), Parent = scroll }, accent)
+		Ui.medal({ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 12, 0.5, 0), Size = UDim2.fromOffset(60, 60), Parent = r }, glyph, accent)
+		Ui.label({ Position = UDim2.fromOffset(86, 8), Size = UDim2.new(1, -300, 0, 30), Text = title, TextXAlignment = Enum.TextXAlignment.Left, Parent = r })
+		local d = Ui.label({ Position = UDim2.fromOffset(86, 40), Size = UDim2.new(1, -300, 0, 36), Text = desc, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = T.SAND, StrokeThickness = 1.5, Parent = r })
+		Ui.new("UITextSizeConstraint", { MaxTextSize = 18, Parent = d })
+		Ui.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(190, 52), Text = buttonText, Parent = r }, color, onClick)
 	end
+	local function header(order: number, glyph: string, text: string, color: Color3, parent: Instance?)
+		Ui.section({ LayoutOrder = order, Parent = parent or scroll }, glyph, text, color)
+	end
+	local function buyColor(ok: boolean, color: Color3?): Color3
+		return if ok then color or T.CASH else T.GREY
+	end
+
+	local mainSig = ""
 	local refreshMain = function(state)
-		clear(scroll)
+		-- rows are cheap but cash ticks every second: rebuild only when something on them changes
+		local rows = {}
+		local function add(...)
+			table.insert(rows, table.pack(...))
+		end
+		local cash, gems = state.cash or 0, state.gems or 0
 		local lvl = state.treadmill
-		row(1, "Boat Workshop  Lv " .. lvl, string.format("+%s > +%s Speed per step", Format.short(Config.treadmillGain(lvl)), Format.short(Config.treadmillGain(lvl + 1))), "Upgrade " .. Format.cash(Config.treadmillCost(lvl)), Color3.fromRGB(80, 200, 90), function()
-			Store.request("UpgradeTreadmill")
-		end)
+		local tc = Config.treadmillCost(lvl)
+		add(1, "⛵", T.SKY, "Boat Workshop  Lv " .. lvl, string.format("+%s > +%s Speed per step on the runway", Format.short(Config.treadmillGain(lvl)), Format.short(Config.treadmillGain(lvl + 1))), "Upgrade  " .. Format.cash(tc), buyColor(cash >= tc), "treadmill")
 		if state.tanks < Config.MAX_TANKS then
-			row(2, "Unlock Hatchery #" .. (state.tanks + 1), "Hatch more eggs at the same time", "Buy " .. Format.cash(Config.tankCost(state.tanks + 1)), Color3.fromRGB(80, 200, 90), function()
-				Store.request("BuyTank")
-			end)
+			local c = Config.tankCost(state.tanks + 1)
+			add(2, "🥚", T.SHELL, "Hatchery #" .. (state.tanks + 1), "Hatch more eggs at the same time", "Buy  " .. Format.cash(c), buyColor(cash >= c), "tank")
 		else
-			row(2, "Hatcheries", "All " .. Config.MAX_TANKS .. " hatcheries unlocked!", "MAXED", Color3.fromRGB(120, 120, 140), function() end)
+			add(2, "🥚", T.SHELL, "Hatcheries", "All " .. Config.MAX_TANKS .. " hatcheries unlocked!", "MAXED", T.GREY, "")
 		end
 		if state.bigTankCost then
-			row(3, "Big Tank  Lv " .. state.bigTankLevel, string.format("%d > %d fish slots (only tank fish earn cash)", state.bigTankCap, Config.bigTankCap(state.bigTankLevel + 1)), "Upgrade " .. Format.cash(state.bigTankCost), Color3.fromRGB(60, 170, 255), function()
-				Store.request("Upgrade", "tank")
-			end)
+			add(3, "🐠", T.SKY, "Big Tank  Lv " .. state.bigTankLevel, string.format("%d > %d fish slots (only tank fish earn cash)", state.bigTankCap, Config.bigTankCap(state.bigTankLevel + 1)), "Upgrade  " .. Format.cash(state.bigTankCost), buyColor(cash >= state.bigTankCost), "bigtank")
 		else
-			row(3, "Big Tank", "Max level - " .. state.bigTankCap .. " fish slots", "MAXED", Color3.fromRGB(120, 120, 140), function() end)
+			add(3, "🐠", T.SKY, "Big Tank", "Max level - " .. state.bigTankCap .. " fish slots", "MAXED", T.GREY, "")
 		end
 		if state.invCost then
-			row(4, "Inventory  Lv " .. state.invLevel, string.format("%d > %d slots for fish kept aside", state.invCap, Config.invCap(state.invLevel + 1) + (state.invBonus or 0)), "Upgrade " .. Format.cash(state.invCost), Color3.fromRGB(255, 170, 50), function()
-				Store.request("Upgrade", "inv")
-			end)
+			add(4, "🎒", T.ORANGE, "Inventory  Lv " .. state.invLevel, string.format("%d > %d slots for fish kept aside", state.invCap, Config.invCap(state.invLevel + 1) + (state.invBonus or 0)), "Upgrade  " .. Format.cash(state.invCost), buyColor(cash >= state.invCost), "inv")
 		else
-			row(4, "Inventory", "Max level - " .. state.invCap .. " slots", "MAXED", Color3.fromRGB(120, 120, 140), function() end)
+			add(4, "🎒", T.ORANGE, "Inventory", "Max level - " .. state.invCap .. " slots", "MAXED", T.GREY, "")
 		end
-		-- hatchery tier: deeper zones' eggs hatch at full speed (row 6, after rebirth)
+		-- hatchery tier: deeper zones' eggs hatch at full speed
 		local ht = state.hatchTier or 1
 		local H = Config.Hatchery
 		if ht < H.MAX_TIER then
-			row(6, "Hatchery Tier " .. ht .. " > " .. (ht + 1), "Full-speed hatching for " .. table.concat(Config.zonesForTier(ht + 1, true), ", ") .. " eggs", "Upgrade " .. Format.cash(H.Cost[ht + 1]), Color3.fromRGB(255, 150, 140), function()
-				Store.request("UpgradeHatchery")
-			end)
+			add(5, "⏱️", Color3.fromRGB(255, 150, 140), "Hatchery Tier " .. ht .. " > " .. (ht + 1), "Full-speed hatching for " .. table.concat(Config.zonesForTier(ht + 1, true), ", ") .. " eggs", "Upgrade  " .. Format.cash(H.Cost[ht + 1]), buyColor(cash >= H.Cost[ht + 1]), "hatchery")
 		else
-			row(6, "Hatchery Tier " .. ht, "Max tier: every zone's eggs hatch at full speed", "MAXED", Color3.fromRGB(120, 120, 140), function() end)
+			add(5, "⏱️", Color3.fromRGB(255, 150, 140), "Hatchery Tier " .. ht, "Max tier: every zone's eggs hatch at full speed", "MAXED", T.GREY, "")
 		end
 		local r = state.rebirths or 0
 		local unlock = ""
@@ -341,24 +342,54 @@ do
 				unlock = "  Unlocks " .. w.name .. "!"
 			end
 		end
-		row(5, "Rebirth " .. r .. " > " .. (r + 1), string.format("Reset cash, Speed and treadmill for x%.1f cash and x%.2f Speed gains.%s", Config.rebirthIncomeMult(r + 1), Config.rebirthSpeedMult(r + 1), unlock), "Rebirth " .. Format.cash(state.rebirthCost or Config.rebirthCost(r)), Color3.fromRGB(255, 190, 40), function()
-			Store.request("Rebirth")
-		end)
+		local rc = state.rebirthCost or Config.rebirthCost(r)
+		add(11, "🔁", T.GOLD, "Rebirth " .. r .. " > " .. (r + 1), string.format("Reset cash, Speed and Workshop for x%.1f cash and x%.2f Speed gains.%s", Config.rebirthIncomeMult(r + 1), Config.rebirthSpeedMult(r + 1), unlock), "Rebirth  " .. Format.cash(rc), buyColor(cash >= rc, T.GOLD), "rebirth")
 		for i, item in Config.GemShop do
 			local left = state.potions[item.id] or 0
-			local desc = item.desc .. " (earned Seashells)" .. (if left > 0 then "  (active " .. Format.time(left) .. ")" else "")
-			row(6 + i, item.name, desc, "🐚 " .. item.price, Color3.fromRGB(60, 180, 255), function()
-				Store.request("BuyPotion", item.id)
+			local desc = item.desc .. (if left > 0 then "  (active " .. Format.time(left) .. ")" else "")
+			add(20 + i, "🧪", T.PURPLE, item.name, desc, Ui.SHELL .. " " .. item.price, buyColor(gems >= item.price, T.SKY), "potion:" .. item.id)
+		end
+		local sig = ""
+		for _, a in rows do
+			sig ..= a[4] .. a[5] .. a[6] .. tostring(a[7]) .. "|"
+		end
+		if sig == mainSig then
+			return
+		end
+		mainSig = sig
+		clear(scroll)
+		header(0, "🔧", "BASE UPGRADES", MAIN_C)
+		header(10, "🔁", "REBIRTH", T.GOLD)
+		header(20, "🧪", "POTIONS  -  paid with Seashells you earn", T.PURPLE)
+		for _, a in rows do
+			local act = a[8]
+			row(a[1], a[2], a[3], a[4], a[5], a[6], a[7], function()
+				if act == "treadmill" then
+					Store.request("UpgradeTreadmill")
+				elseif act == "tank" then
+					Store.request("BuyTank")
+				elseif act == "bigtank" then
+					Store.request("Upgrade", "tank")
+				elseif act == "inv" then
+					Store.request("Upgrade", "inv")
+				elseif act == "hatchery" then
+					Store.request("UpgradeHatchery")
+				elseif act == "rebirth" then
+					Store.request("Rebirth")
+				elseif act:sub(1, 7) == "potion:" then
+					Store.request("BuyPotion", act:sub(8))
+				end
 			end)
 		end
 	end
 
 	---------------------------------------------------------------------------
-	-- Decor tab: today's Featured row (25% off, changes daily, same on every server), then
-	-- every item. Rows are built once per day and only their texts change on refresh (cash
-	-- ticks every second, so rebuilding the model previews each time would flicker).
+	-- Decor tab: today's Featured cards (25% off, changes daily, same on every server), then
+	-- every item, tank skins and boat skins. Cards are built once per day and only their texts
+	-- change on refresh (cash ticks every second, so rebuilding the 3D previews would flicker).
 	---------------------------------------------------------------------------
-	local GEM_C, CASH_C = Color3.fromRGB(60, 180, 255), Color3.fromRGB(80, 200, 90)
+	local GEM_C, CASH_C = Color3.fromRGB(60, 180, 255), T.CASH
+	local SKIN_C = Color3.fromRGB(255, 190, 60)
 	local builtDay = -1
 	local rows: { any } = {}
 	local countdown: TextLabel? = nil
@@ -367,72 +398,79 @@ do
 		return Config.decorDay(math.floor(workspace:GetServerTimeNow()))
 	end
 
-	local function decorPreview(parent: Instance, id: string)
-		local vp = Ui.new("ViewportFrame", {
-			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(6, 4),
-			Size = UDim2.fromOffset(76, 76),
-			Ambient = Color3.fromRGB(200, 200, 200),
-			LightColor = Color3.new(1, 1, 1),
-			Parent = parent,
-		})
-		local cam = Ui.new("Camera", { FieldOfView = 35, Parent = vp })
-		vp.CurrentCamera = cam
-		local m = Decor.build(id)
-		m:PivotTo(CFrame.Angles(0, math.rad(200), 0))
-		m.Parent = vp
-		local cf, size = m:GetBoundingBox()
-		local d = math.max(size.X, size.Y, size.Z) * 1.6 + 1
-		cam.CFrame = CFrame.lookAt(cf.Position + Vector3.new(d * 0.35, d * 0.35, -d), cf.Position)
+	local function grid(order: number): Frame
+		local g = Ui.new("Frame", { LayoutOrder = order, BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = decorScroll })
+		Ui.new("UIGridLayout", { CellSize = UDim2.fromOffset(170, 222), CellPadding = UDim2.fromOffset(10, 10), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Parent = g })
+		return g
 	end
 
-	local function decorRow(order: number, id: string, featured: boolean)
+	-- a shop card: picture area (filled by `art`), name, a sub line and the buy button
+	local function shopCard(parent: Instance, order: number, accent: Color3, title: string, art: (Frame) -> ()): (Frame, TextLabel, TextButton)
+		local card = Ui.card({ LayoutOrder = order, Parent = parent }, accent)
+		local thumb = Ui.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 112), Parent = card })
+		Ui.glow(thumb, accent)
+		art(thumb)
+		Ui.label({ Position = UDim2.fromOffset(8, 112), Size = UDim2.new(1, -16, 0, 24), Text = title, Parent = card })
+		local sub = Ui.label({ Position = UDim2.fromOffset(8, 138), Size = UDim2.new(1, -16, 0, 18), Text = "", TextColor3 = T.SAND, StrokeThickness = 1.5, Parent = card })
+		local buy = Ui.button({ Position = UDim2.fromOffset(10, 164), Size = UDim2.new(1, -20, 0, 46), Text = "", Parent = card }, CASH_C)
+		return card, sub, buy
+	end
+
+	local function decorCard(parent: Instance, order: number, id: string, featured: boolean)
 		local item = Decor.Items[id]
 		local amount, currency = Config.decorPrice(id, builtDay)
 		local base = Config.Decor.Prices[id]
-		local r = Ui.panel({ LayoutOrder = order, Size = UDim2.new(1, -12, 0, 84), Parent = decorScroll }, if featured then Color3.fromRGB(110, 60, 20) else Color3.fromRGB(45, 30, 75))
-		decorPreview(r, id)
-		Ui.label({ Position = UDim2.new(0, 90, 0, 8), Size = UDim2.new(1, -280, 0, 30), Text = item.name, TextXAlignment = Enum.TextXAlignment.Left, Parent = r })
+		local accent = if featured then T.GOLD elseif not amount then T.SHELL else Color3.fromRGB(120, 200, 230)
+		local card, sub, buy = shopCard(parent, order, accent, item.name, function(thumb)
+			Ui.viewport({ Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = thumb }, Decor.build(id), { yaw = 200, zoom = 1.9, lift = 0.35 })
+		end)
 		local where = if item.zone == "tank" then "Big Tank" else "Deck"
-		if not amount then -- pass-only piece (Sunset Decor Pack): no price, the button opens the pass
-			local owned = Ui.label({ Position = UDim2.new(0, 90, 0, 42), Size = UDim2.new(1, -280, 0, 24), Text = where .. "  -  Sunset Decor Pack", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(210, 210, 230), Parent = r })
-			local buy = Ui.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(170, 50), Text = "Pass" }, GEM_C, function()
+		if not amount then -- pass-only piece (Sunset Decor Pack): the button opens the pass
+			Ui.tag({ Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(60, 22), Parent = card }, "PASS", T.SHELL)
+			buy.Activated:Connect(function()
 				Store.request("StorePrompt", "pass", "SunsetDecor")
 			end)
-			buy.Parent = r
-			table.insert(rows, { id = id, owned = owned, buy = buy, where = where .. "  -  Sunset Decor Pack", pass = true })
+			table.insert(rows, { id = id, owned = sub, buy = buy, where = where, pass = true })
 			return
 		end
-		local old = if featured then string.format("  (was %s)", if base.cash then Format.cash(base.cash) else "🐚 " .. base.gems) else ""
-		local owned = Ui.label({ Position = UDim2.new(0, 90, 0, 42), Size = UDim2.new(1, -280, 0, 24), Text = where .. old, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(210, 210, 230), Parent = r })
-		local text = if currency == "gems" then "🐚 " .. amount else Format.cash(amount :: number)
-		local buy = Ui.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(170, 50), Text = text }, if currency == "gems" then GEM_C else CASH_C, function()
+		if featured then
+			Ui.tag({ Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(62, 22), Parent = card }, "-25%", T.RED)
+		end
+		local old = if featured and base then "was " .. (if base.cash then Format.cash(base.cash) else Ui.SHELL .. " " .. base.gems) else where
+		buy.Text = if currency == "gems" then Ui.SHELL .. " " .. amount else Format.cash(amount :: number)
+		buy.Activated:Connect(function()
 			Store.request("DecorBuy", id)
 		end)
-		buy.Parent = r
-		table.insert(rows, { id = id, owned = owned, buy = buy, where = where .. old, amount = amount, currency = currency })
+		table.insert(rows, { id = id, owned = sub, buy = buy, where = old, amount = amount, currency = currency })
 	end
 
 	-- Big Tank skins (cosmetic, one each): Buy -> Put on -> On show. Boss trophies can't be bought.
 	local skinRows: { any } = {}
-	local SKIN_C = Color3.fromRGB(255, 190, 60)
-	local function skinRow(order: number, id: string)
+	local function skinCard(parent: Instance, order: number, id: string)
 		local def = TankSkins[id]
 		local price = Config.TankSkins.Prices[id]
-		local r = Ui.panel({ LayoutOrder = order, Size = UDim2.new(1, -12, 0, 84), Parent = decorScroll }, if def.trophy then Color3.fromRGB(90, 40, 30) else Color3.fromRGB(25, 55, 85))
 		local tint = def.glassTint or { 170, 230, 245 }
-		local sw = Ui.panel({ Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(68, 68), Parent = r }, Color3.fromRGB(tint[1], tint[2], tint[3]))
-		Ui.label({ Size = UDim2.fromScale(1, 1), Text = tostring(Config.TankSkins.Shine[id] or 0), TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 0, Parent = sw })
-		Ui.label({ Position = UDim2.new(0, 90, 0, 8), Size = UDim2.new(1, -280, 0, 30), Text = def.name, TextXAlignment = Enum.TextXAlignment.Left, Parent = r })
-		local sub = if def.trophy then "Boss trophy: beat " .. def.trophy elseif def.default then "Free starter skin" elseif def.pass then "Tide Glass Skins pass" else "Big Tank skin"
-		local info = Ui.label({ Position = UDim2.new(0, 90, 0, 42), Size = UDim2.new(1, -280, 0, 24), Text = sub, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(210, 210, 230), Parent = r })
-		local row = { id = id, price = price, trophy = def.trophy, default = def.default, pass = def.pass, info = info, sub = sub }
-		row.buy = Ui.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(170, 50), Text = "" }, SKIN_C, function()
-			local s = Store.state
-			if not s then
+		local glass = Color3.fromRGB(tint[1], tint[2], tint[3])
+		local card, sub, buy = shopCard(parent, order, if def.trophy then T.RED else glass, def.name, function(thumb)
+			-- a little tank: tinted glass, sand floor, a fish
+			local tank = Ui.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromOffset(96, 70), BackgroundColor3 = glass, BackgroundTransparency = 0.15, ZIndex = 2, Parent = thumb })
+			Ui.corner(10).Parent = tank
+			Ui.new("UIStroke", { Thickness = 3, Color = T.CREAM, Parent = tank })
+			Ui.gradient(glass:Lerp(Color3.new(1, 1, 1), 0.45), glass).Parent = tank
+			local floor = Ui.new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 14), BackgroundColor3 = T.SAND, ZIndex = 3, Parent = tank })
+			Ui.corner(8).Parent = floor
+			Ui.icon({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(40, 40), ZIndex = 4, Parent = tank }, if def.trophy then "🏆" else "🐠")
+		end)
+		Ui.tag({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 6), Size = UDim2.fromOffset(58, 22), Parent = card }, "✨ " .. tostring(Config.TankSkins.Shine[id] or 0), T.GOLD)
+		local s = if def.trophy then "Beat " .. def.trophy elseif def.default then "Free starter skin" elseif def.pass then "Tide Glass Skins pass" else "Big Tank skin"
+		local row = { id = id, price = price, trophy = def.trophy, default = def.default, pass = def.pass, info = sub, sub = s }
+		row.buy = buy
+		buy.Activated:Connect(function()
+			local st = Store.state
+			if not st then
 				return
 			end
-			local owned = row.default or (s.tankSkinsOwned and s.tankSkinsOwned[id])
+			local owned = row.default or (st.tankSkinsOwned and st.tankSkinsOwned[id])
 			if owned then
 				Store.request("TankSkin", "equip", id)
 			elseif price then
@@ -441,22 +479,33 @@ do
 				Store.request("StorePrompt", "pass", row.pass)
 			end
 		end)
-		row.buy.Parent = r
 		table.insert(skinRows, row)
 	end
 
 	-- Boat skins (boats chat): recolour your boat and the one on your Boat Workshop. Cosmetic only.
 	local boatRows: { any } = {}
-	local function boatRow(order: number, id: string)
+	local function boatCard(parent: Instance, order: number, id: string)
 		local def = Config.BoatSkins.Defs[id]
-		local r = Ui.panel({ LayoutOrder = order, Size = UDim2.new(1, -12, 0, 84), Parent = decorScroll }, Color3.fromRGB(25, 70, 95))
-		local sw = Ui.panel({ Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(68, 68), Parent = r }, def.Hull or Color3.fromRGB(255, 122, 112))
-		Ui.panel({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0.35, 0), Parent = sw }, def.Trim or Color3.fromRGB(250, 236, 210))
-		Ui.label({ Position = UDim2.new(0, 90, 0, 8), Size = UDim2.new(1, -280, 0, 30), Text = def.name, TextXAlignment = Enum.TextXAlignment.Left, Parent = r })
-		local sub = if def.pass then "Boat Skin Pack pass" elseif def.price then "Boat skin, fits every boat" else (def.desc or "")
-		local info = Ui.label({ Position = UDim2.new(0, 90, 0, 42), Size = UDim2.new(1, -280, 0, 24), Text = sub, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(210, 210, 230), Parent = r })
-		local row = { id = id, price = def.price, pass = def.pass, info = info, sub = sub, default = id == Config.BoatSkins.DEFAULT }
-		row.buy = Ui.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(170, 50), Text = "" }, SKIN_C, function()
+		local hull = def.Hull or Color3.fromRGB(255, 122, 112)
+		local trim = def.Trim or Color3.fromRGB(250, 236, 210)
+		local accent = def.Accent or T.CREAM
+		local card, sub, buy = shopCard(parent, order, hull:Lerp(T.CREAM, 0.2), def.name, function(thumb)
+			-- a little boat: sail, trim stripe and hull in the skin's colours
+			local sail = Ui.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 4, 0.62, 0), Size = UDim2.fromOffset(34, 46), BackgroundColor3 = accent, ZIndex = 2, Parent = thumb })
+			Ui.corner(6).Parent = sail
+			Ui.stroke(2).Parent = sail
+			Ui.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, -16, 0.64, 0), Size = UDim2.fromOffset(5, 56), BackgroundColor3 = T.INK, BorderSizePixel = 0, ZIndex = 2, Parent = thumb })
+			local body = Ui.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.62), Size = UDim2.fromOffset(104, 30), BackgroundColor3 = hull, ZIndex = 3, Parent = thumb })
+			Ui.new("UICorner", { CornerRadius = UDim.new(0, 14), Parent = body })
+			Ui.stroke(3).Parent = body
+			Ui.new("Frame", { Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 8), BackgroundColor3 = trim, BorderSizePixel = 0, ZIndex = 4, Parent = body })
+		end)
+		local s = if def.pass then "Boat Skin Pack pass" elseif def.price then "Fits every boat" else (def.desc or "")
+		if def.pass then
+			Ui.tag({ Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(60, 22), Parent = card }, "PASS", T.SHELL)
+		end
+		local row = { id = id, price = def.price, pass = def.pass, info = sub, sub = s, default = id == Config.BoatSkins.DEFAULT, buy = buy }
+		buy.Activated:Connect(function()
 			local st = Store.state
 			if not st then
 				return
@@ -470,7 +519,6 @@ do
 				Store.request("StorePrompt", "pass", row.pass)
 			end
 		end)
-		row.buy.Parent = r
 		table.insert(boatRows, row)
 	end
 
@@ -481,26 +529,30 @@ do
 		table.clear(boatRows)
 		clear(decorScroll)
 		local featured = Config.decorFeatured(builtDay)
-		Ui.label({ LayoutOrder = 0, Size = UDim2.new(1, -12, 0, 34), Text = "FEATURED TODAY  -  25% OFF", TextColor3 = Color3.fromRGB(255, 210, 90), Parent = decorScroll })
-		countdown = Ui.label({ LayoutOrder = 1, Size = UDim2.new(1, -12, 0, 22), Text = "", TextColor3 = Color3.fromRGB(230, 220, 200), Parent = decorScroll })
+		local _, ftl = Ui.section({ LayoutOrder = 0, Parent = decorScroll }, "🔥", "FEATURED TODAY  -  25% OFF", T.GOLD)
+		countdown = ftl
+		local g = grid(1)
 		for i, id in featured do
-			decorRow(1 + i, id, true)
+			decorCard(g, i, id, true)
 		end
-		Ui.label({ LayoutOrder = 10, Size = UDim2.new(1, -12, 0, 34), Text = "ALL DECOR  -  bought items go to your Decor storage", TextColor3 = Color3.fromRGB(220, 200, 255), Parent = decorScroll })
+		header(10, "🌴", "ALL DECOR  -  goes to your Decor storage", Color3.fromRGB(150, 120, 230), decorScroll)
+		g = grid(11)
 		for i, id in Decor.Order do
 			if not table.find(featured, id) then
-				decorRow(10 + i, id, false)
+				decorCard(g, i, id, false)
 			end
 		end
-		Ui.label({ LayoutOrder = 100, Size = UDim2.new(1, -12, 0, 34), Text = "TANK SKINS  -  flex your Big Tank to visitors", TextColor3 = Color3.fromRGB(255, 210, 120), Parent = decorScroll })
+		header(20, "🐠", "TANK SKINS  -  flex your Big Tank to visitors", SKIN_C, decorScroll)
+		g = grid(21)
 		for i, id in Config.TankSkins.Order do
 			if TankSkins[id] then
-				skinRow(100 + i, id)
+				skinCard(g, i, id)
 			end
 		end
-		Ui.label({ LayoutOrder = 200, Size = UDim2.new(1, -12, 0, 34), Text = "BOAT SKINS  -  paint your boat (looks only)", TextColor3 = Color3.fromRGB(120, 230, 255), Parent = decorScroll })
+		header(30, "⛵", "BOAT SKINS  -  paint your boat (looks only)", Color3.fromRGB(90, 200, 255), decorScroll)
+		g = grid(31)
 		for i, id in Config.BoatSkins.Order do
-			boatRow(200 + i, id)
+			boatCard(g, i, id)
 		end
 	end
 
@@ -510,18 +562,18 @@ do
 		end
 		local left = 86400 - (math.floor(workspace:GetServerTimeNow()) % 86400)
 		if countdown then
-			countdown.Text = string.format("New Featured items in %dh %02dm", left // 3600, (left % 3600) // 60)
+			countdown.Text = string.format("FEATURED TODAY  -  25%% OFF  -  new in %dh %02dm", left // 3600, (left % 3600) // 60)
 		end
 		for _, row in rows do
 			local n = (state.decorOwned and state.decorOwned[row.id]) or 0
-			row.owned.Text = row.where .. (if n > 0 then "   -   you own " .. n else "")
+			row.owned.Text = if n > 0 then "You own " .. n else row.where
 			if row.pass then
-				row.buy.Text = if n > 0 then "Owned" else "Pass"
-				tabColor(row.buy, n == 0, GEM_C)
+				row.buy.Text = if n > 0 then "Owned" else "Get Pass"
+				Ui.tint(row.buy, if n == 0 then GEM_C else T.GREY)
 				continue
 			end
 			local afford = if row.currency == "gems" then (state.gems or 0) >= row.amount else (state.cash or 0) >= row.amount
-			tabColor(row.buy, afford, if row.currency == "gems" then GEM_C else CASH_C)
+			Ui.tint(row.buy, if afford then (if row.currency == "gems" then GEM_C else CASH_C) else T.GREY)
 		end
 		for _, row in skinRows do
 			local owned = row.default or (state.tankSkinsOwned and state.tankSkinsOwned[row.id])
@@ -533,17 +585,17 @@ do
 				text, color, active = "Put on", CASH_C, true
 			elseif row.price then
 				local gems = row.price.gems
-				text = if gems then "🐚 " .. gems else Format.cash(row.price.cash)
+				text = if gems then Ui.SHELL .. " " .. gems else Format.cash(row.price.cash)
 				color = if gems then GEM_C else CASH_C
 				active = if gems then (state.gems or 0) >= gems else (state.cash or 0) >= row.price.cash
 			elseif row.pass then
-				text, color, active = "Pass", GEM_C, true
+				text, color, active = "Get Pass", GEM_C, true
 			else
 				text, color, active = "Boss only", SKIN_C, false
 			end
 			row.buy.Text = text
-			tabColor(row.buy, active, color)
-			row.info.Text = row.sub .. (if on then "   -   on your tank" elseif owned and not row.default then "   -   owned" else "")
+			Ui.tint(row.buy, if active or on then color else T.GREY)
+			row.info.Text = if on then "On your tank" elseif owned and not row.default then "Owned" else row.sub
 		end
 		for _, row in boatRows do
 			local owned = row.default or (state.boatSkinsOwned and state.boatSkinsOwned[row.id]) or (row.pass and state.passes and state.passes[row.pass])
@@ -555,30 +607,31 @@ do
 				text, color, active = "Put on", CASH_C, true
 			elseif row.price then
 				local gems = row.price.gems
-				text = if gems then "🐚 " .. gems else Format.cash(row.price.cash)
+				text = if gems then Ui.SHELL .. " " .. gems else Format.cash(row.price.cash)
 				color = if gems then GEM_C else CASH_C
 				active = if gems then (state.gems or 0) >= gems else (state.cash or 0) >= row.price.cash
 			else
-				text, color, active = "Pass", GEM_C, true
+				text, color, active = "Get Pass", GEM_C, true
 			end
 			row.buy.Text = text
-			tabColor(row.buy, active, color)
-			row.info.Text = row.sub .. (if on then "   -   on your boat" elseif owned and not row.default then "   -   owned" else "")
+			Ui.tint(row.buy, if active or on then color else T.GREY)
+			row.info.Text = if on then "On your boat" elseif owned and not row.default then "Owned" else row.sub
 		end
 	end
 
 	refreshAll = function(state)
-		tabColor(tabMain, shopTab == "main", MAIN_C)
-		tabColor(tabDecor, shopTab == "decor", DECOR_C)
+		tabs.set(shopTab)
 		scroll.Visible = shopTab == "main"
 		decorScroll.Visible = shopTab == "decor"
+		win.subtitle.Text = if shopTab == "decor" then "Decorate your base, Big Tank and boat" else "Make your base earn more"
+		win.medal:FindFirstChildWhichIsA("TextLabel").Text = if shopTab == "decor" then "🎨" else "🛒"
 		if shopTab == "decor" then
 			refreshDecor(state)
 		else
 			refreshMain(state)
 		end
 	end
-	panels.Shop = { frame = frame, refresh = refreshAll }
+	panels.Shop.refresh = refreshAll
 end
 
 -- Opens the Shop on the Decor tab (base Decor stands, and the Decor hut in Shell Square).
@@ -592,40 +645,50 @@ function Panels.openDecorShop()
 end
 
 ---------------------------------------------------------------------------
--- Index
+-- Index: every fish as a card; ones you haven't hatched yet are dark silhouettes
 ---------------------------------------------------------------------------
 do
-	local frame, scroll, header = makePanel("Index", "Fish Index", Color3.fromRGB(30, 110, 110))
-	Ui.new("UIGridLayout", { CellSize = UDim2.fromOffset(130, 165), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = scroll })
+	local _, body, _, win = makePanel("Index", "Fish Index", Color3.fromRGB(40, 190, 170), "📖")
+	local bar = Ui.well({ Size = UDim2.new(1, 0, 0, 56), Parent = body })
+	local countText = Ui.label({ Position = UDim2.fromOffset(14, 10), Size = UDim2.fromOffset(230, 36), Text = "", TextXAlignment = Enum.TextXAlignment.Left, Parent = bar })
+	local _, setProgress = Ui.progress({ Position = UDim2.new(0, 256, 0.5, -11), Size = UDim2.new(1, -272, 0, 22), Parent = bar }, Color3.fromRGB(80, 230, 200))
+	local well = Ui.well({ Position = UDim2.fromOffset(0, 66), Size = UDim2.new(1, 0, 1, -66), Parent = body })
+	local scroll = Ui.scroll({ Size = UDim2.fromScale(1, 1), Parent = well })
+	Ui.new("UIGridLayout", { CellSize = UDim2.fromOffset(138, 184), CellPadding = UDim2.fromOffset(10, 10), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Parent = scroll })
 	local built = false
-	local cards: { [string]: { vp: ViewportFrame, name: TextLabel } } = {}
-	panels.Index = {
-		frame = frame,
-		refresh = function(state)
-			if not built then
-				built = true
-				for i, f in Config.Fish do
-					local card = Ui.panel({ LayoutOrder = i, Parent = scroll }, Color3.fromRGB(20, 60, 65))
-					local vp = fishViewport(card, f.name, "Normal", true)
-					vp.Size = UDim2.new(1, 0, 0.62, 0)
-					local name = Ui.label({ Position = UDim2.fromScale(0.05, 0.62), Size = UDim2.fromScale(0.9, 0.16), Text = "???", Parent = card })
-					Ui.label({ Position = UDim2.fromScale(0.05, 0.79), Size = UDim2.fromScale(0.9, 0.14), Text = f.rarity, TextColor3 = Config.Rarities[f.rarity].color, Parent = card })
-					cards[f.name] = { vp = vp, name = name }
-				end
+	local cards: { [string]: any } = {}
+	panels.Index.refresh = function(state)
+		if not built then
+			built = true
+			for i, f in Config.Fish do
+				local color = Config.Rarities[f.rarity].color
+				local card = Ui.card({ LayoutOrder = i, Parent = scroll }, color)
+				local thumb = Ui.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 112), Parent = card })
+				local glow = Ui.glow(thumb, color)
+				local vp = fishViewport({ Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = thumb }, f.name, "Normal", true)
+				local q = Ui.label({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(50, 50), Text = "?", TextColor3 = T.CREAM, ZIndex = 3, Parent = thumb })
+				local name = Ui.label({ Position = UDim2.fromOffset(6, 114), Size = UDim2.new(1, -12, 0, 26), Text = "???", Parent = card })
+				Ui.tag({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 146), Size = UDim2.fromOffset(100, 24), Parent = card }, string.upper(f.rarity), color)
+				cards[f.name] = { vp = vp, name = name, q = q, glow = glow, card = card, color = color }
 			end
-			local found = 0
-			for _, f in Config.Fish do
-				local c = cards[f.name]
-				local seen = state.discovered[f.name] == true
-				if seen then
-					found += 1
-				end
-				c.vp.ImageColor3 = if seen then Color3.new(1, 1, 1) else Color3.new(0, 0, 0)
-				c.name.Text = if seen then f.name else "???"
+		end
+		local found = 0
+		for _, f in Config.Fish do
+			local c = cards[f.name]
+			local seen = state.discovered[f.name] == true
+			if seen then
+				found += 1
 			end
-			header.Text = string.format("Fish Index  (%d/%d discovered)", found, #Config.Fish)
-		end,
-	}
+			c.vp.ImageColor3 = if seen then Color3.new(1, 1, 1) else Color3.fromRGB(8, 20, 32)
+			c.name.Text = if seen then f.name else "???"
+			c.q.Visible = not seen
+			c.glow.Visible = seen
+			c.card.Border.Color = if seen then c.color else c.color:Lerp(T.GLASS_DEEP, 0.6)
+		end
+		countText.Text = string.format("Discovered  %d / %d", found, #Config.Fish)
+		setProgress(found / math.max(1, #Config.Fish))
+		win.subtitle.Text = "Hatch eggs from every zone to fill it"
+	end
 end
 
 Store.Changed:Connect(function(state)

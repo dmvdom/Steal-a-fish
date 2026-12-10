@@ -307,10 +307,35 @@ local function build(part: BasePart)
 		alert.Parent = root
 	end
 
+	-- how far below the server part the model's pivot hangs. A box-mob's pivot is under its belly,
+	-- and the server put the part this high above the nest floor (its "Half", measured from the
+	-- voxel sprite), so hang the box-mob from that, not from its own (usually taller) bounding box:
+	-- that sank big ones into the sand (Megalodon 5 studs, Loch Ness 4, turtles 2). Then lift it by
+	-- however far its Sleep pose dips below the belly, so flippers and legs don't poke through.
+	local half = size.Y / 2
+	if mob then
+		half = part:GetAttribute("Half") or half
+		mob:play("Sleep")
+		mob:step(0, CFrame.identity)
+		local low = 0
+		for _, d in model:GetChildren() do
+			if d:IsA("BasePart") and d ~= root and d.Name ~= "Eyelid" and d.Name ~= "EyelidLine" then
+				local c, h = d.CFrame, d.Size / 2
+				for _, sx in { -1, 1 } do
+					for _, sy in { -1, 1 } do
+						for _, sz in { -1, 1 } do
+							low = math.min(low, c:PointToWorldSpace(Vector3.new(sx * h.X, sy * h.Y, sz * h.Z)).Y)
+						end
+					end
+				end
+			end
+		end
+		half += low
+	end
+
 	model.Parent = folder
 	if mob then
-		mob:play("Sleep")
-		mob:step(0, part.CFrame * CFrame.new(0, -size.Y / 2, 0))
+		mob:step(0, part.CFrame * CFrame.new(0, -half, 0))
 	else
 		model:PivotTo(part.CFrame)
 		Animator.register(model)
@@ -322,7 +347,7 @@ local function build(part: BasePart)
 		since = os.clock(),
 		cf = part.CFrame,
 		phase = math.random() * 10,
-		half = size.Y / 2,
+		half = half,
 		eyes = eyes,
 		pupils = pupils,
 		body = if spec then spec.c1 else Color3.new(0.5, 0.5, 0.5),

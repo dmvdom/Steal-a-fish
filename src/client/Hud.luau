@@ -1,6 +1,7 @@
 -- Main HUD: stats, menu buttons, objective banner, notifications, carrying bar, chase alert.
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -50,13 +51,13 @@ local potionLabel = Ui.label({
 })
 
 ---------------------------------------------------------------------------
--- Menu buttons (left)
+-- Menu buttons (left): a 3-wide grid; the Daily Chest is the last cell
 ---------------------------------------------------------------------------
 local menu = Ui.new("Frame", {
 	Name = "Menu",
 	BackgroundTransparency = 1,
 	Position = UDim2.fromOffset(12, 206),
-	Size = UDim2.fromOffset(176, 136),
+	Size = UDim2.fromOffset(268, 196), -- 3 columns, so the Daily Chest fits beside Store / Emote
 	Parent = gui,
 })
 Ui.new("UIGridLayout", { CellSize = UDim2.fromOffset(84, 60), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = menu })
@@ -70,6 +71,126 @@ function Hud.addMenuButton(name: string, text: string, color: Color3, onClick: (
 	Hud.menuButtons[name] = b
 	return b
 end
+
+---------------------------------------------------------------------------
+-- Daily Chest button: the last cell of the menu grid. A free Silver gift every 20 hours; the
+-- server keeps the timer (LobbyService.claimDaily, attribute DailyChestAt). Click it when it's
+-- ready to open it; on cooldown it shows the odds and the time left.
+---------------------------------------------------------------------------
+local DAILY_SECONDS = 20 * 3600
+local CHEST_C = Color3.fromRGB(205, 130, 60)
+local chestPopup: Frame? = nil
+local chestBtn = Ui.button({ Name = "DailyChest", LayoutOrder = 999, Size = UDim2.fromOffset(84, 60), Text = "", Parent = menu }, CHEST_C)
+chestBtn:FindFirstChildOfClass("UIPadding"):Destroy()
+do -- a little voxel chest drawn with frames
+	local icon = Ui.new("Frame", { Name = "Icon", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 5), Size = UDim2.fromOffset(38, 30), Parent = chestBtn })
+	local function box(name: string, pos: UDim2, size: UDim2, color: Color3, z: number)
+		local f = Ui.new("Frame", { Name = name, BackgroundColor3 = color, BorderSizePixel = 0, Position = pos, Size = size, ZIndex = z, Parent = icon })
+		Ui.corner(3).Parent = f
+		Ui.stroke(2).Parent = f
+		return f
+	end
+	box("Body", UDim2.new(0, 0, 0.42, 0), UDim2.new(1, 0, 0.58, 0), Color3.fromRGB(150, 85, 40), 2)
+	box("Lid", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0.46, 0), Color3.fromRGB(185, 110, 55), 3)
+	Ui.new("Frame", { Name = "Band", BackgroundColor3 = Ui.T.GOLD, BorderSizePixel = 0, Position = UDim2.new(0.42, 0, 0, 0), Size = UDim2.new(0.16, 0, 1, 0), ZIndex = 4, Parent = icon })
+	box("Latch", UDim2.new(0.36, 0, 0.36, 0), UDim2.new(0.28, 0, 0.26, 0), Ui.T.GOLD, 5)
+end
+local chestText = Ui.label({ Name = "Timer", Position = UDim2.new(0, 3, 1, -21), Size = UDim2.new(1, -6, 0, 17), Text = "", Parent = chestBtn })
+local chestDot = Ui.new("Frame", { Name = "Ready", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(20, 20), BackgroundColor3 = Color3.fromRGB(255, 70, 70), Visible = false, ZIndex = 6, Parent = chestBtn })
+Ui.corner(10).Parent = chestDot
+Ui.stroke(2).Parent = chestDot
+Ui.label({ Size = UDim2.fromScale(1, 1), Text = "!", ZIndex = 7, Parent = chestDot })
+local chestStroke = chestBtn:FindFirstChildOfClass("UIStroke") :: UIStroke
+
+local function chestLeft(): number
+	return (player:GetAttribute("DailyChestAt") or 0) + DAILY_SECONDS - Store.serverNow()
+end
+local function hms(left: number): string
+	return string.format("%d:%02d:%02d", left // 3600, (left % 3600) // 60, left % 60)
+end
+
+-- the odds of the Silver gift (the same table the server rolls)
+local function chestOdds(): string
+	local t = Config.MiniGames.gifts.Silver
+	local total = t.cash + t.gems + t.egg
+	local eggTotal = 0
+	for _, w in t.eggs do
+		eggTotal += w
+	end
+	local eggs = {}
+	for _, r in Config.RarityOrder do
+		local w = t.eggs[r]
+		if w then
+			table.insert(eggs, string.format("%s %d%%", r, math.floor(w / eggTotal * 100 + 0.5)))
+		end
+	end
+	local pct = function(n: number): number
+		return math.floor(n / total * 100 + 0.5)
+	end
+	return string.format("Cash %d%%   Seashells %d%%   Egg %d%%\nEggs: %s", pct(t.cash), pct(t.gems), pct(t.egg), table.concat(eggs, ", "))
+end
+
+local function closeChestPopup()
+	if chestPopup then
+		chestPopup:Destroy()
+		chestPopup = nil
+	end
+end
+local function openChestPopup()
+	closeChestPopup()
+	local p = Ui.panel({ Name = "DailyChestInfo", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(380, 200), ZIndex = 20, Parent = gui }, Color3.fromRGB(25, 55, 95))
+	chestPopup = p
+	Ui.label({ Position = UDim2.new(0, 14, 0, 10), Size = UDim2.new(1, -70, 0, 34), Text = "DAILY CHEST", TextColor3 = Ui.T.GOLD, TextXAlignment = Enum.TextXAlignment.Left, Parent = p })
+	Ui.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 8), Size = UDim2.fromOffset(44, 40), Text = "X", Parent = p }, Color3.fromRGB(230, 70, 70), closeChestPopup)
+	Ui.label({ Position = UDim2.new(0, 14, 0, 54), Size = UDim2.new(1, -28, 0, 56), Text = "A free gift every 20 hours!\n" .. chestOdds(), TextWrapped = true, Parent = p })
+	local timer = Ui.label({ Position = UDim2.new(0, 14, 1, -66), Size = UDim2.new(1, -28, 0, 50), Text = "", TextColor3 = Color3.fromRGB(170, 230, 255), Parent = p })
+	local sc = Ui.new("UIScale", { Parent = p })
+	sc.Scale = math.clamp(workspace.CurrentCamera.ViewportSize.Y / 760, 0.7, 1)
+	task.spawn(function()
+		while chestPopup == p do
+			local left = chestLeft()
+			if left <= 0 then
+				closeChestPopup() -- it's ready: the button lights up
+				break
+			end
+			timer.Text = "Refills in " .. hms(math.floor(left))
+			task.wait(0.5)
+		end
+	end)
+end
+
+chestBtn.Activated:Connect(function()
+	if chestLeft() <= 0 then
+		closeChestPopup()
+		Store.request("DailyChest")
+	elseif chestPopup then
+		closeChestPopup()
+	else
+		openChestPopup()
+	end
+end)
+
+task.spawn(function()
+	local pulse = 0
+	while true do
+		local left = chestLeft()
+		local ready = player:GetAttribute("DailyChestAt") ~= nil and left <= 0
+		chestDot.Visible = ready
+		if ready then
+			pulse += 1
+			chestText.Text = "OPEN!"
+			chestText.TextColor3 = Ui.T.GREEN
+			chestStroke.Color = if pulse % 2 == 0 then Ui.T.GOLD else Ui.T.INK
+			chestStroke.Thickness = if pulse % 2 == 0 then 4 else 3
+		else
+			chestText.Text = if player:GetAttribute("DailyChestAt") == nil then "..." else hms(math.max(0, math.floor(left)))
+			chestText.TextColor3 = Ui.T.CREAM
+			chestStroke.Color = Ui.T.INK
+			chestStroke.Thickness = 3
+		end
+		task.wait(0.5)
+	end
+end)
 
 ---------------------------------------------------------------------------
 -- Objective banner (top)
@@ -113,9 +234,36 @@ local carryBar = Ui.panel({
 	Parent = gui,
 }, Color3.fromRGB(30, 60, 100))
 local carryLabel = Ui.label({ Position = UDim2.new(0, 12, 0, 8), Size = UDim2.new(1, -140, 1, -16), TextXAlignment = Enum.TextXAlignment.Left, Parent = carryBar })
-Ui.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(118, 40), Text = "DROP IT", Parent = carryBar }, Color3.fromRGB(230, 80, 60), function()
-	Store.request("DropClam")
+local function dropCarried()
+	if player:GetAttribute("Carrying") then
+		Store.request("DropClam")
+	end
+end
+local dropBtn = Ui.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(118, 40), Text = "DROP IT", Parent = carryBar }, Color3.fromRGB(230, 80, 60), dropCarried)
+
+-- Drop hotkey: F (or Backspace) on a keyboard, Y on a gamepad. Works on foot and in a boat (the
+-- boat binds E / Space / Q / Ctrl, not these). G is the Mini-Games key, R / Q are decor keys.
+local DROP_KEYS = { [Enum.KeyCode.F] = true, [Enum.KeyCode.Backspace] = true, [Enum.KeyCode.ButtonY] = true }
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed or not DROP_KEYS[input.KeyCode] or not player:GetAttribute("Carrying") then
+		return
+	end
+	Ui.pop(dropBtn)
+	dropCarried()
 end)
+-- show the key for whatever the player is using
+local function dropHint()
+	local t = UserInputService:GetLastInputType()
+	if t == Enum.UserInputType.Touch then
+		dropBtn.Text = "DROP IT"
+	elseif string.find(t.Name, "Gamepad") then
+		dropBtn.Text = "DROP (Y)"
+	else
+		dropBtn.Text = "DROP [F]"
+	end
+end
+dropHint()
+UserInputService.LastInputTypeChanged:Connect(dropHint)
 
 local vignette = Ui.new("Frame", {
 	Name = "ChaseVignette",
