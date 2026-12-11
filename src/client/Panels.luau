@@ -649,45 +649,103 @@ end
 ---------------------------------------------------------------------------
 do
 	local _, body, _, win = makePanel("Index", "Fish Index", Color3.fromRGB(40, 190, 170), "📖")
-	local bar = Ui.well({ Size = UDim2.new(1, 0, 0, 56), Parent = body })
-	local countText = Ui.label({ Position = UDim2.fromOffset(14, 10), Size = UDim2.fromOffset(230, 36), Text = "", TextXAlignment = Enum.TextXAlignment.Left, Parent = bar })
-	local _, setProgress = Ui.progress({ Position = UDim2.new(0, 256, 0.5, -11), Size = UDim2.new(1, -272, 0, 22), Parent = bar }, Color3.fromRGB(80, 230, 200))
-	local well = Ui.well({ Position = UDim2.fromOffset(0, 66), Size = UDim2.new(1, 0, 1, -66), Parent = body })
+	local WORLDS = { { "1", "🌊", "Ocean", T.SKY }, { "2", "🌌", "Cosmic", Color3.fromRGB(150, 90, 255) }, { "3", "💤", "Dream", Color3.fromRGB(255, 120, 200) } }
+	local RARITY_ORDER = { "All", "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Secret" }
+	local SHORT = { All = "All", Common = "Com", Uncommon = "Unc", Rare = "Rare", Epic = "Epic", Legendary = "Leg", Mythic = "Myth", Secret = "Sec" }
+	local worldSel, raritySel = 1, "All"
+	local lastState = nil
+	local applyFilter
+	local worldTabs = Ui.tabs(body, { Size = UDim2.new(1, 0, 0, 46) }, WORLDS, function(id)
+		worldSel = tonumber(id) :: number
+		applyFilter()
+	end)
+	local rrow = Ui.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 54), Size = UDim2.new(1, 0, 0, 34), Parent = body })
+	Ui.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = rrow })
+	local rbuttons = {}
+	for i, r in RARITY_ORDER do
+		local color = if r == "All" then Color3.fromRGB(40, 190, 170) else Config.Rarities[r].color
+		local b = Ui.button({ LayoutOrder = i, Size = UDim2.new(1 / #RARITY_ORDER, -6, 1, 0), Text = SHORT[r], TextScaled = true, Parent = rrow }, color, function()
+			raritySel = r
+			applyFilter()
+		end)
+		rbuttons[r] = { b = b, color = color }
+	end
+	local bar = Ui.well({ Position = UDim2.fromOffset(0, 96), Size = UDim2.new(1, 0, 0, 52), Parent = body })
+	local countText = Ui.label({ Position = UDim2.fromOffset(14, 8), Size = UDim2.fromOffset(260, 36), Text = "", TextXAlignment = Enum.TextXAlignment.Left, Parent = bar })
+	local _, setProgress = Ui.progress({ Position = UDim2.new(0, 286, 0.5, -11), Size = UDim2.new(1, -302, 0, 22), Parent = bar }, Color3.fromRGB(80, 230, 200))
+	local well = Ui.well({ Position = UDim2.fromOffset(0, 156), Size = UDim2.new(1, 0, 1, -156), Parent = body })
 	local scroll = Ui.scroll({ Size = UDim2.fromScale(1, 1), Parent = well })
 	Ui.new("UIGridLayout", { CellSize = UDim2.fromOffset(138, 184), CellPadding = UDim2.fromOffset(10, 10), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Parent = scroll })
 	local built = false
 	local cards: { [string]: any } = {}
+
+	-- paint one card for the current discovery state (its viewport is only built once it is shown)
+	local function paint(f, c)
+		local seen = lastState ~= nil and lastState.discovered[f.name] == true
+		if c.card.Visible and not c.vp then
+			c.vp = fishViewport({ Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = c.thumb }, f.name, "Normal", true)
+		end
+		if c.vp then
+			c.vp.ImageColor3 = if seen then Color3.new(1, 1, 1) else Color3.fromRGB(8, 20, 32)
+		end
+		c.name.Text = if seen then f.name else "???"
+		c.q.Visible = not seen
+		c.glow.Visible = seen
+		c.card.Border.Color = if seen then c.color else c.color:Lerp(T.GLASS_DEEP, 0.6)
+	end
+
+	applyFilter = function()
+		worldTabs.set(tostring(worldSel))
+		for r, rb in rbuttons do
+			Ui.tint(rb.b, if r == raritySel then rb.color else rb.color:Lerp(T.GLASS_DEEP, 0.7))
+		end
+		local found, total = 0, 0
+		for _, f in Config.Fish do
+			local c = cards[f.name]
+			if c then
+				local inWorld = f.world == worldSel
+				c.card.Visible = inWorld and (raritySel == "All" or f.rarity == raritySel)
+				if c.card.Visible then
+					total += 1
+					if lastState and lastState.discovered[f.name] then
+						found += 1
+					end
+				end
+				paint(f, c)
+			end
+		end
+		scroll.CanvasPosition = Vector2.zero
+		countText.Text = string.format("Found  %d / %d", found, total)
+		setProgress(found / math.max(1, total))
+	end
+
 	panels.Index.refresh = function(state)
+		lastState = state
 		if not built then
 			built = true
 			for i, f in Config.Fish do
 				local color = Config.Rarities[f.rarity].color
-				local card = Ui.card({ LayoutOrder = i, Parent = scroll }, color)
+				local card = Ui.card({ LayoutOrder = Config.rarityIndex(f.rarity) * 1000 + i, Visible = false, Parent = scroll }, color)
 				local thumb = Ui.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 112), Parent = card })
 				local glow = Ui.glow(thumb, color)
-				local vp = fishViewport({ Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = thumb }, f.name, "Normal", true)
 				local q = Ui.label({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(50, 50), Text = "?", TextColor3 = T.CREAM, ZIndex = 3, Parent = thumb })
 				local name = Ui.label({ Position = UDim2.fromOffset(6, 114), Size = UDim2.new(1, -12, 0, 26), Text = "???", Parent = card })
 				Ui.tag({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 146), Size = UDim2.fromOffset(100, 24), Parent = card }, string.upper(f.rarity), color)
-				cards[f.name] = { vp = vp, name = name, q = q, glow = glow, card = card, color = color }
+				cards[f.name] = { thumb = thumb, name = name, q = q, glow = glow, card = card, color = color }
 			end
+			applyFilter()
+		else
+			local canvas = scroll.CanvasPosition
+			applyFilter()
+			scroll.CanvasPosition = canvas
 		end
-		local found = 0
+		local all = 0
 		for _, f in Config.Fish do
-			local c = cards[f.name]
-			local seen = state.discovered[f.name] == true
-			if seen then
-				found += 1
+			if state.discovered[f.name] then
+				all += 1
 			end
-			c.vp.ImageColor3 = if seen then Color3.new(1, 1, 1) else Color3.fromRGB(8, 20, 32)
-			c.name.Text = if seen then f.name else "???"
-			c.q.Visible = not seen
-			c.glow.Visible = seen
-			c.card.Border.Color = if seen then c.color else c.color:Lerp(T.GLASS_DEEP, 0.6)
 		end
-		countText.Text = string.format("Discovered  %d / %d", found, #Config.Fish)
-		setProgress(found / math.max(1, #Config.Fish))
-		win.subtitle.Text = "Hatch eggs from every zone to fill it"
+		win.subtitle.Text = string.format("Discovered %d / %d fish across every world", all, #Config.Fish)
 	end
 end
 
