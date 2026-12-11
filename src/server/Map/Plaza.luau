@@ -349,7 +349,7 @@ function Plaza.ensure(map: Instance): Folder
 
 	-- spawn: a pad facing the sea; the old hub spawn (under the fountain) is switched off
 	local sp = HubLayout.spawn
-	local pad = P({ Class = "SpawnLocation", Name = "PlazaSpawn", Size = Vector3.new(10, 0.4, 10), CFrame = CFrame.new(sp.Position.X, y + 0.2, sp.Position.Z) * sp.Rotation, Color = rgb(80, 200, 255), Material = Enum.Material.Neon, Transparency = 0.35, Parent = f }) :: SpawnLocation
+	local pad = P({ Class = "SpawnLocation", Name = "PlazaSpawn", Size = Vector3.new(10, 0.4, 10), CFrame = CFrame.new(sp.Position.X, y + 0.2, sp.Position.Z) * sp.Rotation, Color = rgb(80, 200, 255), Material = Enum.Material.SmoothPlastic, Transparency = 1, CanCollide = false, CastShadow = false, Parent = f }) :: SpawnLocation -- invisible: players stand on the deck
 	pad.Neutral = true
 	pad.Duration = 0
 	local decal = pad:FindFirstChildOfClass("Decal")
