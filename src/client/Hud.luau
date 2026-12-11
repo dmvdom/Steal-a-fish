@@ -375,6 +375,19 @@ local function fadeAndDestroy(l: TextLabel, delay: number)
 	end)
 end
 
+local TextChatService = game:GetService("TextChatService")
+-- server-wide news ("global"/"banner") also goes into the chat log as a system line
+local function chatLine(text: string, color: Color3)
+	task.spawn(function()
+		local channels = TextChatService:FindFirstChild("TextChannels")
+		local general = channels and channels:FindFirstChild("RBXGeneral")
+		if general and general:IsA("TextChannel") then
+			local safe = text:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
+			general:DisplaySystemMessage(string.format('<font color="#%s"><b>%s</b></font>', color:ToHex(), safe))
+		end
+	end)
+end
+
 function Hud.notify(text: string, color: Color3?, style: string?)
 	color = color or Color3.new(1, 1, 1)
 	if style == "global" then
@@ -418,7 +431,12 @@ function Hud.notify(text: string, color: Color3?, style: string?)
 	end
 end
 
-Store.Remotes:WaitForChild("Notify").OnClientEvent:Connect(Hud.notify)
+Store.Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(text: string, color: Color3?, style: string?)
+	if style == "global" or style == "banner" then
+		chatLine(text, color or Color3.new(1, 1, 1))
+	end
+	Hud.notify(text, color, style)
+end)
 
 ---------------------------------------------------------------------------
 -- Scale the HUD down on small (phone) screens

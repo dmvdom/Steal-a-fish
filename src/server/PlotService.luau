@@ -549,7 +549,13 @@ local function onTankPrompt(player: Player, plot: Model, n: number)
 			end)
 			local prefix = if mutation ~= "Normal" then mutation .. " " else ""
 			local style = if tier >= 4 then "banner" else "global"
-			Net.notifyAll(player.DisplayName .. " hatched a " .. prefix .. fishName .. "!", color, style)
+			local rare = Config.rarityIndex(spec.rarity) >= Config.rarityIndex("Legendary")
+			local what = (if rare then string.upper(spec.rarity) .. " " else "") .. prefix .. fishName
+			local article = if what:match("^[AEIOUaeiou]") then "an " else "a "
+			-- lands as the hatcher's reveal finishes, so it doesn't spoil their own roll
+			task.delay(if tier >= 3 then 5 else 3.5, function()
+				Net.notifyAll(player.DisplayName .. " hatched " .. article .. what .. "!", color, style)
+			end)
 		end
 		advanceTutorial(player, profile, 4)
 	else

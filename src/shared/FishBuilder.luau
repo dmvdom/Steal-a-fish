@@ -53,6 +53,60 @@ local function bodyParts(model: Model)
 	return out
 end
 
+-- Rarity aura (world only; viewports skip lights/particles): Rare+ glow softly in the rarity
+-- colour, Epic+ sparkle, Mythic/Secret also trail bubbles. One light + at most two emitters.
+local AURA_TIER = { Rare = 1, Epic = 2, Legendary = 3, Mythic = 4, Secret = 5 }
+local AURA_COLOR = {
+	Rare = Color3.fromRGB(60, 160, 255),
+	Epic = Color3.fromRGB(180, 90, 255),
+	Legendary = Color3.fromRGB(255, 190, 40),
+	Mythic = Color3.fromRGB(255, 60, 110),
+	Secret = Color3.fromRGB(30, 255, 220),
+}
+function FishBuilder.applyRarityAura(model: Model, rarity: string?)
+	local tier = rarity and AURA_TIER[rarity]
+	local root = model.PrimaryPart
+	if not tier or not root then
+		return
+	end
+	local color = AURA_COLOR[rarity :: string]
+	local light = Instance.new("PointLight")
+	light.Name = "RarityGlow"
+	light.Color = color
+	light.Range = 6 + tier * 2
+	light.Brightness = 0.6 + tier * 0.35
+	light.Shadows = false
+	light.Parent = root
+	if tier >= 2 then
+		local p = Instance.new("ParticleEmitter")
+		p.Name = "RaritySparkles"
+		p.Color = ColorSequence.new(color, Color3.new(1, 1, 1))
+		p.LightEmission = 1
+		p.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(0.5, 0.35), NumberSequenceKeypoint.new(1, 0) })
+		p.Transparency = NumberSequence.new(0.2, 1)
+		p.Lifetime = NumberRange.new(0.8, 1.6)
+		p.Rate = 1.5 + tier
+		p.Speed = NumberRange.new(0.3, 1)
+		p.SpreadAngle = Vector2.new(180, 180)
+		p.Parent = root
+	end
+	if tier >= 4 then
+		local b = Instance.new("ParticleEmitter")
+		b.Name = "RarityBubbles"
+		b.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		b.Color = ColorSequence.new(Color3.fromRGB(220, 250, 255), color)
+		b.LightEmission = 0.6
+		b.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 0.4) })
+		b.Transparency = NumberSequence.new(0.3, 1)
+		b.Lifetime = NumberRange.new(1.2, 2)
+		b.Rate = 6
+		b.Speed = NumberRange.new(0.5, 1.2)
+		b.Acceleration = Vector3.new(0, 2, 0)
+		b.SpreadAngle = Vector2.new(25, 25)
+		b.Parent = root
+	end
+end
+
 function FishBuilder.applyMutation(model: Model, mutation: string)
 	local root = model.PrimaryPart :: BasePart
 	model:SetAttribute("Mutation", mutation)
@@ -232,6 +286,7 @@ local function buildMesh(template: Model, spec, mutation: string?, extraScale: n
 		model:SetAttribute("TopView", true)
 	end
 	FishBuilder.applyMutation(model, mutation or "Normal")
+	FishBuilder.applyRarityAura(model, spec.rarity)
 	return model
 end
 
@@ -331,6 +386,7 @@ function FishBuilder.buildSpec(spec, mutation: string?, extraScale: number?): Mo
 		model:SetAttribute("TopView", true) -- flat creature, tilt its back toward the viewer
 	end
 	FishBuilder.applyMutation(model, mutation or "Normal")
+	FishBuilder.applyRarityAura(model, spec.rarity)
 	return model
 end
 

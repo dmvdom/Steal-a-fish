@@ -31,6 +31,50 @@ local gui = Ui.new("ScreenGui", {
 	Parent = Players.LocalPlayer:WaitForChild("PlayerGui"),
 })
 local overlay = Ui.new("Frame", { BackgroundColor3 = Color3.fromRGB(5, 15, 35), BackgroundTransparency = 0.25, Size = UDim2.fromScale(1, 1), Parent = gui })
+-- tapping anywhere skips a plain (Common/Uncommon, Normal) hatch
+local tapCatcher = Ui.new("TextButton", { Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false, Parent = overlay })
+
+-- rarity backdrop behind the fish: a glowing reef ring + soft halo (pops in; aurora for Secret)
+local backdrop = Ui.new("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.54),
+	Size = UDim2.fromScale(0.34, 0.34),
+	SizeConstraint = Enum.SizeConstraint.RelativeYY,
+	BackgroundColor3 = Color3.new(1, 1, 1),
+	BackgroundTransparency = 0.55,
+	Visible = false,
+	Parent = overlay,
+})
+Ui.new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = backdrop })
+local backdropGrad = Ui.new("UIGradient", {
+	Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.6, 0.55), NumberSequenceKeypoint.new(1, 1) }),
+	Rotation = 90,
+	Parent = backdrop,
+})
+local backdropRing = Ui.new("UIStroke", { Thickness = 6, Transparency = 0.2, Parent = backdrop })
+local backdropScale = Ui.new("UIScale", { Parent = backdrop })
+local RAINBOW = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 90, 140)),
+	ColorSequenceKeypoint.new(0.25, Color3.fromRGB(255, 210, 80)),
+	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(80, 240, 200)),
+	ColorSequenceKeypoint.new(0.75, Color3.fromRGB(90, 150, 255)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 100, 255)),
+})
+local function setBackdrop(rarity: string?)
+	if not rarity or Config.rarityIndex(rarity) < Config.rarityIndex("Rare") then
+		backdrop.Visible = false
+		return
+	end
+	local tier = Config.rarityTier(rarity)
+	local c = Config.Rarities[rarity].color
+	backdrop.Visible = true
+	backdrop.BackgroundColor3 = if rarity == "Secret" then Color3.new(1, 1, 1) else c
+	backdropGrad.Rotation = if rarity == "Secret" then 0 else 90
+	backdropRing.Color = c:Lerp(Color3.new(1, 1, 1), 0.35)
+	backdropGrad.Color = if rarity == "Secret" then RAINBOW else ColorSequence.new(Color3.new(1, 1, 1))
+	backdropScale.Scale = 0.2
+	TweenService:Create(backdropScale, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 + tier * 0.08 }):Play()
+end
 
 local viewport = Ui.new("ViewportFrame", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
@@ -89,6 +133,45 @@ skipButton.Parent = overlay
 local current: Model? = nil
 local spinConn: RBXScriptConnection? = nil
 local token = 0
+local revealAt = 0 -- os.clock() when the fish popped out
+local shards: { { part: BasePart, vel: Vector3, spin: Vector3 } } = {}
+
+-- break the egg into chunky voxel shell pieces that fly outward inside the viewport
+local function shatter(egg: Model)
+	local _, size = egg:GetBoundingBox()
+	local color, biggest = Color3.new(1, 1, 1), 0
+	for _, p in egg:GetDescendants() do
+		if p:IsA("BasePart") and p.Transparency < 1 then
+			local v = p.Size.X * p.Size.Y * p.Size.Z
+			if v > biggest then
+				biggest, color = v, p.Color
+			end
+		end
+	end
+	local s = math.max(size.X, size.Y, size.Z)
+	for i = 1, 8 do
+		local a = (i / 8) * math.pi * 2
+		local part = Instance.new("Part")
+		part.Anchored = true
+		part.Size = Vector3.one * s * (0.16 + math.random() * 0.1)
+		part.Color = if i % 3 == 0 then color:Lerp(Color3.new(1, 1, 1), 0.4) else color
+		part.Material = Enum.Material.SmoothPlastic
+		part.CFrame = CFrame.new(math.cos(a) * s * 0.2, (math.random() - 0.3) * s * 0.4, math.sin(a) * s * 0.2)
+		part.Parent = viewport
+		table.insert(shards, {
+			part = part,
+			vel = Vector3.new(math.cos(a), 0.9 + math.random() * 0.6, math.sin(a)) * s * (2.2 + math.random()),
+			spin = Vector3.new(math.random() * 8 - 4, math.random() * 8 - 4, math.random() * 8 - 4),
+		})
+	end
+end
+
+local function clearShards()
+	for _, sh in shards do
+		sh.part:Destroy()
+	end
+	table.clear(shards)
+end
 
 local function showModel(model: Model)
 	if current then
@@ -105,6 +188,9 @@ end
 local function close()
 	token += 1
 	gui.Enabled = false
+	tapCatcher.Visible = false
+	backdrop.Visible = false
+	clearShards()
 	if stopRays then
 		stopRays()
 		stopRays = nil
@@ -119,6 +205,32 @@ local function close()
 	end
 end
 skipButton.Activated:Connect(close)
+tapCatcher.Activated:Connect(close)
+
+-- natural ending: the fish shrinks and flies to the Fish menu button, which bounces
+local function flyOut(my: number)
+	local hud = Players.LocalPlayer.PlayerGui:FindFirstChild("HUD")
+	local target = hud and hud:FindFirstChild("Fish", true)
+	if not (target and target:IsA("GuiObject") and target.Visible) then
+		close()
+		return
+	end
+	local pos = target.AbsolutePosition + target.AbsoluteSize / 2
+	local fade = TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	TweenService:Create(viewport, fade, { Position = UDim2.fromOffset(pos.X, pos.Y), Size = UDim2.fromOffset(60, 60), ImageTransparency = 0.3 }):Play()
+	TweenService:Create(overlay, fade, { BackgroundTransparency = 1 }):Play()
+	for _, l in { rarityLabel, nameLabel, oddsLabel, incomeLabel, newLabel, luckLabel } do
+		l.Visible = false
+	end
+	reel.Visible = false
+	backdrop.Visible = false
+	task.wait(0.55)
+	if my ~= token then
+		return
+	end
+	close()
+	Ui.pop(target)
+end
 
 function Roll.play(data)
 	token += 1
@@ -129,6 +241,12 @@ function Roll.play(data)
 	end
 	reel.Visible = false
 	strip.Position = UDim2.fromScale(0, 0)
+	clearShards()
+	setBackdrop(nil)
+	viewport.Position = UDim2.fromScale(0.5, 0.52)
+	viewport.Size = UDim2.fromScale(0.42, 0.6)
+	viewport.ImageTransparency = 0
+	overlay.BackgroundTransparency = 0.25
 	overlay.BackgroundColor3 = OVERLAY_COLOR
 	viewport.LightColor = Color3.new(1, 1, 1)
 	if stopRays then
@@ -139,7 +257,10 @@ function Roll.play(data)
 	local mut = Config.mutation(data.mutation)
 	local tier = math.max(rarityTier, mut.tier)
 	local gradeColor = Config.gradeColor(data.rarity, data.mutation)
-	local suspense = 1.1 + tier * 0.6
+	-- plain hatches are quick and tap-to-skip, so hatching lots of eggs doesn't drag
+	local plain = tier == 0 and Config.rarityIndex(data.rarity) <= Config.rarityIndex("Uncommon")
+	tapCatcher.Visible = plain
+	local suspense = if plain then 0.6 else 1.1 + tier * 0.6
 
 	-- 1) shaking egg (longer and wilder for special grades)
 	local clam = ClamBuilder.build(data.clam, "Normal", 1, false, data.clamWorld)
@@ -168,10 +289,24 @@ function Roll.play(data)
 				viewport.LightColor = Color3.new(1, 1, 1):Lerp(gradeColor, ramp)
 			end
 			current:PivotTo(CFrame.Angles(0, math.rad(200), 0) * CFrame.new(math.sin(t * 50) * shake, 0, 0) * CFrame.Angles(0, 0, math.sin(t * 40) * shake))
-		elseif current:GetAttribute("TopView") then
-			current:PivotTo(CFrame.Angles(math.rad(-65), math.sin(t * 1.2) * 0.5, 0))
 		else
-			current:PivotTo(CFrame.Angles(0, math.rad(90) + t * 0.8, 0))
+			local dt = 1 / 60
+			for _, sh in shards do
+				sh.vel += Vector3.new(0, -30, 0) * dt
+				sh.part.CFrame = (sh.part.CFrame + sh.vel * dt) * CFrame.Angles(sh.spin.X * dt, sh.spin.Y * dt, sh.spin.Z * dt)
+			end
+			local r = os.clock() - revealAt
+			-- burst out: 0 -> 1.15 -> 1, a happy wiggle, a 1 s hero shot side-on, then the turntable
+			local pop = if r < 0.25 then (r / 0.25) * 1.15 elseif r < 0.4 then 1.15 - (r - 0.25) / 0.15 * 0.15 else 1
+			current:ScaleTo(math.max(pop, 0.02))
+			local wiggle = if r < 0.9 then math.sin(r * 22) * 0.35 * (1 - r / 0.9) else 0
+			local spin = math.max(0, r - 1.4) * 0.8
+			local hop = if r < 0.6 then math.sin(r / 0.6 * math.pi) * 0.6 else 0
+			if current:GetAttribute("TopView") then
+				current:PivotTo(CFrame.new(0, hop, 0) * CFrame.Angles(math.rad(-65), math.sin(spin * 1.5) * 0.5 + wiggle, 0))
+			else
+				current:PivotTo(CFrame.new(0, hop, 0) * CFrame.Angles(0, math.rad(90) + spin, wiggle * 0.5))
+			end
 		end
 	end)
 	task.wait(suspense)
@@ -195,7 +330,15 @@ function Roll.play(data)
 			Effects.sound(EXPLOSION, 0.5)
 		end
 	end
+	if current then
+		shatter(current)
+	end
 	showModel(FishBuilder.build(data.fish, data.mutation))
+	if current then
+		current:ScaleTo(0.02)
+	end
+	revealAt = os.clock()
+	setBackdrop(data.rarity)
 	rarityLabel.Text = RARITY_SHOUT[data.rarity] or string.upper(data.rarity)
 	rarityLabel.TextColor3 = rarityColor
 	nameLabel.Text = data.fish
@@ -257,9 +400,9 @@ function Roll.play(data)
 	end
 	incomeLabel.Visible = true
 	Ui.pop(incomeLabel)
-	task.wait(2.2 + tier * 0.7)
+	task.wait(if plain then 1 else 2.2 + tier * 0.7)
 	if my == token then
-		close()
+		flyOut(my)
 	end
 end
 
