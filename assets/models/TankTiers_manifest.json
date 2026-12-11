@@ -1,0 +1,1249 @@
+{
+ "version": 1,
+ "models": {
+  "TankTier2": {
+   "parts": {
+    "TierPlinth": {
+     "color": [
+      225,
+      205,
+      160
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "tris": 44
+    },
+    "TierPlinthTrim": {
+     "color": [
+      255,
+      140,
+      120
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 44
+    },
+    "Rope": {
+     "color": [
+      205,
+      170,
+      110
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 488
+    },
+    "Coral2": {
+     "color": [
+      180,
+      110,
+      255
+     ],
+     "material": "Pebble",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 52
+    },
+    "Coral3": {
+     "color": [
+      255,
+      90,
+      90
+     ],
+     "material": "Pebble",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 52
+    },
+    "Coral0": {
+     "color": [
+      255,
+      110,
+      150
+     ],
+     "material": "Pebble",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 52
+    },
+    "Coral1": {
+     "color": [
+      255,
+      160,
+      70
+     ],
+     "material": "Pebble",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 52
+    },
+    "LampPost": {
+     "color": [
+      90,
+      70,
+      50
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 44
+    },
+    "LampCage": {
+     "color": [
+      60,
+      50,
+      40
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 88
+    },
+    "Lamp": {
+     "color": [
+      255,
+      140,
+      120
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 44
+    }
+   }
+  },
+  "TankTier3": {
+   "parts": {
+    "TierPlinth": {
+     "color": [
+      200,
+      205,
+      210
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "tris": 44
+    },
+    "TierPlinthTrim": {
+     "color": [
+      90,
+      220,
+      200
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 44
+    },
+    "Rope": {
+     "color": [
+      205,
+      170,
+      110
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 488
+    },
+    "Coral3": {
+     "color": [
+      255,
+      90,
+      90
+     ],
+     "material": "Pebble",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 52
+    },
+    "Coral0": {
+     "color": [
+      255,
+      110,
+      150
+     ],
+     "material": "Pebble",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 52
+    },
+    "Coral1": {
+     "color": [
+      255,
+      160,
+      70
+     ],
+     "material": "Pebble",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 52
+    },
+    "Coral2": {
+     "color": [
+      180,
+      110,
+      255
+     ],
+     "material": "Pebble",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 52
+    },
+    "LampPost": {
+     "color": [
+      90,
+      70,
+      50
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 44
+    },
+    "LampCage": {
+     "color": [
+      60,
+      50,
+      40
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 88
+    },
+    "Lamp": {
+     "color": [
+      90,
+      220,
+      200
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 44
+    },
+    "Tower": {
+     "color": [
+      150,
+      150,
+      160
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "tris": 1848
+    },
+    "TowerCap": {
+     "color": [
+      150,
+      150,
+      160
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 176
+    },
+    "BubbleBase": {
+     "color": [
+      150,
+      150,
+      160
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "tris": 72
+    },
+    "BubbleTube": {
+     "color": [
+      160,
+      225,
+      255
+     ],
+     "material": "Glass",
+     "transparency": 0.55,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 88
+    },
+    "BubbleCap": {
+     "color": [
+      150,
+      150,
+      160
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 72
+    }
+   }
+  },
+  "TankTier4": {
+   "parts": {
+    "TierPlinth": {
+     "color": [
+      240,
+      238,
+      230
+     ],
+     "material": "Marble",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "tris": 44
+    },
+    "TierPlinthTrim": {
+     "color": [
+      255,
+      200,
+      70
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 44
+    },
+    "Rope": {
+     "color": [
+      205,
+      170,
+      110
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 488
+    },
+    "Coral0": {
+     "color": [
+      255,
+      110,
+      150
+     ],
+     "material": "Pebble",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 52
+    },
+    "Coral1": {
+     "color": [
+      255,
+      160,
+      70
+     ],
+     "material": "Pebble",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 52
+    },
+    "Coral2": {
+     "color": [
+      180,
+      110,
+      255
+     ],
+     "material": "Pebble",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 52
+    },
+    "Coral3": {
+     "color": [
+      255,
+      90,
+      90
+     ],
+     "material": "Pebble",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 52
+    },
+    "LampPost": {
+     "color": [
+      90,
+      70,
+      50
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 44
+    },
+    "LampCage": {
+     "color": [
+      255,
+      200,
+      70
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 88
+    },
+    "Lamp": {
+     "color": [
+      255,
+      210,
+      80
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 44
+    },
+    "Tower": {
+     "color": [
+      150,
+      150,
+      160
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "tris": 1760
+    },
+    "TowerCap": {
+     "color": [
+      255,
+      200,
+      70
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 256
+    },
+    "BubbleBase": {
+     "color": [
+      150,
+      150,
+      160
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "tris": 72
+    },
+    "BubbleTube": {
+     "color": [
+      160,
+      225,
+      255
+     ],
+     "material": "Glass",
+     "transparency": 0.55,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 88
+    },
+    "BubbleCap": {
+     "color": [
+      255,
+      200,
+      70
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 72
+    },
+    "GoldTrim": {
+     "color": [
+      255,
+      200,
+      70
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 836
+    },
+    "UpperBase": {
+     "color": [
+      255,
+      200,
+      70
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "tris": 44
+    },
+    "Glass": {
+     "color": [
+      160,
+      225,
+      255
+     ],
+     "material": "Glass",
+     "transparency": 0.6,
+     "collide": true,
+     "fidelity": "Box",
+     "tris": 28
+    },
+    "UpperWater": {
+     "color": [
+      70,
+      180,
+      235
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.82,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 28
+    },
+    "UpperFrame": {
+     "color": [
+      255,
+      200,
+      70
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 220
+    },
+    "SpotPost": {
+     "color": [
+      60,
+      60,
+      70
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 88
+    },
+    "Spot": {
+     "color": [
+      255,
+      210,
+      80
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 56
+    }
+   }
+  },
+  "TankTier5": {
+   "parts": {
+    "TierPlinth": {
+     "color": [
+      55,
+      50,
+      80
+     ],
+     "material": "Marble",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "tris": 44
+    },
+    "TierPlinthTrim": {
+     "color": [
+      255,
+      200,
+      70
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 44
+    },
+    "Rope": {
+     "color": [
+      205,
+      170,
+      110
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 488
+    },
+    "Coral1": {
+     "color": [
+      255,
+      160,
+      70
+     ],
+     "material": "Pebble",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 52
+    },
+    "Coral2": {
+     "color": [
+      180,
+      110,
+      255
+     ],
+     "material": "Pebble",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 52
+    },
+    "Coral3": {
+     "color": [
+      255,
+      90,
+      90
+     ],
+     "material": "Pebble",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 52
+    },
+    "Coral0": {
+     "color": [
+      255,
+      110,
+      150
+     ],
+     "material": "Pebble",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 52
+    },
+    "LampPost": {
+     "color": [
+      90,
+      70,
+      50
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 44
+    },
+    "LampCage": {
+     "color": [
+      255,
+      200,
+      70
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 88
+    },
+    "Lamp": {
+     "color": [
+      150,
+      120,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 44
+    },
+    "Tower": {
+     "color": [
+      70,
+      65,
+      100
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "tris": 1848
+    },
+    "TowerCap": {
+     "color": [
+      255,
+      200,
+      70
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 256
+    },
+    "BubbleBase": {
+     "color": [
+      70,
+      65,
+      100
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "tris": 72
+    },
+    "BubbleTube": {
+     "color": [
+      160,
+      225,
+      255
+     ],
+     "material": "Glass",
+     "transparency": 0.55,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 88
+    },
+    "BubbleCap": {
+     "color": [
+      255,
+      200,
+      70
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 72
+    },
+    "GoldTrim": {
+     "color": [
+      255,
+      200,
+      70
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 836
+    },
+    "UpperBase": {
+     "color": [
+      255,
+      200,
+      70
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "tris": 44
+    },
+    "Glass": {
+     "color": [
+      160,
+      225,
+      255
+     ],
+     "material": "Glass",
+     "transparency": 0.6,
+     "collide": true,
+     "fidelity": "Box",
+     "tris": 28
+    },
+    "UpperWater": {
+     "color": [
+      70,
+      180,
+      235
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.82,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 28
+    },
+    "UpperFrame": {
+     "color": [
+      255,
+      200,
+      70
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 220
+    },
+    "SpotPost": {
+     "color": [
+      60,
+      60,
+      70
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 88
+    },
+    "Spot": {
+     "color": [
+      150,
+      120,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 56
+    },
+    "Glow": {
+     "color": [
+      150,
+      120,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 84
+    },
+    "JellyPost": {
+     "color": [
+      50,
+      45,
+      70
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 176
+    },
+    "JellyGlow": {
+     "color": [
+      150,
+      120,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.25,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 320
+    },
+    "JellyTentacle": {
+     "color": [
+      150,
+      120,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.4,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 864
+    }
+   }
+  },
+  "TankTier6": {
+   "parts": {
+    "TierPlinth": {
+     "color": [
+      30,
+      60,
+      110
+     ],
+     "material": "Marble",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "tris": 44
+    },
+    "TierPlinthTrim": {
+     "color": [
+      255,
+      200,
+      70
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 44
+    },
+    "Rope": {
+     "color": [
+      205,
+      170,
+      110
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 488
+    },
+    "Coral2": {
+     "color": [
+      180,
+      110,
+      255
+     ],
+     "material": "Pebble",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 52
+    },
+    "Coral3": {
+     "color": [
+      255,
+      90,
+      90
+     ],
+     "material": "Pebble",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 52
+    },
+    "Coral0": {
+     "color": [
+      255,
+      110,
+      150
+     ],
+     "material": "Pebble",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 52
+    },
+    "Coral1": {
+     "color": [
+      255,
+      160,
+      70
+     ],
+     "material": "Pebble",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 52
+    },
+    "LampPost": {
+     "color": [
+      90,
+      70,
+      50
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 44
+    },
+    "LampCage": {
+     "color": [
+      255,
+      200,
+      70
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 88
+    },
+    "Lamp": {
+     "color": [
+      120,
+      240,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 44
+    },
+    "Tower": {
+     "color": [
+      70,
+      65,
+      100
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "tris": 1804
+    },
+    "TowerCap": {
+     "color": [
+      255,
+      200,
+      70
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 256
+    },
+    "BubbleBase": {
+     "color": [
+      70,
+      65,
+      100
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "tris": 72
+    },
+    "BubbleTube": {
+     "color": [
+      160,
+      225,
+      255
+     ],
+     "material": "Glass",
+     "transparency": 0.55,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 88
+    },
+    "BubbleCap": {
+     "color": [
+      255,
+      200,
+      70
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 72
+    },
+    "GoldTrim": {
+     "color": [
+      255,
+      200,
+      70
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 836
+    },
+    "UpperBase": {
+     "color": [
+      255,
+      200,
+      70
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "tris": 44
+    },
+    "Glass": {
+     "color": [
+      170,
+      235,
+      255
+     ],
+     "material": "Glass",
+     "transparency": 0.72,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 320
+    },
+    "UpperWater": {
+     "color": [
+      70,
+      180,
+      235
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.82,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 28
+    },
+    "UpperFrame": {
+     "color": [
+      255,
+      200,
+      70
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 220
+    },
+    "SpotPost": {
+     "color": [
+      60,
+      60,
+      70
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 88
+    },
+    "Spot": {
+     "color": [
+      120,
+      240,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 56
+    },
+    "Glow": {
+     "color": [
+      120,
+      240,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 84
+    },
+    "JellyPost": {
+     "color": [
+      50,
+      45,
+      70
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 176
+    },
+    "JellyGlow": {
+     "color": [
+      120,
+      240,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.25,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 320
+    },
+    "JellyTentacle": {
+     "color": [
+      120,
+      240,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.4,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 864
+    },
+    "RingGlow": {
+     "color": [
+      120,
+      240,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 1056
+    },
+    "Crown": {
+     "color": [
+      255,
+      200,
+      70
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 300
+    },
+    "CrownGem": {
+     "color": [
+      120,
+      240,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "tris": 100
+    }
+   }
+  }
+ }
+}

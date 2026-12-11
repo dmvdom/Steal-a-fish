@@ -271,6 +271,8 @@ local function snapshot(player: Player, profile)
 		tankSkinsOwned = profile.tankSkinsOwned,
 		boatSkin = profile.boatSkin,
 		boatSkinsOwned = profile.boatSkinsOwned,
+		gear = profile.gear,
+		gearOwned = profile.gearOwned,
 		boatTier = Config.boatTier(profile.speed),
 		bigTankLevel = tl,
 		bigTankCap = Config.bigTankCap(tl),

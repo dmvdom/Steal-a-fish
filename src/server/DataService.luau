@@ -62,6 +62,8 @@ local function defaultProfile()
 		hatchTier = 1, -- hatchery tier: eggs from zones up to this tier hatch at normal speed
 		shellDay = 0, -- day number (unix / 86400) of shellToday
 		shellToday = 0, -- Seashells picked up in the sea today (capped)
+		gear = nil, -- Swimming Gear worn on the boat (shared/SwimGear; GearShop.server)
+		gearOwned = {}, -- [gearId] = true
 	}
 end
 

@@ -251,7 +251,7 @@ RunService.RenderStepped:Connect(function(dt)
 		want = Vector3.new(md.X, 0, md.Z)
 	end
 	local mag = math.min(1, want.Magnitude)
-	local cap = (player:GetAttribute("WalkSpeed") or 16) :: number
+	local cap = ((player:GetAttribute("WalkSpeed") or 16) :: number) * ((player:GetAttribute("BoatMult") or 1) :: number) -- x Swimming Gear (Old Barnacle's shop)
 	local cur = yaw :: number
 	local targetSpeed = 0
 	local turn = 0

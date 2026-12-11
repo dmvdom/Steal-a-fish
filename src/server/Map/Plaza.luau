@@ -12,6 +12,7 @@ local Format = require(ReplicatedStorage.Shared.Format)
 local HubLayout = require(ReplicatedStorage.Shared.HubLayout)
 local Util = require(script.Parent.Util)
 local Models = require(script.Parent.Models)
+local FishermanStall = require(script.Parent.FishermanStall)
 
 local P, D = Util.P, Util.D
 local rgb = Color3.fromRGB
@@ -258,6 +259,7 @@ function Plaza.ensure(map: Instance): Folder
 				old:Destroy()
 			end
 		end
+		FishermanStall.ensure(existing, HubLayout.deckTop + Models.groundLift()) -- added after the square was saved
 		return existing :: Folder
 	end
 	local f = Instance.new("Folder")
@@ -434,6 +436,8 @@ function Plaza.ensure(map: Instance): Folder
 	for name, cf in spots do
 		if BOARDS[name] then
 			board(f, name, cf, BOARDS[name][1], BOARDS[name][2], y)
+		elseif name == "FishermanStall" then
+			continue -- built by FishermanStall.ensure below
 		elseif name == "OddsWall" then
 			oddsWall(f, cf, y)
 		else
@@ -465,6 +469,7 @@ function Plaza.ensure(map: Instance): Folder
 		l.Parent = lamp
 	end
 
+	FishermanStall.ensure(f, y)
 	f.Parent = map
 	return f
 end

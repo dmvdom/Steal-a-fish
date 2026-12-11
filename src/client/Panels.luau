@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local TankTiers = require(Shared.TankTiers)
 local Format = require(Shared.Format)
 local FishBuilder = require(Shared.FishBuilder)
 local Decor = require(Shared.Decor)
@@ -370,7 +371,7 @@ do
 			add(2, "🥚", T.SHELL, "Hatcheries", "All " .. Config.MAX_TANKS .. " hatcheries unlocked!", "MAXED", T.GREY, "")
 		end
 		if state.bigTankCost then
-			add(3, "🐠", T.SKY, "Big Tank  Lv " .. state.bigTankLevel, string.format("%d > %d fish slots (only tank fish earn cash)", state.bigTankCap, Config.bigTankCap(state.bigTankLevel + 1)), "Upgrade  " .. Format.cash(state.bigTankCost), buyColor(cash >= state.bigTankCost), "bigtank")
+			add(3, "🐠", T.SKY, "Big Tank  Lv " .. state.bigTankLevel .. "  " .. TankTiers.list[TankTiers.of(state.bigTankLevel)].name, string.format("%d > %d fish slots (only tank fish earn cash)", state.bigTankCap, Config.bigTankCap(state.bigTankLevel + 1)), "Upgrade  " .. Format.cash(state.bigTankCost), buyColor(cash >= state.bigTankCost), "bigtank")
 		else
 			add(3, "🐠", T.SKY, "Big Tank", "Max level - " .. state.bigTankCap .. " fish slots", "MAXED", T.GREY, "")
 		end

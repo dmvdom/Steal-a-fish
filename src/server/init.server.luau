@@ -23,6 +23,7 @@ local StoreService = require(script.StoreService) -- Robux store: passes + produ
 local SeashellService = require(script.SeashellService) -- rare Seashell pickups in the sea
 local BoatService = require(script.BoatService) -- boats, claw grabs, boat skins (boats chat)
 local PerkService = require(script.PerkService) -- fish perks (perks chat)
+require(script.TankTierService) -- Big Tank look tiers + upgrade pad (tank tiers chat)
 local RunService = game:GetService("RunService")
 
 local lastRequest: { [Player]: number } = {}

@@ -25,3 +25,5 @@ require(script.HatchPanel) -- Speed up / Hatch now with Seashells + hatchery tie
 require(script.World)
 require(script.Boats) -- sail your boat, GRAB with the claw (boats chat)
 require(script.Reefs) -- swaying reefs, pulsing glow, box-mob fish schools (Living reefs chat)
+require(script.AfkCinematic) -- AFK cinematic camera at your Big Tank (tank tiers chat)
+require(script.Waves) -- looping surface waves rolling into the home beach (Living reefs chat)

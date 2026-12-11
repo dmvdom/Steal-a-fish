@@ -242,7 +242,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local TankSkins = require(game:GetService("ReplicatedStorage").Shared.TankSkins)
 
 local SKIN_ORIGIN = Vector3.new(0, 0.8, (Z0 + Z1) / 2) -- plot space, see TankSkins.luau
-local KEEP = { Water = true, Header = true, PromptPart = true, Decor = true, TankLight = true, Skin = true, Sand = true, Glass = true, SideGlass = true }
+local KEEP = { Water = true, Header = true, PromptPart = true, Decor = true, TankLight = true, TierDress = true, Skin = true, Sand = true, Glass = true, SideGlass = true }
 local HIDE = { Sand = true, Glass = true, SideGlass = true }
 local stashOf: { [Model]: Folder } = {}
 

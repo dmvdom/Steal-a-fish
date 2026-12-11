@@ -255,6 +255,9 @@ local function releaseTreadmill(hop: boolean?)
 	end
 end
 World.releaseTreadmill = releaseTreadmill
+World.isOnTreadmill = function(): boolean -- AfkCinematic: the cutscene only runs on the treadmill
+	return locked
+end
 
 Ui.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(128, 40), Text = "GET OFF" }, Color3.fromRGB(230, 120, 50), function()
 	releaseTreadmill(true)

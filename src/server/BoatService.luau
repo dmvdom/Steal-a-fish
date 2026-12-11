@@ -663,7 +663,7 @@ RunService.Heartbeat:Connect(function(dt)
 			-- speed cap: the client drives, but can't go faster than its Speed allows
 			local span = now - b.lastT
 			if span >= 0.5 then
-				local cap = (player:GetAttribute("WalkSpeed") or 16) :: number
+				local cap = ((player:GetAttribute("WalkSpeed") or 16) :: number) * ((player:GetAttribute("BoatMult") or 1) :: number) -- x Swimming Gear (GearShop)
 				local moved = (flat(rp) - flat(b.lastPos)).Magnitude
 				-- and stays in the water: under the surface cap, not sunk into the sea floor
 				-- (nothing under it = it slipped below the floor: look down from the surface instead)
