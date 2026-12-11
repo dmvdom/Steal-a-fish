@@ -8,6 +8,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HubLayout = require(ReplicatedStorage.Shared.HubLayout)
+local KitColors = require(ReplicatedStorage.Shared.KitColors)
 local Util = require(script.Parent.Util)
 
 local P, D = Util.P, Util.D
@@ -17,8 +18,8 @@ local Stall = {}
 local W, DEPTH = 12, 6
 local MAN_AT = Vector3.new(0, 0.3, 1.2) -- behind the counter, on the stall floor
 
-local function fromKit(name: string, cf: CFrame, parent: Instance): Model?
-	local folder = ServerStorage:FindFirstChild("FishermanKit")
+local function fromKit(name: string, cf: CFrame, parent: Instance, kit: string?): Model?
+	local folder = ServerStorage:FindFirstChild(kit or "FishermanKit")
 	local tpl = folder and folder:FindFirstChild(name)
 	if not tpl or not tpl:IsA("Model") then
 		return nil
@@ -29,14 +30,15 @@ local function fromKit(name: string, cf: CFrame, parent: Instance): Model?
 			p.Anchored = true
 		end
 	end
+	KitColors.paint(m, kit or "FishermanKit")
 	m:PivotTo(cf)
 	m.Parent = parent
 	return m
 end
 
-local function signText(part: BasePart)
+local function signText(part: BasePart, face: Enum.NormalId?)
 	local g = Instance.new("SurfaceGui")
-	g.Face = Enum.NormalId.Front
+	g.Face = face or Enum.NormalId.Front
 	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	g.PixelsPerStud = 40
 	g.LightInfluence = 0
@@ -93,13 +95,17 @@ function Stall.ensure(square: Instance, deckY: number): Model
 	local base = CFrame.new(spot.Position.X, deckY, spot.Position.Z) * spot.Rotation
 	local m = Instance.new("Model")
 	m.Name = "FishermanStall"
-	local stall = fromKit("FishermanStall", base, m)
+	-- the uploaded kit faces +Z (counter side), so turn it to face the prompt side (-Z)
+	local TURN = CFrame.Angles(0, math.pi, 0)
+	local stall = fromKit("FishermanStall", base * TURN, m)
 	local sign = if stall then stall:FindFirstChild("SignBoard", true) :: BasePart? else partStall(m, base)
 	if sign then
-		signText(sign)
+		-- the kit's board faces its own +Z, which is the back once the stall is turned round
+		signText(sign, if stall then Enum.NormalId.Back else nil)
 	end
 	local manAt = base * CFrame.new(MAN_AT)
-	local man = fromKit("Fisherman", manAt, m)
+	-- the sea-captain Old Barnacle (ShopkeepersKit; its keepers face +Z, so turn him round), else the first simple fisherman
+	local man = fromKit("Fisherman", manAt * TURN, m, "ShopkeepersKit") or fromKit("Fisherman", manAt * TURN, m)
 	if not man then
 		man = Instance.new("Model")
 		man.Name = "Fisherman";

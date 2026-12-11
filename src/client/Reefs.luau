@@ -1,8 +1,8 @@
 -- Living reefs, client side (Living reefs chat): makes the server-built reefs (Map/Reefs.luau) move.
 --   * sway: kelp, anemones, sea grass, sea fans and glow stalks rock gently (only near the camera)
 --   * glow: lights in glowing reef pieces pulse softly
---   * fish schools: small box-mob fish with pixel sides swim round the zone you're in (client only,
---     so they cost the server nothing)
+--   * fish schools: little Blender reef fish (SmallFishKit) swim in schools + loners round the zone you're in
+--     and the zones either side, and dart away from you (client only, so they cost the server nothing)
 --   * low graphics (Look.isLowEnd): no sway / pulsing, fewer fish, no bubbles or light shafts, and the
 --     small floor clutter is hidden
 local Players = game:GetService("Players")
@@ -159,10 +159,19 @@ local function scan()
 end
 
 ---------------------------------------------------------------------------
--- fish schools
+-- fish schools: little Blender reef fish (ReplicatedStorage.SmallFishKit, built by
+-- assets/blender/make_small_fish.py) swim in schools, plus a few loners near the floor, in the zone
+-- you're in and the zones either side. Tinted from the zone's reef palette. They dart away from you
+-- when you swim into them. Falls back to the old box fish if the kit isn't in the place.
 ---------------------------------------------------------------------------
-type Fish = { body: BasePart, tail: BasePart, offset: Vector3, scale: number, phase: number }
-type School = { fish: { Fish }, pos: Vector3, vel: Vector3, target: Vector3, biome: number }
+local KIT_NAME = "SmallFishKit"
+local SCHOOLERS = { "Minnow", "Minnow", "Needle", "Banded", "Tang", "Butterfly", "Angel" }
+local LONERS = { "Puffer", "Puffer", "Angel", "Butterfly", "Tang" }
+local FAR = 230 -- studs: schools farther than this keep swimming but are hidden and not moved
+local SCARE = 10 -- studs: a school this close to your character darts away
+
+type Fish = { model: Model, body: BasePart, tail: BasePart, bodyRel: CFrame, tailRel: CFrame, hinge: number, offset: Vector3, phase: number }
+type School = { fish: { Fish }, pos: Vector3, vel: Vector3, target: Vector3, biome: number, loner: boolean, speed: number, wob: number, shown: boolean }
 local schools: { School } = {}
 local fishFolder = Instance.new("Folder")
 fishFolder.Name = "ReefFishClient"
@@ -172,13 +181,20 @@ local function color(c: { number }?): Color3
 	return if c then Color3.fromRGB(c[1], c[2], c[3]) else Color3.fromRGB(255, 160, 120)
 end
 
-local function newFish(tint: Color3, scale: number): (BasePart, BasePart)
+local function bare(p: BasePart)
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+end
+
+-- old box fish (no kit in the place)
+local function boxFish(tint: Color3, scale: number): Fish
+	local m = Instance.new("Model")
+	m.Name = "ReefFish"
 	local body = Instance.new("Part")
-	body.Name = "ReefFish"
+	body.Name = "Body"
 	body.Size = Vector3.new(0.35, 0.7, 1.4) * scale
 	body.Color = tint
 	body.Material = Enum.Material.SmoothPlastic
-	body.Anchored, body.CanCollide, body.CanQuery, body.CanTouch, body.CastShadow = true, false, false, false, false
+	bare(body)
 	for _, side in { { Enum.NormalId.Left, FISH_LEFT }, { Enum.NormalId.Right, FISH_RIGHT } } do
 		local d = Instance.new("Decal")
 		d.Face = side[1]
@@ -186,107 +202,206 @@ local function newFish(tint: Color3, scale: number): (BasePart, BasePart)
 		d.Color3 = tint
 		d.Parent = body
 	end
+	body.Parent = m
 	local tail = Instance.new("Part")
-	tail.Name = "ReefFishTail"
+	tail.Name = "Tail"
 	tail.Size = Vector3.new(0.12, 0.6, 0.45) * scale
 	tail.Color = tint:Lerp(Color3.new(1, 1, 1), 0.25)
 	tail.Material = Enum.Material.SmoothPlastic
-	tail.Anchored, tail.CanCollide, tail.CanQuery, tail.CanTouch, tail.CastShadow = true, false, false, false, false
-	return body, tail
+	bare(tail)
+	tail.Parent = m
+	local h = 0.7 * scale
+	return { model = m, body = body, tail = tail, bodyRel = CFrame.identity, tailRel = CFrame.new(0, 0, 0.9 * scale), hinge = h, offset = Vector3.zero, phase = 0 }
 end
 
-local function zoneTarget(i: number): Vector3
+local function kitFish(species: string, tint: Color3, accent: Color3, scale: number): Fish?
+	local kit = ReplicatedStorage:FindFirstChild(KIT_NAME)
+	local tpl = kit and kit:FindFirstChild("SmallFish" .. species)
+	if not tpl then
+		return nil
+	end
+	local m = tpl:Clone() :: Model
+	local body = m:FindFirstChild("Body") :: BasePart?
+	local tail = m:FindFirstChild("Tail") :: BasePart?
+	if not body or not tail then
+		m:Destroy()
+		return nil
+	end
+	for _, p in m:GetChildren() do
+		if p:IsA("BasePart") then
+			local rel = p.CFrame
+			p.Size *= scale
+			p.CFrame = CFrame.new(rel.Position * scale) * rel.Rotation
+			bare(p)
+			if p.Name == "Body" or p.Name == "Tail" then
+				p.Color = tint
+			elseif p.Name == "Accent" then
+				p.Color = accent
+			end
+		end
+	end
+	-- Accent and Eyes ride on Body, so each fish is only two moves a frame
+	for _, n in { "Accent", "Eyes" } do
+		local p = m:FindFirstChild(n) :: BasePart?
+		if p then
+			p.Anchored = false
+			local w = Instance.new("WeldConstraint")
+			w.Part0, w.Part1 = body, p
+			w.Parent = body
+		end
+	end
+	local hinge = (m:GetAttribute("Hinge") or 0.4) * scale
+	return { model = m, body = body, tail = tail, bodyRel = body.CFrame, tailRel = tail.CFrame, hinge = hinge, offset = Vector3.zero, phase = 0 }
+end
+
+local function zoneTarget(i: number, loner: boolean): Vector3
 	local b = Config.Biomes[i]
 	local half = Config.MAP_HALF_WIDTH - 30
-	local top = math.min(b.floorY + 18, Config.WATER_Y - 4)
-	local yLow = b.floorY + 3
+	local top = math.min(b.floorY + (if loner then 8 else 18), Config.WATER_Y - 4)
+	local yLow = b.floorY + (if loner then 2 else 3)
 	if b.cave then
 		top = math.min(top, b.floorY + 14)
 	end
 	return Vector3.new(math.random() * 2 * half - half, yLow + math.random() * math.max(1, top - yLow), b.zEnd + 20 + math.random() * math.max(1, b.zStart - b.zEnd - 60))
 end
 
-local function schoolTints(i: number): { Color3 }
+local function zoneColors(i: number): ({ Color3 }, { Color3 })
 	local sets = ReefModels.Zones[Config.Biomes[i].name]
-	local p = sets and ReefModels.Palettes[sets[1]]
+	local p = sets and ReefModels.Palettes[sets[math.random(1, #sets)]]
 	if not p then
-		return { Color3.fromRGB(255, 160, 120) }
+		return { Color3.fromRGB(255, 160, 120) }, { Color3.fromRGB(255, 246, 236) }
 	end
-	return { color(p.Coral), color(p.CoralTip), color(p.Anemone), color(p.Mantle), color(p.Star) }
+	return { color(p.Coral), color(p.CoralTip), color(p.Anemone), color(p.Mantle), color(p.Star), color(p.Crust) },
+		{ color(p.CoralTip), color(p.Pearl), color(p.StarDots), color(p.Bulb), Color3.fromRGB(255, 246, 236) }
 end
 
-local function fillSchools(i: number)
-	local want = if low then 2 else 5
-	local tints = schoolTints(i)
-	for k = 1, want do
-		local s = schools[k]
-		if not s then
-			s = { fish = {}, pos = zoneTarget(i), vel = Vector3.zero, target = zoneTarget(i), biome = i }
-			schools[k] = s
-		end
-		if s.biome ~= i or #s.fish == 0 then
-			for _, f in s.fish do
-				f.body:Destroy()
-				f.tail:Destroy()
-			end
-			table.clear(s.fish)
-			s.biome = i
-			s.pos, s.target = zoneTarget(i), zoneTarget(i)
-			local tint = tints[math.random(1, #tints)]
-			local size = 0.8 + math.random() * 0.7
-			for _ = 1, math.random(7, 12) do
-				local sc = size * (0.85 + math.random() * 0.3)
-				local body, tail = newFish(tint, sc)
-				body.Parent, tail.Parent = fishFolder, fishFolder
-				table.insert(s.fish, {
-					body = body,
-					tail = tail,
-					offset = Vector3.new(math.random() * 6 - 3, math.random() * 2.4 - 1.2, math.random() * 6 - 3),
-					scale = sc,
-					phase = math.random() * 10,
-				})
-			end
-		end
+local function destroySchool(s: School)
+	for _, f in s.fish do
+		f.model:Destroy()
 	end
-	for k = #schools, want + 1, -1 do
-		for _, f in schools[k].fish do
-			f.body:Destroy()
-			f.tail:Destroy()
-		end
-		table.remove(schools, k)
+	table.clear(s.fish)
+end
+
+local function makeSchool(i: number, loner: boolean): School
+	local tints, accents = zoneColors(i)
+	local species = if loner then LONERS[math.random(1, #LONERS)] else SCHOOLERS[math.random(1, #SCHOOLERS)]
+	local slim = species == "Minnow" or species == "Needle"
+	local n = if loner then 1 elseif slim then math.random(10, 16) else math.random(5, 9)
+	if low and not loner then
+		n = math.max(3, math.floor(n * 0.6))
 	end
+	local size = if loner then 0.9 + math.random() * 0.5 elseif slim then 0.6 + math.random() * 0.35 else 0.7 + math.random() * 0.45
+	local tint = tints[math.random(1, #tints)]
+	local accent = accents[math.random(1, #accents)]
+	for _ = 1, 4 do
+		if accent ~= tint then
+			break
+		end
+		accent = accents[math.random(1, #accents)]
+	end
+	local spread = 1.2 + math.sqrt(n) * 1.1
+	local s: School = {
+		fish = {},
+		pos = zoneTarget(i, loner),
+		vel = Vector3.zero,
+		target = zoneTarget(i, loner),
+		biome = i,
+		loner = loner,
+		speed = if loner then 3 elseif slim then 8 else 6,
+		wob = if loner then 0.3 else 0.7,
+		shown = false, -- hidden until the first frame moves it into place
+	}
+	for _ = 1, n do
+		local sc = size * (0.85 + math.random() * 0.3)
+		local f = kitFish(species, tint, accent, sc) or boxFish(tint, sc)
+		if not loner then
+			local a = math.random() * 2 * math.pi
+			local r = spread * math.sqrt(math.random())
+			f.offset = Vector3.new(math.cos(a) * r, (math.random() - 0.5) * spread * 0.5, math.sin(a) * r)
+		end
+		f.phase = math.random() * 10
+		for _, p in f.model:GetChildren() do
+			if p:IsA("BasePart") then
+				p.LocalTransparencyModifier = 1
+			end
+		end
+		f.model.Parent = fishFolder
+		table.insert(s.fish, f)
+	end
+	return s
 end
 
 local function clearSchools()
 	for _, s in schools do
-		for _, f in s.fish do
-			f.body:Destroy()
-			f.tail:Destroy()
-		end
+		destroySchool(s)
 	end
 	table.clear(schools)
+end
+
+local function hasReefs(i: number): boolean
+	local map = workspace:FindFirstChild("Map")
+	local area = map and map:FindFirstChild("Biomes") and map.Biomes:FindFirstChild("Biome" .. i)
+	return area ~= nil and area:FindFirstChild("Reefs") ~= nil
+end
+
+-- how many schools / loners each zone near you should have
+local function wanted(here: number): { [string]: number }
+	local out = {}
+	out[here .. ":s"] = if low then 4 else 10
+	out[here .. ":l"] = if low then 2 else 6
+	if not low then
+		for _, j in { here - 1, here + 1 } do
+			local b = Config.Biomes[j]
+			if b and b.world == Config.Biomes[here].world and hasReefs(j) then
+				out[j .. ":s"] = 4
+				out[j .. ":l"] = 2
+			end
+		end
+	end
+	return out
+end
+
+local function syncSchools(here: number?)
+	if not here then
+		clearSchools()
+		return
+	end
+	local want = wanted(here)
+	local have: { [string]: number } = {}
+	for k = #schools, 1, -1 do
+		local s = schools[k]
+		local key = s.biome .. (if s.loner then ":l" else ":s")
+		have[key] = (have[key] or 0) + 1
+		if have[key] > (want[key] or 0) then
+			destroySchool(s)
+			table.remove(schools, k)
+			have[key] -= 1
+		end
+	end
+	for key, n in want do
+		local i = tonumber(key:match("^(%-?%d+)")) :: number
+		local loner = key:sub(-1) == "l"
+		for _ = (have[key] or 0) + 1, n do
+			table.insert(schools, makeSchool(i, loner))
+		end
+	end
 end
 
 local currentBiome: number? = nil
 local function updateBiome()
 	local cam = workspace.CurrentCamera
 	local p = cam and cam.CFrame.Position
-	local i = p and p.Y < Config.WATER_Y - 1 and Config.biomeAtZ(p.Z) or nil
-	-- only the zones that have reefs get fish
-	if i then
-		local map = workspace:FindFirstChild("Map")
-		local area = map and map:FindFirstChild("Biomes") and map.Biomes:FindFirstChild("Biome" .. i)
-		if not (area and area:FindFirstChild("Reefs")) then
-			i = nil
-		end
+	local i: number? = nil
+	-- underwater, or just above the sea / on the beach looking out (fish show through the water)
+	if p and p.Y < Config.WATER_Y + 60 then
+		i = Config.biomeAtZ(p.Z) or Config.biomeAtZ(p.Z - 60)
+	end
+	if i and not hasReefs(i) then
+		i = nil
 	end
 	if i ~= currentBiome then
 		currentBiome = i
-		if i then
-			fillSchools(i)
-		else
-			clearSchools()
-		end
+		syncSchools(i)
 	end
 end
 
@@ -312,23 +427,61 @@ RunService.Heartbeat:Connect(function(dt)
 			l.Brightness = base * (0.75 + 0.25 * math.sin(t * 1.7 + base * 3))
 		end
 	end
+	local cam = workspace.CurrentCamera
+	local camPos = if cam then cam.CFrame.Position else Vector3.zero
+	local char = Players.LocalPlayer.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local rp = root and root.Position
+	local half = Config.MAP_HALF_WIDTH - 10
 	for _, s in schools do
+		local b = Config.Biomes[s.biome]
 		local to = s.target - s.pos
-		if to.Magnitude < 6 then
-			s.target = zoneTarget(s.biome)
+		if to.Magnitude < 5 then
+			s.target = zoneTarget(s.biome, s.loner)
+			to = s.target - s.pos
 		end
-		local want = to.Unit * 7
-		s.vel = s.vel:Lerp(want, math.min(1, dt * 0.8))
-		s.pos += s.vel * dt
-		local dir = if s.vel.Magnitude > 0.1 then s.vel.Unit else Vector3.new(0, 0, -1)
+		local want = to.Unit * s.speed
+		local rate = 0.8
+		if rp then
+			local away = s.pos - rp
+			if away.Magnitude < SCARE then
+				-- dart away from the player, then pick somewhere new to go
+				want = (if away.Magnitude > 0.1 then away.Unit else Vector3.xAxis) * s.speed * 2.5
+				rate = 4
+				s.target = zoneTarget(s.biome, s.loner)
+			end
+		end
+		s.vel = s.vel:Lerp(want, math.min(1, dt * rate))
+		local np = s.pos + s.vel * dt
+		s.pos = Vector3.new(math.clamp(np.X, -half, half), math.clamp(np.Y, b.floorY + 1.5, Config.WATER_Y - 2.5), np.Z)
+		local show = (s.pos - camPos).Magnitude < FAR
+		if show ~= s.shown then
+			s.shown = show
+			for _, f in s.fish do
+				for _, p in f.model:GetChildren() do
+					if p:IsA("BasePart") then
+						p.LocalTransparencyModifier = if show then 0 else 1
+					end
+				end
+			end
+		end
+		if not show then
+			continue
+		end
+		local v = s.vel
+		local dir = Vector3.new(v.X, v.Y * 0.4, v.Z)
+		dir = if dir.Magnitude > 0.05 then dir.Unit else -Vector3.zAxis
+		local head = CFrame.lookAt(Vector3.zero, dir)
+		local beat = 5 + s.vel.Magnitude * 0.8
 		for _, f in s.fish do
-			local wob = Vector3.new(math.sin(t * 1.3 + f.phase) * 0.8, math.sin(t * 0.9 + f.phase * 2) * 0.4, math.cos(t * 1.1 + f.phase) * 0.8)
-			local pos = s.pos + f.offset + wob
-			local cf = CFrame.lookAt(pos, pos + dir)
+			local wob = Vector3.new(math.sin(t * 1.3 + f.phase) * s.wob, math.sin(t * 0.9 + f.phase * 2) * s.wob * 0.5, math.cos(t * 1.1 + f.phase) * s.wob)
+			local pos = s.pos + head:VectorToWorldSpace(f.offset) + wob
+			local wig = math.sin(t * beat + f.phase) * 0.55
+			local cf = CFrame.lookAt(pos, pos + dir) * CFrame.Angles(0, -wig * 0.12, 0)
 			table.insert(parts, f.body)
-			table.insert(cfs, cf)
+			table.insert(cfs, cf * f.bodyRel)
 			table.insert(parts, f.tail)
-			table.insert(cfs, cf * CFrame.new(0, 0, 0.9 * f.scale) * CFrame.Angles(0, math.sin(t * 9 + f.phase) * 0.6, 0))
+			table.insert(cfs, cf * CFrame.new(0, 0, f.hinge) * CFrame.Angles(0, wig, 0) * CFrame.new(0, 0, -f.hinge) * f.tailRel)
 		end
 	end
 	if #parts > 0 then
