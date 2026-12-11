@@ -27,6 +27,7 @@ function SpeedService.refresh(player: Player)
 		return -- mini-games give everyone the same speed (MiniGameService/Powerups)
 	end
 	local ws = Config.walkSpeed(profile.speed)
+	ws *= 1 + (Net.perks(profile).speed or 0) -- Boat Speed perk (followed fish, capped)
 	if player:GetAttribute("Carrying") then
 		ws *= Config.CARRY_SLOW
 	end

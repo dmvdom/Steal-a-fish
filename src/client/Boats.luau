@@ -163,7 +163,8 @@ end
 
 -- The egg under the sub (flat distance), and whether it's within the claw's reach up/down.
 local function nearestEgg(pos: Vector3): (Model?, boolean)
-	local best, bestD, reach = nil, B.GRAB_RADIUS, false
+	-- Claw Reach perk: the server sets PerkClaw (Shared/FishPerks); it also checks the grab
+	local best, bestD, reach = nil, B.GRAB_RADIUS * (1 + (Players.LocalPlayer:GetAttribute("PerkClaw") or 0)), false
 	for _, m in clamFolder:GetChildren() do
 		if m:IsA("Model") and m.PrimaryPart then
 			local p = m:GetPivot().Position

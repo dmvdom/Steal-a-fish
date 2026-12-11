@@ -70,7 +70,13 @@ local function onTouch(zone: number, shell: Shell, hit: BasePart)
 		return
 	end
 	shell.taken = true
-	local amount = math.min(shell.value, room)
+	local value = shell.value
+	-- Shell Luck perk: a chance at +1 bonus Seashell (followed fish, capped; still inside the daily pouch)
+	local luck = Net.perks(profile).shells
+	if luck and math.random() < luck then
+		value += 1
+	end
+	local amount = math.min(value, room)
 	profile.gems += amount -- earned Seashells (gemsBought untouched)
 	profile.shellToday = (profile.shellToday or 0) + amount
 	Net.Fx:FireAllClients("shell", shell.hitbox.Position, Color3.fromRGB(255, 190, 170), amount)

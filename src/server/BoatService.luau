@@ -419,7 +419,10 @@ function BoatService.grab(player: Player)
 	if player:GetAttribute("PlotIndex") == nil then
 		return Net.notify(player, "Claim a base first!", GOLD, "big")
 	end
-	local spot, eggPos = ClamService.findGrabbable(b.root.Position, B.GRAB_RADIUS)
+	-- Claw Reach perk (followed fish, capped in Shared/FishPerks)
+	local profile = DataService.get(player)
+	local radius = B.GRAB_RADIUS * (1 + (if profile then Net.perks(profile).claw or 0 else 0))
+	local spot, eggPos = ClamService.findGrabbable(b.root.Position, radius)
 	if not spot or not eggPos then
 		return Net.notify(player, "Sail right over an egg, then GRAB", GOLD)
 	end
@@ -438,7 +441,7 @@ function BoatService.grab(player: Player)
 		if spot.clam ~= egg or not egg or not egg.Parent then
 			return Net.notify(player, "Too slow, someone else got it!", RED)
 		end
-		if (flat(b.root.Position) - flat(eggPos)).Magnitude > B.GRAB_RADIUS + 9 then
+		if (flat(b.root.Position) - flat(eggPos)).Magnitude > radius + 9 then
 			return Net.notify(player, "The claw missed! Hold still over the egg", RED)
 		end
 		ClamService.trySteal(player, spot)

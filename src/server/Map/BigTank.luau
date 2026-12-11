@@ -366,4 +366,104 @@ function BigTank.applySkin(plot: Model, id: string?): boolean
 	return true
 end
 
+---------------------------------------------------------------------------
+-- Fish tank themes (shared/FishPerks.luau Themes): a rare fish in the Big Tank tints the Water,
+-- recolours the TankLight, adds sparkles and a badge. Works on top of any skin (Water and
+-- TankLight are kept by every skin). nil restores the stock look.
+---------------------------------------------------------------------------
+local FishPerks = require(game:GetService("ReplicatedStorage").Shared.FishPerks)
+
+local function rgb(t: { number }): Color3
+	return Color3.fromRGB(t[1], t[2], t[3])
+end
+
+function BigTank.applyTheme(plot: Model, theme: string?)
+	local tank = plot:FindFirstChild("BigTank") :: Model?
+	local water = tank and tank:FindFirstChild("Water") :: BasePart?
+	if not tank or not water then
+		return
+	end
+	if (tank:GetAttribute("FishTheme") or "") == (theme or "") then
+		return
+	end
+	tank:SetAttribute("FishTheme", theme)
+	local lightPart = tank:FindFirstChild("TankLight")
+	local light = lightPart and lightPart:FindFirstChildOfClass("PointLight")
+	if water:GetAttribute("StockColor") == nil then
+		water:SetAttribute("StockColor", water.Color)
+		water:SetAttribute("StockWaterT", water.Transparency)
+		if light then
+			water:SetAttribute("StockLight", light.Color)
+		end
+	end
+	for _, name in { "ThemeFx", "ThemeBadge" } do
+		local old = water:FindFirstChild(name)
+		if old then
+			old:Destroy()
+		end
+	end
+	local def = theme and FishPerks.Themes[theme]
+	-- the glass panes (stock or skin) are what you actually see: tint them too
+	for _, d in tank:GetDescendants() do
+		if d:IsA("BasePart") and (d.Name == "Glass" or d.Name == "SideGlass") then
+			if d:GetAttribute("ThemeStockColor") == nil then
+				d:SetAttribute("ThemeStockColor", d.Color)
+			end
+			local stock = d:GetAttribute("ThemeStockColor") :: Color3
+			d.Color = if def then stock:Lerp(rgb(def.water), 0.75) else stock
+		end
+	end
+	if not def then
+		water.Color = water:GetAttribute("StockColor") :: Color3
+		water.Transparency = water:GetAttribute("StockWaterT") :: number
+		if light then
+			light.Color = (water:GetAttribute("StockLight") or light.Color) :: Color3
+			light.Brightness = 1.2
+		end
+		return
+	end
+	water.Color = rgb(def.water)
+	water.Transparency = 0.7
+	if light then
+		light.Color = rgb(def.glow)
+		light.Brightness = 2
+	end
+	local fx = Instance.new("ParticleEmitter")
+	fx.Name = "ThemeFx"
+	fx.Color = ColorSequence.new(rgb(def.sparkle))
+	fx.LightEmission = 1
+	fx.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(0.5, 0.35), NumberSequenceKeypoint.new(1, 0) })
+	fx.Transparency = NumberSequence.new(0.2)
+	fx.Lifetime = NumberRange.new(2, 4)
+	fx.Speed = NumberRange.new(0.5, 1.5)
+	fx.SpreadAngle = Vector2.new(180, 180)
+	fx.Rate = 10
+	fx.Parent = water
+	local badge = Instance.new("BillboardGui")
+	badge.Name = "ThemeBadge"
+	badge.Size = UDim2.fromOffset(170, 30)
+	-- low on the front glass (the Header sign covers the top edge)
+	badge.StudsOffsetWorldSpace = Vector3.new(0, -water.Size.Y / 2 + 2.5, -water.Size.Z / 2 - 0.8)
+	badge.MaxDistance = 90
+	badge.AlwaysOnTop = false
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundColor3 = Color3.fromRGB(15, 25, 45)
+	label.BackgroundTransparency = 0.25
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.TextColor3 = rgb(def.glow)
+	label.Text = "✨ " .. def.label
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.Parent = label
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = rgb(def.glow)
+	stroke.Thickness = 1.5
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Parent = label
+	label.Parent = badge
+	badge.Parent = water
+end
+
 return BigTank

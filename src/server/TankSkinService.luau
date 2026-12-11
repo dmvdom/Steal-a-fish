@@ -181,6 +181,11 @@ local function refresh(player: Player)
 	end
 	shownOn[player] = plot
 	showOn(plot, profile.tankSkin, player)
+	local tank = plot:FindFirstChild("BigTank")
+	if tank then
+		tank:SetAttribute("FishTheme", nil) -- a new skin has untinted glass: theme it again
+	end
+	pcall(BigTank.applyTheme, plot, Net.tankTheme(profile))
 	refreshBoard()
 end
 TankSkinService.refresh = refresh
@@ -282,9 +287,37 @@ Players.PlayerRemoving:Connect(function(player)
 	shownOn[player] = nil
 	if plot then
 		showOn(plot, nil, nil)
+		pcall(BigTank.applyTheme, plot, nil)
 	end
 	refreshBoard()
 end)
+
+-- Fish tank themes follow what's in the Big Tank (applyTheme does nothing when it's unchanged).
+task.spawn(function()
+	while true do
+		task.wait(2)
+		for player, plot in shownOn do
+			local profile = DataService.get(player)
+			if profile and plot.Parent then
+				pcall(BigTank.applyTheme, plot, Net.tankTheme(profile))
+			end
+		end
+	end
+end)
+
+-- Big Tank menu toggle: show the fish theme or keep just the bought skin.
+function TankSkinService.setFishTheme(player: Player, on: any)
+	local profile = DataService.get(player)
+	if not profile or type(on) ~= "boolean" then
+		return
+	end
+	profile.fishTheme = on
+	local plot = shownOn[player]
+	if plot then
+		pcall(BigTank.applyTheme, plot, Net.tankTheme(profile))
+	end
+	Net.dirty(player)
+end
 task.delay(5, refreshBoard)
 
 return TankSkinService

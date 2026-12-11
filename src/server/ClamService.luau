@@ -15,6 +15,7 @@ local FishBuilder = require(Shared.FishBuilder)
 local ClamBuilder = require(Shared.ClamBuilder)
 local DataService = require(script.Parent.DataService)
 local Net = require(script.Parent.Net)
+local FishPerks = require(Shared.FishPerks)
 
 local ClamService = {}
 
@@ -47,13 +48,14 @@ type Guardian = {
 type Nest = { biome: number, home: CFrame, spots: { any }, guardian: Guardian?, boss: string? }
 type Spot = { part: BasePart, nest: Nest, biome: number, clam: Model?, rarity: string?, variant: string?, respawnAt: number }
 type Carry = { rarity: string, variant: string, chased: boolean, biome: number, nest: Nest?, world: number }
-type Chase = { guardian: Guardian, speed: number, start: number, delay: number }
+type Chase = { guardian: Guardian, speed: number, start: number, delay: number, shield: number?, shieldUntil: number? }
 
 local nests: { Nest } = {}
 local spots: { Spot } = {}
 local guardians: { Guardian } = {}
 local carries: { [Player]: Carry } = {}
 local chases: { [Player]: Chase } = {}
+local shieldReady: { [Player]: number } = {} -- Shield perk cooldown (os.clock)
 local dropped: { Spot } = {} -- eggs dropped in the sea (caught or the Drop button), grabbable again
 
 ---------------------------------------------------------------------------
@@ -342,7 +344,10 @@ local function startChase(player: Player, nest: Nest)
 		speed *= Config.Boats.TUTORIAL_GUARD
 		delay += Config.Boats.TUTORIAL_DELAY
 	end
-	chases[player] = { guardian = g, speed = speed, start = os.clock(), delay = delay }
+	-- Stealth perk: the guardian takes longer to wake up (followed fish, capped)
+	local perks = if profile then Net.perks(profile) else {}
+	delay *= 1 + (perks.stealth or 0)
+	chases[player] = { guardian = g, speed = speed, start = os.clock(), delay = delay, shield = perks.shield }
 	Net.Chase:FireClient(player, "start", { biome = nest.biome, speed = speed, guardian = g.part, species = g.species })
 end
 
@@ -557,6 +562,19 @@ RunService.Heartbeat:Connect(function(dt)
 			end
 			local delta = target - g.pos
 			local dist = delta.Magnitude
+			if dist <= g.reach and chase.shieldUntil and os.clock() < chase.shieldUntil then
+				face(g, target)
+				continue -- Shield perk: bounces off you
+			end
+			if dist <= g.reach and chase.shield and os.clock() >= (shieldReady[player] or 0) then
+				-- Shield perk: the first hit is blocked for a few seconds (60 s cooldown)
+				chase.shieldUntil = os.clock() + chase.shield
+				shieldReady[player] = os.clock() + FishPerks.SHIELD_COOLDOWN
+				player:SetAttribute("ShieldUntil", workspace:GetServerTimeNow() + chase.shield)
+				Net.notify(player, string.format("🛡 Shield! %ss to get away", tostring(chase.shield)), Color3.fromRGB(130, 230, 255), "big")
+				face(g, target)
+				continue
+			end
 			if dist <= g.reach then
 				-- clients play the guardian's attack (box-mobs have a Blender "Attack" clip)
 				g.part:SetAttribute("Attacks", (g.part:GetAttribute("Attacks") or 0) + 1)

@@ -9,6 +9,7 @@ local FishBuilder = require(Shared.FishBuilder)
 local Decor = require(Shared.Decor)
 local TankSkins = require(Shared.TankSkins)
 local ClamBuilder = require(Shared.ClamBuilder)
+local FishPerks = require(Shared.FishPerks)
 local Ui = require(script.Parent.Ui)
 local Store = require(script.Parent.Store)
 local Hud = require(script.Parent.Hud)
@@ -79,6 +80,37 @@ local function fishViewport(props: { [string]: any }, fishName: string, mutation
 	return Ui.viewport(props, m, { yaw = yaw, pitch = pitch, zoom = 1.75, lift = 0.15, silhouette = silhouette })
 end
 
+-- Perk / tank-theme pills on a fish card (Shared/FishPerks). `bottom` = y of the lowest pill.
+local function perkPills(card: Instance, spec, bottom: number, width: UDim)
+	local lines = {}
+	local perk = FishPerks.label(spec)
+	if perk then
+		table.insert(lines, { perk, Color3.fromRGB(255, 220, 90) })
+	end
+	local theme = FishPerks.themeLabel(spec)
+	if theme then
+		table.insert(lines, { theme, Color3.fromRGB(150, 230, 255) })
+	end
+	for i, line in lines do
+		local y = bottom - (#lines - i) * 22
+		local pill = Ui.new("TextLabel", {
+			Name = "PerkPill",
+			Position = UDim2.new(0, 6, 0, y),
+			Size = UDim2.new(width.Scale, width.Offset, 0, 20),
+			BackgroundColor3 = Color3.fromRGB(15, 25, 45),
+			BackgroundTransparency = 0.2,
+			Font = Enum.Font.FredokaOne,
+			Text = line[1],
+			TextColor3 = line[2],
+			TextScaled = true,
+			ZIndex = 6,
+			Parent = card,
+		})
+		Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = pill })
+		Ui.new("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 2), Parent = pill })
+	end
+end
+
 local function clear(scroll: Instance)
 	for _, c in scroll:GetChildren() do
 		if not c:IsA("UIGridLayout") and not c:IsA("UIListLayout") and not c:IsA("UIPadding") then
@@ -113,6 +145,12 @@ do
 	local followChip, followText = Ui.chip({ Position = UDim2.fromOffset(168, 11), Size = UDim2.fromOffset(150, 34), Parent = bar }, "⭐", "", T.GOLD)
 	local actions = Ui.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.new(1, -340, 0, 40), Parent = bar })
 	Ui.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = actions })
+	-- fish tank theme on/off (only shown when a theme fish is in the Big Tank)
+	local themeBtn = Ui.button({ LayoutOrder = 0, Size = UDim2.fromOffset(130, 40), Text = "Theme: On", Visible = false, Parent = actions }, T.SKY, function()
+		if Store.state then
+			Store.request("TankSkin", "fishTheme", not Store.state.fishTheme)
+		end
+	end)
 	local sellInv = Ui.button({ LayoutOrder = 1, Size = UDim2.fromOffset(120, 40), Text = "Sell all", Parent = actions }, T.RED, function()
 		Store.request("SellInventory")
 	end)
@@ -159,6 +197,19 @@ do
 		tabs.text("tank", string.format("Big Tank  %d/%d", nTank, state.bigTankCap or 0))
 		tabs.text("inv", string.format("Inventory  %d/%d", nInv, state.invCap or 0))
 		sellInv.Visible = fishTab == "inv"
+		local tankSpecs = {}
+		for _, f in fish do
+			local spec = f.where == "tank" and Config.FishByName[f.name]
+			if spec then
+				table.insert(tankSpecs, spec)
+			end
+		end
+		local themeId = FishPerks.themeOf(tankSpecs)
+		themeBtn.Visible = fishTab == "tank" and themeId ~= nil
+		if themeId then
+			themeBtn.Text = if state.fishTheme then "🎨 Theme: On" else "🎨 Theme: Off"
+			Ui.tint(themeBtn, if state.fishTheme then T.SKY else T.GREY)
+		end
 		local cost = if fishTab == "tank" then state.bigTankCost else state.invCost
 		local level = if fishTab == "tank" then state.bigTankLevel else state.invLevel
 		if cost then
@@ -230,6 +281,7 @@ do
 					Ui.stroke(2).Parent = star
 					Ui.icon({ Size = UDim2.fromScale(0.8, 0.8), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 5, Parent = star }, "⭐")
 				end
+				perkPills(card, spec, 94, UDim.new(1, -46))
 				Ui.label({ Position = UDim2.fromOffset(8, 120), Size = UDim2.new(1, -16, 0, 24), Text = entry.name, TextColor3 = color:Lerp(T.CREAM, 0.25), Parent = card })
 				local inTank = fishTab == "tank"
 				local chip = Ui.chip({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 146), Size = UDim2.fromOffset(120, 24), Parent = card }, "💵", Format.cash(entry.income) .. "/s", if inTank then T.CASH else T.GREY:Lerp(T.CREAM, 0.4))
@@ -731,6 +783,7 @@ do
 				local q = Ui.label({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(50, 50), Text = "?", TextColor3 = T.CREAM, ZIndex = 3, Parent = thumb })
 				local name = Ui.label({ Position = UDim2.fromOffset(6, 114), Size = UDim2.new(1, -12, 0, 26), Text = "???", Parent = card })
 				Ui.tag({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 146), Size = UDim2.fromOffset(100, 24), Parent = card }, string.upper(f.rarity), color)
+				perkPills(card, f, 88, UDim.new(1, -12))
 				cards[f.name] = { thumb = thumb, name = name, q = q, glow = glow, card = card, color = color }
 			end
 			applyFilter()

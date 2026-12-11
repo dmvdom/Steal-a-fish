@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local FishPerks = require(ReplicatedStorage.Shared.FishPerks)
 local DataService = require(script.Parent.DataService)
 
 local Net = {}
@@ -55,11 +56,45 @@ function Net.hasPass(profile, key: string): boolean
 	return profile ~= nil and profile.passes ~= nil and profile.passes[key] == true
 end
 
+-- Capped perk totals from the player's followed fish (Shared/FishPerks). Server-authoritative.
+function Net.perks(profile): { [string]: number }
+	local specs = {}
+	if profile and profile.equipped then
+		for _, id in profile.equipped do
+			local entry = profile.fish[id]
+			local spec = entry and Config.FishByName[entry.name]
+			if spec then
+				table.insert(specs, spec)
+			end
+		end
+	end
+	return FishPerks.total(specs)
+end
+
+-- The Big Tank theme from the fish in it (nil when none, or the player turned themes off).
+function Net.tankTheme(profile): string?
+	if not profile or profile.fishTheme == false then
+		return nil
+	end
+	local specs = {}
+	for _, f in profile.fish do
+		local spec = f.where == "tank" and Config.FishByName[f.name]
+		if spec then
+			table.insert(specs, spec)
+		end
+	end
+	return FishPerks.themeOf(specs)
+end
+
 -- Seconds an egg of this rarity takes to hatch for this player (Fast Hatch halves it).
 function Net.hatchTime(profile, rarity: string): number
 	local t = Config.Rarities[rarity].hatch
 	if Net.hasPass(profile, "FastHatch") then
 		t = math.ceil(t * Config.Store.HATCH_MULT)
+	end
+	local cut = Net.perks(profile).hatch
+	if cut then
+		t = math.ceil(t * (1 - cut))
 	end
 	return t
 end
@@ -78,6 +113,10 @@ function Net.hatchSecs(profile, entry): number
 	end
 	if Net.hasPass(profile, "FastHatch") then
 		t = math.ceil(t * Config.Store.HATCH_MULT)
+	end
+	local cut = Net.perks(profile).hatch
+	if cut then
+		t = math.ceil(t * (1 - cut))
 	end
 	return t
 end
@@ -146,6 +185,7 @@ function Net.totalIncome(profile): number
 	if Net.hasPass(profile, "VIP") then
 		mult *= 1 + Config.Store.VIP_INCOME
 	end
+	mult *= 1 + (Net.perks(profile).cash or 0)
 	return total * mult
 end
 
@@ -240,6 +280,9 @@ local function snapshot(player: Player, profile)
 		invBonus = Net.capOf(profile, "inv") - Config.invCap(il), -- Big Backpack slots
 		invCost = if il < Config.INV_MAX_LEVEL then Config.invCost(il) else nil,
 		equipped = profile.equipped,
+		perks = Net.perks(profile),
+		fishTheme = profile.fishTheme ~= false,
+		tankTheme = Net.tankTheme(profile),
 		discovered = profile.discovered,
 		potions = potions,
 		streak = profile.streak,

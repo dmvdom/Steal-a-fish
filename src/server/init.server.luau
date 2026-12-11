@@ -22,6 +22,7 @@ local TankSkinService = require(script.TankSkinService) -- Big Tank skins (skins
 local StoreService = require(script.StoreService) -- Robux store: passes + products (store chat)
 local SeashellService = require(script.SeashellService) -- rare Seashell pickups in the sea
 local BoatService = require(script.BoatService) -- boats, claw grabs, boat skins (boats chat)
+local PerkService = require(script.PerkService) -- fish perks (perks chat)
 local RunService = game:GetService("RunService")
 
 local lastRequest: { [Player]: number } = {}
@@ -31,6 +32,7 @@ local handlers = {}
 function handlers.Equip(player: Player, key: any)
 	if type(key) == "string" then
 		PlotService.toggleEquip(player, key)
+		PerkService.update(player) -- followed fish changed: perks + speed now
 	end
 end
 
@@ -216,6 +218,22 @@ function handlers.Debug(player: Player, what: any, arg: any)
 		StoreService.debugPass(player, arg, false)
 	elseif what == "product" then
 		StoreService.debugProduct(player, arg) -- arg = product key, e.g. "Gems150"
+	elseif what == "roll" then
+		-- arg = fish name: plays the hatch reveal for that fish (perks chat testing)
+		local spec = Config.FishByName[tostring(arg)]
+		if spec then
+			Net.Roll:FireClient(player, { fish = spec.name, rarity = spec.rarity, chance = Config.fishChance(spec.rarity, spec.name), mutation = "Normal", mutationOdds = 1, luck = 1, clam = spec.rarity, clamWorld = spec.world or 1, isNew = false, income = spec.income })
+		end
+	elseif what == "steal" then
+		-- steals the egg nearest the player (or arg = world position table) and starts a real chase
+		local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if hrp then
+			local spot, eggPos = ClamService.findGrabbable(hrp.Position, tonumber(arg) or 4000)
+			if spot and eggPos then
+				hrp.CFrame = CFrame.new(eggPos + Vector3.new(0, 3, 0))
+				ClamService.trySteal(player, spot)
+			end
+		end
 	elseif what == "trophy" then
 		TankSkinService.grantTrophy(player, tostring(arg)) -- arg = boss name, e.g. "Captain Clamjaw"
 	end
@@ -248,6 +266,8 @@ function handlers.TankSkin(player: Player, action: any, id: any)
 		TankSkinService.buy(player, id)
 	elseif action == "equip" then
 		TankSkinService.equip(player, id)
+	elseif action == "fishTheme" then
+		TankSkinService.setFishTheme(player, id) -- id = true/false
 	end
 end
 
