@@ -6,6 +6,8 @@
 #
 #   blender --background --factory-startup --python make_crown.py -- "<assets folder>"
 #
+# Uploaded Roblox Model asset (user's account, 2026-12-12): TopThiefCrown.glb = 136519532788295; the place keeps it
+# at ServerStorage.Cosmetics.TopThiefCrown (parts at the origin, front = -Z, band bottom at y = 0).
 # Writes assets/models/TopThiefCrown.glb, assets/previews/Crown_Preview.png, assets/blender/Crown.blend.
 import bpy, bmesh, math, os, sys
 from mathutils import Matrix, Vector

@@ -3,11 +3,12 @@
 --     OrderedDataStore of profile.stolen; ClamService counts each steal)
 --   * RICHEST: cash per second, FASTEST: Speed (players in this server)
 --   * WHAT'S ON: the next boss, the featured mini-game, the Loch Ness Monster's lair eggs
---   * the server's top thief wears a pirate hat
+--   * the server's top thief wears the pearl-and-coral crown
 -- The boards are built by Map/Plaza.luau; this only writes their rows.
 local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 
 local Format = require(ReplicatedStorage.Shared.Format)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -144,51 +145,96 @@ local function refreshAllTime()
 end
 
 ---------------------------------------------------------------------------
--- the pirate hat for the top thief in this server
+-- the crown for the top thief in this server: the pearl-and-coral TopThiefCrown (assets/blender/
+-- make_crown.py, asset 136519532788295), kept in the place at ServerStorage.Cosmetics.TopThiefCrown.
+-- Parts: Band, Coral, Pearls, Setting, Gem; coloured here, the gem glows and sparkles.
+-- (Still called ThiefHat in the character so the respawn code below finds it.)
 ---------------------------------------------------------------------------
 local hatOn: Player? = nil
+local GOLD_HAT = Color3.fromRGB(255, 205, 50)
+local CROWN_LOOK: { [string]: { Color3 | Enum.Material | number } } = {
+	Band = { Color3.fromRGB(255, 196, 64), Enum.Material.SmoothPlastic, 0.12 },
+	Setting = { Color3.fromRGB(240, 170, 40), Enum.Material.SmoothPlastic, 0.12 },
+	Coral = { Color3.fromRGB(255, 112, 96), Enum.Material.SmoothPlastic, 0 },
+	Pearls = { Color3.fromRGB(250, 244, 232), Enum.Material.SmoothPlastic, 0.2 },
+	Gem = { Color3.fromRGB(60, 235, 255), Enum.Material.Neon, 0 },
+}
+local CROWN_INNER = 1.56 -- the band's inside width in the template, studs
 
-local function makeHat(head: BasePart): Model
-	local m = Instance.new("Model")
-	m.Name = "ThiefHat"
-	local function part(size: Vector3, off: CFrame, color: Color3): BasePart
-		local p = Instance.new("Part")
-		p.Size = size
-		p.CFrame = head.CFrame * CFrame.new(0, 1.9, 0) * off
-		p.Color = color
-		p.Material = Enum.Material.SmoothPlastic
-		p.CanCollide = false
-		p.CanQuery = false
-		p.CanTouch = false
-		p.Massless = true
-		p.Parent = m
-		local w = Instance.new("WeldConstraint")
-		w.Part0 = head
-		w.Part1 = p
-		w.Parent = p
-		return p
+local function makeHat(head: BasePart): Model?
+	local folder = ServerStorage:FindFirstChild("Cosmetics")
+	local template = folder and folder:FindFirstChild("TopThiefCrown")
+	if not (template and template:IsA("Model")) then
+		warn("[LobbyService] ServerStorage.Cosmetics.TopThiefCrown is missing: no top-thief crown")
+		return nil
 	end
-	local black, gold = Color3.fromRGB(30, 28, 35), Color3.fromRGB(255, 205, 50)
-	part(Vector3.new(2.6, 0.3, 1.8), CFrame.new(), black)
-	part(Vector3.new(1.7, 0.9, 1.3), CFrame.new(0, 0.55, 0), black)
-	part(Vector3.new(1.75, 0.22, 1.35), CFrame.new(0, 0.25, 0), gold)
-	part(Vector3.new(0.5, 0.5, 0.12), CFrame.new(0, 0.55, -0.68), Color3.new(1, 1, 1))
-	part(Vector3.new(0.5, 0.3, 1.9), CFrame.new(1.2, 0.15, 0) * CFrame.Angles(0, 0, math.rad(25)), black)
-	part(Vector3.new(0.5, 0.3, 1.9), CFrame.new(-1.2, 0.15, 0) * CFrame.Angles(0, 0, math.rad(-25)), black)
+	local m = template:Clone()
+	m.Name = "ThiefHat"
+	-- fit the band round this head, sitting a little down over its top
+	local s = math.clamp(head.Size.X * 1.08 / CROWN_INNER, 0.5, 3)
+	m:ScaleTo(s)
+	m:PivotTo(head.CFrame * CFrame.new(0, head.Size.Y / 2 - 0.12 * s, 0))
+	local gem: BasePart? = nil
+	for _, p in m:GetChildren() do
+		if p:IsA("BasePart") then
+			local look = CROWN_LOOK[p.Name]
+			if look then
+				p.Color = look[1] :: Color3
+				p.Material = look[2] :: Enum.Material
+				p.Reflectance = look[3] :: number
+			end
+			p.Anchored = false
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.Massless = true
+			p.CastShadow = false
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = head
+			w.Part1 = p
+			w.Parent = p
+			if p.Name == "Gem" then
+				gem = p
+			end
+		end
+	end
+	if gem then
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromRGB(90, 230, 255)
+		light.Brightness = 1.4
+		light.Range = 7
+		light.Parent = gem
+		-- a subtle sparkle round the crown
+		local sp = Instance.new("ParticleEmitter")
+		sp.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		sp.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(120, 240, 255))
+		sp.LightEmission = 1
+		sp.Rate = 5
+		sp.Lifetime = NumberRange.new(0.5, 0.9)
+		sp.Speed = NumberRange.new(0.2, 0.6)
+		sp.SpreadAngle = Vector2.new(180, 180)
+		sp.Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(0.4, 0.28 * s),
+			NumberSequenceKeypoint.new(1, 0),
+		})
+		sp.Parent = gem
+	end
 	local bb = Instance.new("BillboardGui")
 	bb.Size = UDim2.fromOffset(140, 30)
-	bb.StudsOffset = Vector3.new(0, 1.6, 0)
+	bb.StudsOffset = Vector3.new(0, 1.9 * s, 0)
 	bb.MaxDistance = 120
 	local t = Instance.new("TextLabel")
 	t.Size = UDim2.fromScale(1, 1)
 	t.BackgroundTransparency = 1
 	t.Font = Enum.Font.FredokaOne
 	t.TextScaled = true
-	t.TextColor3 = gold
+	t.TextColor3 = GOLD_HAT
 	t.TextStrokeTransparency = 0
 	t.Text = "TOP THIEF"
 	t.Parent = bb
-	bb.Parent = m:GetChildren()[2]
+	bb.Adornee = m:FindFirstChild("Band") :: BasePart
+	bb.Parent = m
 	m.Parent = head.Parent
 	return m
 end
