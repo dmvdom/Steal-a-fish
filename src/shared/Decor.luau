@@ -12,12 +12,47 @@ Decor.CAPS = { deck = 40, tank = 20 }
 
 -- The items are the Blender decor kit (src/shared/DecorModels.luau, made by the assets chat).
 -- size = footprint in studs (x by z at rotation 0).
-local Kit = require(script.Parent.DecorModels)
+local Kit = table.clone(require(script.Parent.DecorModels))
+local Config0 = require(script.Parent.Config)
+for id, k in require(script.Parent.DecorModels2) do -- Decor Kit 2 (zone sets), once it's on sale
+	if Config0.Decor.Prices[id] then
+		Kit[id] = k
+	end
+end
 local Config = require(script.Parent.Config)
 
 Decor.Items = {}
 for id, k in Kit do
-	Decor.Items[id] = { name = k.display, zone = k.zone, size = Vector2.new(k.footprint[1], k.footprint[2]), model = k.model }
+	Decor.Items[id] = { name = k.display, zone = k.zone, size = Vector2.new(k.footprint[1], k.footprint[2]), model = k.model, set = k.set }
+end
+
+-- Decor sets (Kit 2): placing every item of a set shows its banner on the base sign.
+Decor.Sets = {}
+for id, k in Kit do
+	if k.set then
+		Decor.Sets[k.set] = Decor.Sets[k.set] or {}
+		table.insert(Decor.Sets[k.set], id)
+	end
+end
+
+-- Sets this player has complete among their placed decor (sorted names).
+function Decor.completeSets(placed: { any }): { string }
+	local have = {}
+	for _, e in placed do
+		have[e.id] = true
+	end
+	local done = {}
+	for set, ids in Decor.Sets do
+		local all = true
+		for _, id in ids do
+			all = all and have[id] == true
+		end
+		if all then
+			table.insert(done, set)
+		end
+	end
+	table.sort(done)
+	return done
 end
 -- Old ids from before the kit, renamed in saved data (DecorService.migrate).
 Decor.Alias = { BeachUmbrella = "UmbrellaChair" }

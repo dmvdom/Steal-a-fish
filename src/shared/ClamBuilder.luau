@@ -49,7 +49,7 @@ end
 local DESIGNS: { [string]: () -> Design } = {}
 
 DESIGNS.Common = function() -- Bubble Egg: see-through jelly egg with a tiny fish inside
-	local nx, ny = 7, 9
+	local nx, ny = 9, 9
 	local inside, surface, c = eggTester(nx, ny, 3.3)
 	return {
 		nx = nx, ny = ny + 2, nz = nx, vox = 0.55,
@@ -81,7 +81,7 @@ DESIGNS.Common = function() -- Bubble Egg: see-through jelly egg with a tiny fis
 end
 
 DESIGNS.Uncommon = function() -- Kelp Egg: speckled egg wrapped in kelp ribbons with a leaf on top
-	local nx, ny = 7, 9
+	local nx, ny = 9, 9
 	local inside, surface, c = eggTester(nx, ny, 3.3)
 	return {
 		nx = nx, ny = ny + 2, nz = nx, vox = 0.55,
@@ -239,7 +239,7 @@ DESIGNS.Legendary = function() -- Pearl Clam: giant open clam with a glowing pea
 end
 
 DESIGNS.Mythic = function() -- Magma Egg: obsidian egg split by glowing lava cracks
-	local nx, ny = 7, 10
+	local nx, ny = 9, 10
 	local inside, surface, c = eggTester(nx, ny, 3.4)
 	return {
 		nx = nx, ny = ny, nz = nx, vox = 0.55,
@@ -326,7 +326,7 @@ local WORLD_DESIGNS: { [number]: { [string]: () -> Design } } = { [2] = {}, [3] 
 local COSMIC, DREAM = WORLD_DESIGNS[2], WORLD_DESIGNS[3]
 
 COSMIC.Common = function() -- Stardust Egg: deep-blue glass egg full of twinkling stars
-	local nx, ny = 7, 9
+	local nx, ny = 9, 9
 	local inside, surface = eggTester(nx, ny, 3.3)
 	return {
 		nx = nx, ny = ny, nz = nx, vox = 0.55,
@@ -348,7 +348,7 @@ COSMIC.Common = function() -- Stardust Egg: deep-blue glass egg full of twinklin
 end
 
 COSMIC.Uncommon = function() -- Comet Egg: icy egg with a glowing comet streak wrapped round it
-	local nx, ny = 7, 10
+	local nx, ny = 9, 10
 	local inside, surface, c = eggTester(nx, ny, 3.3)
 	return {
 		nx = nx, ny = ny + 2, nz = nx, vox = 0.55,
@@ -385,7 +385,7 @@ COSMIC.Uncommon = function() -- Comet Egg: icy egg with a glowing comet streak w
 end
 
 COSMIC.Rare = function() -- Moon Shell: grey cratered moon-egg with a glowing crescent on top
-	local nx, ny = 9, 10
+	local nx, ny = 11, 10
 	local inside, surface, c = eggTester(nx, ny, 4.1)
 	return {
 		nx = nx, ny = ny + 1, nz = nx, vox = 0.48,
@@ -416,7 +416,7 @@ COSMIC.Rare = function() -- Moon Shell: grey cratered moon-egg with a glowing cr
 end
 
 COSMIC.Epic = function() -- Nebula Egg: swirling purple and pink gas bands that glow
-	local nx, ny = 9, 10
+	local nx, ny = 11, 10
 	local inside, surface, c = eggTester(nx, ny, 3.9)
 	return {
 		nx = nx, ny = ny, nz = nx, vox = 0.5,
@@ -469,7 +469,7 @@ COSMIC.Legendary = function() -- Saturn Clam: a banded planet with a tilted glow
 end
 
 COSMIC.Mythic = function() -- Supernova Egg: white-hot core bursting through an orange shell, rays on top
-	local nx, ny = 9, 10
+	local nx, ny = 11, 10
 	local inside, surface, c = eggTester(nx, ny, 3.9)
 	return {
 		nx = nx, ny = ny + 2, nz = nx, vox = 0.5,
@@ -534,7 +534,7 @@ COSMIC.Secret = function() -- Black Hole Egg: pitch-black egg wrapped in a blazi
 end
 
 DREAM.Common = function() -- Gumdrop Egg: squishy pink jelly egg with sugar sprinkles
-	local nx, ny = 7, 9
+	local nx, ny = 9, 9
 	local inside, surface = eggTester(nx, ny, 3.3)
 	return {
 		nx = nx, ny = ny, nz = nx, vox = 0.55,
@@ -555,7 +555,7 @@ DREAM.Common = function() -- Gumdrop Egg: squishy pink jelly egg with sugar spri
 end
 
 DREAM.Uncommon = function() -- Swirl Egg: candy-cane spiral stripes
-	local nx, ny = 7, 10
+	local nx, ny = 9, 10
 	local inside, surface, c = eggTester(nx, ny, 3.3)
 	return {
 		nx = nx, ny = ny, nz = nx, vox = 0.55,
@@ -606,7 +606,7 @@ DREAM.Rare = function() -- Candy Shell: a wrapped sweet with twisted wrapper end
 end
 
 DREAM.Epic = function() -- Glitch Egg: green / magenta checker egg with missing and drifting pixels
-	local nx, ny = 9, 10
+	local nx, ny = 11, 10
 	local inside, surface = eggTester(nx, ny, 3.9)
 	return {
 		nx = nx, ny = ny, nz = nx, vox = 0.5,
@@ -640,7 +640,7 @@ DREAM.Epic = function() -- Glitch Egg: green / magenta checker egg with missing 
 end
 
 DREAM.Legendary = function() -- Pixel Clam: a rainbow-striped pixel egg
-	local nx, ny = 9, 11
+	local nx, ny = 11, 11
 	local inside, surface = eggTester(nx, ny, 3.9)
 	local rainbow = { "R", "O", "Y", "G", "B", "P" }
 	return {
@@ -662,7 +662,7 @@ DREAM.Legendary = function() -- Pixel Clam: a rainbow-striped pixel egg
 end
 
 DREAM.Mythic = function() -- Prism Egg: clear crystal egg with rainbow facets
-	local nx, ny = 9, 11
+	local nx, ny = 11, 11
 	local inside, surface, c = eggTester(nx, ny, 3.9)
 	local facets = { "R", "Y", "G", "B", "P", "C" }
 	return {
@@ -815,6 +815,108 @@ function ClamBuilder.build(rarity: string, variant: string?, scale: number?, rin
 	model:SetAttribute("Rarity", rarity)
 	model:SetAttribute("Variant", variant or "Normal")
 	model:SetAttribute("World", world or 1)
+	return model
+end
+
+-- The egg for the hatch animation (Roll): the same voxels as build(), split into a jagged top cap
+-- and 5 side pieces that can burst apart. Voxels along the seams are single parts tagged
+-- "Crack" (0 = nearest the top) so the crack lines can spread over the shell before it breaks.
+-- Anchored, no welds: it is only ever drawn in a ViewportFrame.
+function ClamBuilder.buildCracking(rarity: string, world: number?): Model
+	local set = world and WORLD_DESIGNS[world]
+	local d = ((set and set[rarity]) or DESIGNS[rarity] or DESIGNS.Common)()
+	local nx, ny, nz, vox = d.nx, d.ny, d.nz, d.vox
+	local cx, cz = (nx + 1) / 2, (nz + 1) / 2
+	local model = Instance.new("Model")
+	model.Name = rarity .. "Egg"
+	local root = Instance.new("Part")
+	root.Name = "Root"
+	root.Size = Vector3.one
+	root.Transparency = 1
+	root.CanCollide = false
+	root.Anchored = true
+	root.CFrame = CFrame.new()
+	root.Parent = model
+	model.PrimaryPart = root
+
+	local function pieceOf(i: number, j: number, k: number): number
+		local a = math.atan2(k - cz, i - cx)
+		if j > ny * 0.62 + math.sin(a * 5) * 0.9 then
+			return 0 -- jagged top cap
+		end
+		local zig = if j % 2 == 0 then 0.22 else -0.22
+		return math.floor((a + math.pi + zig) / TAU * 5) % 5 + 1
+	end
+	local vals, pieces = {}, {}
+	local function key(i: number, j: number, k: number): number
+		return (j * 64 + i) * 64 + k
+	end
+	for j = 1, ny do
+		for i = 1, nx do
+			for k = 1, nz do
+				local v = d.fn(i, j, k)
+				if v then
+					vals[key(i, j, k)] = v
+					pieces[key(i, j, k)] = pieceOf(i, j, k)
+				end
+			end
+		end
+	end
+	local function isCrack(i: number, j: number, k: number): boolean
+		local p = pieces[key(i, j, k)]
+		for _, o in { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } } do
+			local q = pieces[key(i + o[1], j + o[2], k + o[3])]
+			if q and q ~= p and (q == 0 or (p ~= 0 and q > p)) then -- one voxel wide: only the lower-numbered side
+				return true
+			end
+		end
+		return false
+	end
+	local subs = {}
+	for p = 0, 5 do
+		local sub = Instance.new("Model")
+		sub.Name = "Piece"
+		sub.Parent = model
+		subs[p] = sub
+		Voxel.volume(sub, root, nx, ny, nz, vox, function(i, j, k)
+			local kk = key(i, j, k)
+			if pieces[kk] == p and not isCrack(i, j, k) then
+				return vals[kk]
+			end
+			return nil
+		end, d.palette, d.styles)
+	end
+	for j = 1, ny do
+		for i = 1, nx do
+			for k = 1, nz do
+				local kk = key(i, j, k)
+				local v = vals[kk]
+				if v and isCrack(i, j, k) then
+					local part = Voxel.makePart(subs[pieces[kk]], root, Vector3.one * vox, Vector3.new(i - cx, j - 0.5, k - cz) * vox, d.palette[v] or Color3.new(1, 0, 1), d.styles[v])
+					part:SetAttribute("Crack", (ny - j) + math.sqrt((i - cx) ^ 2 + (k - cz) ^ 2) * 0.5)
+				end
+			end
+		end
+	end
+	for _, x in model:GetDescendants() do
+		if x:IsA("WeldConstraint") then
+			x:Destroy()
+		elseif x:IsA("BasePart") then
+			x.Anchored = true
+		end
+	end
+	for _, sub in subs do
+		if #sub:GetChildren() == 0 then
+			sub:Destroy()
+		else
+			sub.WorldPivot = CFrame.new((sub:GetBoundingBox()).Position)
+		end
+	end
+	local light = Instance.new("PointLight")
+	light.Color = d.light
+	light.Range = 10
+	light.Brightness = 1.8
+	light.Parent = root
 	return model
 end
 

@@ -11,6 +11,7 @@ local Decor = require(Shared.Decor)
 local TankSkins = require(Shared.TankSkins)
 local ClamBuilder = require(Shared.ClamBuilder)
 local FishPerks = require(Shared.FishPerks)
+local Trails = require(Shared.Trails)
 local Ui = require(script.Parent.Ui)
 local Store = require(script.Parent.Store)
 local Hud = require(script.Parent.Hud)
@@ -402,6 +403,14 @@ do
 			local desc = item.desc .. (if left > 0 then "  (active " .. Format.time(left) .. ")" else "")
 			add(20 + i, "🧪", T.PURPLE, item.name, desc, Ui.SHELL .. " " .. item.price, buyColor(gems >= item.price, T.SKY), "potion:" .. item.id)
 		end
+		for i, id in Trails.Order do
+			local def = Trails.Defs[id]
+			local owned = state.trailsOwned and state.trailsOwned[id]
+			local worn = state.trail == id
+			local btn = if worn then "Take off" elseif owned then "Wear" else Ui.SHELL .. " " .. def.gems
+			local col = if worn then T.GREY elseif owned then T.GREEN else buyColor(gems >= def.gems, T.SKY)
+			add(30 + i, def.glyph, T.SKY, def.name, if worn then "Wearing it now" else "A trail behind you as you swim", btn, col, (if worn then "trailoff:" else "trail:") .. id)
+		end
 		local sig = ""
 		for _, a in rows do
 			sig ..= a[4] .. a[5] .. a[6] .. tostring(a[7]) .. "|"
@@ -414,6 +423,7 @@ do
 		header(0, "🔧", "BASE UPGRADES", MAIN_C)
 		header(10, "🔁", "REBIRTH", T.GOLD)
 		header(20, "🧪", "POTIONS  -  paid with Seashells you earn", T.PURPLE)
+		header(30, "🫧", "SWIM TRAILS  -  any Seashells", T.SKY)
 		for _, a in rows do
 			local act = a[8]
 			row(a[1], a[2], a[3], a[4], a[5], a[6], a[7], function()
@@ -431,6 +441,10 @@ do
 					Store.request("Rebirth")
 				elseif act:sub(1, 7) == "potion:" then
 					Store.request("BuyPotion", act:sub(8))
+				elseif act:sub(1, 6) == "trail:" then
+					ReplicatedStorage.Remotes.Trails:FireServer("buy", act:sub(7))
+				elseif act:sub(1, 9) == "trailoff:" then
+					ReplicatedStorage.Remotes.Trails:FireServer("equip", "none")
 				end
 			end)
 		end
@@ -809,9 +823,9 @@ Store.Changed:Connect(function(state)
 	end
 end)
 
-Hud.addMenuButton("Fish", "Fish", Color3.fromRGB(60, 170, 255), function()
+Ui.menuIcon(Hud.addMenuButton("Fish", "Fish", Color3.fromRGB(60, 170, 255), function()
 	Panels.toggle("Fish")
-end)
+end), "🐠")
 
 -- The Big Tank and Sell stand prompts in your base open the fish menu.
 game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt, who)
@@ -834,14 +848,14 @@ game:GetService("ProximityPromptService").PromptTriggered:Connect(function(promp
 	end
 	Panels.openFish(if prompt.Name == "SellPrompt" then "inv" else "tank")
 end)
-Hud.addMenuButton("Shop", "Shop", Color3.fromRGB(190, 90, 230), function()
+Ui.menuIcon(Hud.addMenuButton("Shop", "Shop", Color3.fromRGB(190, 90, 230), function()
 	Panels.toggle("Shop")
-end)
-Hud.addMenuButton("Index", "Index", Color3.fromRGB(40, 200, 180), function()
+end), Ui.ICONS.energy)
+Ui.menuIcon(Hud.addMenuButton("Index", "Index", Color3.fromRGB(40, 200, 180), function()
 	Panels.toggle("Index")
-end)
-Hud.addMenuButton("Home", "Home", Color3.fromRGB(255, 170, 50), function()
+end), Ui.ICONS.search)
+Ui.menuIcon(Hud.addMenuButton("Home", "Home", Color3.fromRGB(255, 170, 50), function()
 	Store.request("Home")
-end)
+end), "🏠")
 
 return Panels

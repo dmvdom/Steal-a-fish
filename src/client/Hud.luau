@@ -82,19 +82,17 @@ local CHEST_C = Color3.fromRGB(205, 130, 60)
 local chestPopup: Frame? = nil
 local chestBtn = Ui.button({ Name = "DailyChest", LayoutOrder = 999, Size = UDim2.fromOffset(84, 60), Text = "", Parent = menu }, CHEST_C)
 chestBtn:FindFirstChildOfClass("UIPadding"):Destroy()
-do -- a little voxel chest drawn with frames
-	local icon = Ui.new("Frame", { Name = "Icon", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 5), Size = UDim2.fromOffset(38, 30), Parent = chestBtn })
-	local function box(name: string, pos: UDim2, size: UDim2, color: Color3, z: number)
-		local f = Ui.new("Frame", { Name = name, BackgroundColor3 = color, BorderSizePixel = 0, Position = pos, Size = size, ZIndex = z, Parent = icon })
-		Ui.corner(3).Parent = f
-		Ui.stroke(2).Parent = f
-		return f
-	end
-	box("Body", UDim2.new(0, 0, 0.42, 0), UDim2.new(1, 0, 0.58, 0), Color3.fromRGB(150, 85, 40), 2)
-	box("Lid", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0.46, 0), Color3.fromRGB(185, 110, 55), 3)
-	Ui.new("Frame", { Name = "Band", BackgroundColor3 = Ui.T.GOLD, BorderSizePixel = 0, Position = UDim2.new(0.42, 0, 0, 0), Size = UDim2.new(0.16, 0, 1, 0), ZIndex = 4, Parent = icon })
-	box("Latch", UDim2.new(0.36, 0, 0.36, 0), UDim2.new(0.28, 0, 0.26, 0), Ui.T.GOLD, 5)
-end
+-- the gift icon from the Game UI Icon Pack (see Ui.ICONS)
+Ui.new("ImageLabel", {
+	Name = "Icon",
+	BackgroundTransparency = 1,
+	Image = Ui.ICONS.gift,
+	ScaleType = Enum.ScaleType.Fit,
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 2),
+	Size = UDim2.fromOffset(34, 32),
+	Parent = chestBtn,
+})
 local chestText = Ui.label({ Name = "Timer", Position = UDim2.new(0, 3, 1, -21), Size = UDim2.new(1, -6, 0, 17), Text = "", Parent = chestBtn })
 local chestDot = Ui.new("Frame", { Name = "Ready", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(20, 20), BackgroundColor3 = Color3.fromRGB(255, 70, 70), Visible = false, ZIndex = 6, Parent = chestBtn })
 Ui.corner(10).Parent = chestDot
@@ -513,7 +511,7 @@ task.spawn(function()
 		for id, expiry in potionExpiry do
 			local left = expiry - os.time()
 			if left > 0 then
-				table.insert(potionText, id .. " x2 " .. Format.time(left))
+				table.insert(potionText, (if id == "HatchRush" then "Hatch Rush " elseif id == "Repel" then "Repel " else id .. " x2 ") .. Format.time(left))
 			end
 		end
 		potionLabel.Text = table.concat(potionText, "   ")

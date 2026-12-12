@@ -64,6 +64,8 @@ local function defaultProfile()
 		shellToday = 0, -- Seashells picked up in the sea today (capped)
 		gear = nil, -- Swimming Gear worn on the boat (shared/SwimGear; GearShop.server)
 		gearOwned = {}, -- [gearId] = true
+		trail = nil, -- swim trail worn (shared/Trails; Trails.server)
+		trailsOwned = {}, -- [trailId] = true
 	}
 end
 

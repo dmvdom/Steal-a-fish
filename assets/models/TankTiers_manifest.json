@@ -2,6 +2,16 @@
  "version": 1,
  "models": {
   "TankTier2": {
+   "bboxMin": [
+    -32.1,
+    0.0,
+    -14.6
+   ],
+   "bboxMax": [
+    32.1,
+    22.03,
+    10.15
+   ],
    "parts": {
     "TierPlinth": {
      "color": [
@@ -15,13 +25,13 @@
      "fidelity": "Box",
      "tris": 44
     },
-    "TierPlinthTrim": {
+    "Glow": {
      "color": [
       255,
       140,
       120
      ],
-     "material": "SmoothPlastic",
+     "material": "Neon",
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
@@ -97,7 +107,7 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 44
+     "tris": 88
     },
     "LampCage": {
      "color": [
@@ -109,7 +119,7 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 88
+     "tris": 216
     },
     "Lamp": {
      "color": [
@@ -121,11 +131,21 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 44
+     "tris": 88
     }
    }
   },
   "TankTier3": {
+   "bboxMin": [
+    -32.1,
+    -0.1602,
+    -14.6
+   ],
+   "bboxMax": [
+    32.1,
+    24.15,
+    10.15
+   ],
    "parts": {
     "TierPlinth": {
      "color": [
@@ -139,13 +159,13 @@
      "fidelity": "Box",
      "tris": 44
     },
-    "TierPlinthTrim": {
+    "Glow": {
      "color": [
       90,
       220,
       200
      ],
-     "material": "SmoothPlastic",
+     "material": "Neon",
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
@@ -221,7 +241,7 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 44
+     "tris": 88
     },
     "LampCage": {
      "color": [
@@ -233,7 +253,7 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 88
+     "tris": 216
     },
     "Lamp": {
      "color": [
@@ -245,7 +265,7 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 44
+     "tris": 88
     },
     "Tower": {
      "color": [
@@ -310,6 +330,16 @@
    }
   },
   "TankTier4": {
+   "bboxMin": [
+    -32.1,
+    -0.0689,
+    -14.6
+   ],
+   "bboxMax": [
+    32.1,
+    30.15,
+    10.15
+   ],
    "parts": {
     "TierPlinth": {
      "color": [
@@ -323,13 +353,13 @@
      "fidelity": "Box",
      "tris": 44
     },
-    "TierPlinthTrim": {
+    "Glow": {
      "color": [
       255,
-      200,
-      70
+      210,
+      80
      ],
-     "material": "Foil",
+     "material": "Neon",
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
@@ -405,7 +435,7 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 44
+     "tris": 88
     },
     "LampCage": {
      "color": [
@@ -417,7 +447,7 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 88
+     "tris": 216
     },
     "Lamp": {
      "color": [
@@ -429,7 +459,7 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 44
+     "tris": 88
     },
     "Tower": {
      "color": [
@@ -578,6 +608,16 @@
    }
   },
   "TankTier5": {
+   "bboxMin": [
+    -32.5217,
+    -0.112,
+    -14.65
+   ],
+   "bboxMax": [
+    32.5217,
+    30.15,
+    10.15
+   ],
    "parts": {
     "TierPlinth": {
      "color": [
@@ -591,17 +631,17 @@
      "fidelity": "Box",
      "tris": 44
     },
-    "TierPlinthTrim": {
+    "Glow": {
      "color": [
-      255,
-      200,
-      70
+      150,
+      120,
+      255
      ],
-     "material": "Foil",
+     "material": "Neon",
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 44
+     "tris": 84
     },
     "Rope": {
      "color": [
@@ -673,7 +713,7 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 44
+     "tris": 88
     },
     "LampCage": {
      "color": [
@@ -685,7 +725,7 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 88
+     "tris": 216
     },
     "Lamp": {
      "color": [
@@ -697,7 +737,7 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 44
+     "tris": 88
     },
     "Tower": {
      "color": [
@@ -843,18 +883,6 @@
      "fidelity": "Box",
      "tris": 56
     },
-    "Glow": {
-     "color": [
-      150,
-      120,
-      255
-     ],
-     "material": "Neon",
-     "transparency": 0.0,
-     "collide": false,
-     "fidelity": "Box",
-     "tris": 84
-    },
     "JellyPost": {
      "color": [
       50,
@@ -894,6 +922,16 @@
    }
   },
   "TankTier6": {
+   "bboxMin": [
+    -32.5217,
+    0.0,
+    -15.65
+   ],
+   "bboxMax": [
+    32.5217,
+    36.3753,
+    10.6
+   ],
    "parts": {
     "TierPlinth": {
      "color": [
@@ -907,17 +945,17 @@
      "fidelity": "Box",
      "tris": 44
     },
-    "TierPlinthTrim": {
+    "Glow": {
      "color": [
-      255,
-      200,
-      70
+      120,
+      240,
+      255
      ],
-     "material": "Foil",
+     "material": "Neon",
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 44
+     "tris": 84
     },
     "Rope": {
      "color": [
@@ -989,7 +1027,7 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 44
+     "tris": 88
     },
     "LampCage": {
      "color": [
@@ -1001,7 +1039,7 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 88
+     "tris": 216
     },
     "Lamp": {
      "color": [
@@ -1013,7 +1051,7 @@
      "transparency": 0.0,
      "collide": false,
      "fidelity": "Box",
-     "tris": 44
+     "tris": 88
     },
     "Tower": {
      "color": [
@@ -1158,18 +1196,6 @@
      "collide": false,
      "fidelity": "Box",
      "tris": 56
-    },
-    "Glow": {
-     "color": [
-      120,
-      240,
-      255
-     ],
-     "material": "Neon",
-     "transparency": 0.0,
-     "collide": false,
-     "fidelity": "Box",
-     "tris": 84
     },
     "JellyPost": {
      "color": [

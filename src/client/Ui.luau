@@ -707,4 +707,71 @@ function Ui.progress(props: { [string]: any }, color: Color3): (Frame, (number) 
 	end
 end
 
+---------------------------------------------------------------------------
+-- HUD menu icons: images from the free "Game UI Icon Pack" (Asprekt, Creator Store 120805418386773).
+-- Only the image IDs are used; the pack's model and scripts are not in the place.
+---------------------------------------------------------------------------
+Ui.ICONS = {
+	search = "rbxassetid://120404328667289",
+	close = "rbxassetid://118819271276803",
+	confirm = "rbxassetid://82777339225926",
+	refresh = "rbxassetid://140278815612317",
+	key = "rbxassetid://77808432154113",
+	gift = "rbxassetid://134148132281884",
+	energy = "rbxassetid://109772672051925",
+	medal = "rbxassetid://97945893037460",
+	star = "rbxassetid://71458718634620",
+	hourglass = "rbxassetid://98198914956079",
+	friends = "rbxassetid://89163886282456",
+	mail = "rbxassetid://71078899575319",
+	help = "rbxassetid://117498758517766",
+	lock = "rbxassetid://81013156102384",
+	unlock = "rbxassetid://102680752743153",
+	sound = "rbxassetid://84020529846826",
+}
+
+-- Turns a text menu button into an icon on top with a small caption underneath.
+-- art is an rbxassetid image or an emoji glyph (for buttons the pack has no icon for).
+function Ui.menuIcon(b: TextButton, art: string, caption: string?)
+	caption = caption or b.Text
+	b.Text = ""
+	if string.sub(art, 1, 13) == "rbxassetid://" then
+		Ui.new("ImageLabel", {
+			Name = "MenuIcon",
+			BackgroundTransparency = 1,
+			Image = art,
+			ScaleType = Enum.ScaleType.Fit,
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, -2),
+			Size = UDim2.fromOffset(34, 34),
+			Parent = b,
+		})
+	else
+		Ui.new("TextLabel", {
+			Name = "MenuIcon",
+			BackgroundTransparency = 1,
+			Text = art,
+			TextScaled = true,
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, -2),
+			Size = UDim2.fromOffset(32, 32),
+			Parent = b,
+		})
+	end
+	local t = Ui.new("TextLabel", {
+		Name = "Caption",
+		BackgroundTransparency = 1,
+		Text = caption,
+		Font = Ui.FONT,
+		TextColor3 = Color3.new(1, 1, 1),
+		TextSize = 15,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, 4),
+		Size = UDim2.new(1, 8, 0, 18),
+		Parent = b,
+	})
+	Ui.new("UIStroke", { Thickness = 2, Color = Color3.fromRGB(30, 20, 40), Parent = t })
+	return b
+end
+
 return Ui

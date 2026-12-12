@@ -242,13 +242,13 @@ Store.onChanged(function(state)
 	ownedSig = sig
 end)
 
-Hud.addMenuButton("Store", "Store", T.GOLD, function()
+Ui.menuIcon(Hud.addMenuButton("Store", "Store", T.GOLD, function()
 	if frame.Visible then
 		PassShop.close()
 	else
 		PassShop.open()
 	end
-end)
+end), Ui.ICONS.star)
 
 -- Bonus hatchery prompts open the store at the +2 Hatcheries card.
 game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt, who)
@@ -364,7 +364,7 @@ function PassShop.closeEmotes()
 	emoteWin.close()
 end
 
-Hud.addMenuButton("Emote", "Emote", rgb(255, 150, 120), function()
+Ui.menuIcon(Hud.addMenuButton("Emote", "Emote", rgb(255, 150, 120), function()
 	if emoteFrame.Visible then
 		emoteWin.close()
 	else
@@ -373,7 +373,7 @@ Hud.addMenuButton("Emote", "Emote", rgb(255, 150, 120), function()
 		buildEmotes()
 		emoteWin.open()
 	end
-end)
+end), Ui.ICONS.friends)
 
 -- The other menu buttons close the Store and the emotes (they share the middle of the screen).
 for _, b in Hud.menuButtons do

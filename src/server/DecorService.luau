@@ -81,6 +81,56 @@ local function buildOne(plot: Model, e)
 end
 
 -- Rebuilds every placed item; one broken item can't stop the rest (or the base) loading.
+-- Decor set banner: a strip above the base sign naming the complete Kit 2 zone sets.
+local SET_ICON = { Shoreline = "Shoreline", Reef = "Reef", Shipwreck = "Shipwreck", Abyss = "Abyss" }
+local function updateSetBanner(plot: Model, profile)
+	local sets = Decor.completeSets(profile.decor)
+	plot:SetAttribute("DecorSets", if #sets > 0 then table.concat(sets, ",") else nil)
+	local strip = plot:FindFirstChild("SetBanner") :: BasePart?
+	if #sets == 0 then
+		if strip then
+			strip:Destroy()
+		end
+		return
+	end
+	local sign = plot:FindFirstChild("Sign") :: BasePart?
+	if not sign then
+		return
+	end
+	if not strip then
+		local s = Instance.new("Part")
+		s.Name = "SetBanner"
+		s.Anchored, s.CanCollide, s.CanQuery, s.CanTouch = true, false, false, false
+		s.Size = Vector3.new(sign.Size.X * 0.8, 1.4, 0.3)
+		s.CFrame = sign.CFrame * CFrame.new(0, sign.Size.Y / 2 + 0.9, 0)
+		s.Color = Color3.fromRGB(30, 60, 110)
+		local sg = Instance.new("SurfaceGui")
+		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		sg.PixelsPerStud = 30
+		sg.LightInfluence = 0
+		local t = Instance.new("TextLabel")
+		t.Name = "Sets"
+		t.Size = UDim2.fromScale(1, 1)
+		t.BackgroundTransparency = 1
+		t.Font = Enum.Font.FredokaOne
+		t.TextScaled = true
+		t.TextColor3 = Color3.fromRGB(255, 225, 120)
+		t.TextStrokeTransparency = 0
+		t.Parent = sg
+		sg.Parent = s
+		s.Parent = plot
+		strip = s
+	end
+	local names = {}
+	for _, set in sets do
+		table.insert(names, SET_ICON[set] or set)
+	end
+	local label = (strip :: BasePart):FindFirstChild("Sets", true) :: TextLabel?
+	if label then
+		label.Text = "SET COMPLETE: " .. table.concat(names, " + ")
+	end
+end
+
 function DecorService.render(player: Player)
 	local plot = PlotService.getPlot(player)
 	local profile = DataService.get(player)
@@ -97,6 +147,7 @@ function DecorService.render(player: Player)
 			warn("[DecorService] couldn't build decor", e.id, err)
 		end
 	end
+	pcall(updateSetBanner, plot, profile)
 end
 
 local function findEntry(profile, k: any): (any, number?)
@@ -170,6 +221,7 @@ function DecorService.request(player: Player, action: any, a: any, b: any, c: an
 	else
 		return
 	end
+	pcall(updateSetBanner, plot, profile)
 	Net.dirty(player)
 end
 

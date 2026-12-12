@@ -1,0 +1,899 @@
+{
+ "version": 1,
+ "models": {
+  "DecorSandcastleKeep": {
+   "id": "SandcastleKeep",
+   "zone": "deck",
+   "footprint": [
+    4,
+    4
+   ],
+   "display": "Sandcastle Keep",
+   "set": "Shoreline",
+   "anim": {},
+   "bboxMin": [
+    -1.649999976158142,
+    0.0,
+    -1.850000023841858
+   ],
+   "bboxMax": [
+    1.649999976158142,
+    4.800000190734863,
+    1.649999976158142
+   ],
+   "parts": {
+    "Sand": {
+     "color": [
+      235,
+      205,
+      140
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "tris": 748
+    },
+    "SandDark": {
+     "color": [
+      205,
+      170,
+      110
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "tris": 248
+    },
+    "Accent": {
+     "color": [
+      60,
+      150,
+      255
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 18,
+     "accent": true
+    }
+   }
+  },
+  "DecorTideLantern": {
+   "id": "TideLantern",
+   "zone": "deck",
+   "footprint": [
+    2,
+    2
+   ],
+   "display": "Tide Lantern",
+   "set": "Shoreline",
+   "anim": {
+    "glow": {
+     "parts": [
+      "Glow"
+     ]
+    }
+   },
+   "bboxMin": [
+    -0.5,
+    0.0,
+    -0.5
+   ],
+   "bboxMax": [
+    0.5,
+    5.25,
+    0.5
+   ],
+   "parts": {
+    "Wood": {
+     "color": [
+      140,
+      95,
+      60
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "tris": 132
+    },
+    "Accent": {
+     "color": [
+      60,
+      150,
+      255
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 88,
+     "accent": true
+    },
+    "Glow": {
+     "color": [
+      255,
+      200,
+      110
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "tris": 44
+    }
+   }
+  },
+  "DecorGoldHeap": {
+   "id": "GoldHeap",
+   "zone": "deck",
+   "footprint": [
+    3,
+    3
+   ],
+   "display": "Gold Heap",
+   "set": "Shoreline",
+   "anim": {},
+   "bboxMin": [
+    -1.1749999523162842,
+    0.0,
+    -1.6924967765808105
+   ],
+   "bboxMax": [
+    1.2713079452514648,
+    2.200000047683716,
+    1.1749999523162842
+   ],
+   "parts": {
+    "Gold": {
+     "color": [
+      255,
+      205,
+      60
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "tris": 736
+    },
+    "Gems": {
+     "color": [
+      120,
+      230,
+      255
+     ],
+     "material": "Glass",
+     "transparency": 0.0,
+     "tris": 88
+    },
+    "Ruby": {
+     "color": [
+      240,
+      60,
+      90
+     ],
+     "material": "Glass",
+     "transparency": 0.0,
+     "tris": 44
+    }
+   }
+  },
+  "DecorRescuePost": {
+   "id": "RescuePost",
+   "zone": "deck",
+   "footprint": [
+    2,
+    2
+   ],
+   "display": "Rescue Ring Post",
+   "set": "Shoreline",
+   "anim": {},
+   "bboxMin": [
+    -1.125,
+    0.0,
+    -0.5
+   ],
+   "bboxMax": [
+    1.125,
+    3.4000000953674316,
+    0.25
+   ],
+   "parts": {
+    "Wood": {
+     "color": [
+      160,
+      115,
+      75
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "tris": 44
+    },
+    "Ring": {
+     "color": [
+      235,
+      60,
+      50
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 176
+    },
+    "White": {
+     "color": [
+      245,
+      245,
+      245
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 176
+    }
+   }
+  },
+  "DecorBrainCoral": {
+   "id": "BrainCoral",
+   "zone": "tank",
+   "footprint": [
+    3,
+    3
+   ],
+   "display": "Brain Coral",
+   "set": "Reef",
+   "anim": {},
+   "bboxMin": [
+    -1.2000000476837158,
+    0.0,
+    -1.2000000476837158
+   ],
+   "bboxMax": [
+    1.2000000476837158,
+    1.4500000476837158,
+    1.2000000476837158
+   ],
+   "parts": {
+    "Coral": {
+     "color": [
+      240,
+      140,
+      170
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 440
+    },
+    "Ridges": {
+     "color": [
+      200,
+      90,
+      130
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 220
+    }
+   }
+  },
+  "DecorStaghornCoral": {
+   "id": "StaghornCoral",
+   "zone": "tank",
+   "footprint": [
+    3,
+    3
+   ],
+   "display": "Staghorn Coral",
+   "set": "Reef",
+   "anim": {},
+   "bboxMin": [
+    -1.5002201795578003,
+    0.0,
+    -1.3191615343093872
+   ],
+   "bboxMax": [
+    1.512471079826355,
+    3.0,
+    1.574859619140625
+   ],
+   "parts": {
+    "Coral": {
+     "color": [
+      255,
+      170,
+      90
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 924
+    },
+    "Tips": {
+     "color": [
+      255,
+      230,
+      150
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 220
+    }
+   }
+  },
+  "DecorSeaFanTrio": {
+   "id": "SeaFanTrio",
+   "zone": "tank",
+   "footprint": [
+    3,
+    2
+   ],
+   "display": "Sea Fan Trio",
+   "set": "Reef",
+   "anim": {},
+   "bboxMin": [
+    -1.2999999523162842,
+    0.0,
+    -1.2999999523162842
+   ],
+   "bboxMax": [
+    1.2999999523162842,
+    2.549999952316284,
+    1.2999999523162842
+   ],
+   "parts": {
+    "Rock": {
+     "color": [
+      110,
+      100,
+      95
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "tris": 44
+    },
+    "Fan0": {
+     "color": [
+      160,
+      90,
+      220
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 220
+    },
+    "Fan1": {
+     "color": [
+      255,
+      110,
+      140
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 352
+    },
+    "Fan2": {
+     "color": [
+      90,
+      200,
+      220
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 220
+    }
+   }
+  },
+  "DecorGlowJellies": {
+   "id": "GlowJellies",
+   "zone": "tank",
+   "footprint": [
+    3,
+    3
+   ],
+   "display": "Glow Jelly Cluster",
+   "set": "Reef",
+   "anim": {
+    "glow": {
+     "parts": [
+      "Glow",
+      "Glow2"
+     ]
+    }
+   },
+   "bboxMin": [
+    -1.0499999523162842,
+    0.0,
+    -0.800000011920929
+   ],
+   "bboxMax": [
+    1.0499999523162842,
+    4.894999980926514,
+    0.800000011920929
+   ],
+   "parts": {
+    "Rock": {
+     "color": [
+      70,
+      70,
+      90
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "tris": 44
+    },
+    "Glow": {
+     "color": [
+      255,
+      150,
+      230
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "tris": 176
+    },
+    "Glow2": {
+     "color": [
+      130,
+      230,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "tris": 88
+    },
+    "Tentacles": {
+     "color": [
+      220,
+      230,
+      255
+     ],
+     "material": "Glass",
+     "transparency": 0.3,
+     "tris": 420
+    }
+   }
+  },
+  "DecorSunkenCannon": {
+   "id": "SunkenCannon",
+   "zone": "tank",
+   "footprint": [
+    4,
+    2
+   ],
+   "display": "Sunken Cannon",
+   "set": "Shipwreck",
+   "anim": {},
+   "bboxMin": [
+    -1.7967735528945923,
+    -0.04999998211860657,
+    -0.75
+   ],
+   "bboxMax": [
+    2.043236255645752,
+    1.5170657634735107,
+    0.75
+   ],
+   "parts": {
+    "Wood": {
+     "color": [
+      110,
+      75,
+      45
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "tris": 44
+    },
+    "Iron": {
+     "color": [
+      60,
+      65,
+      70
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "tris": 152
+    },
+    "Moss": {
+     "color": [
+      90,
+      150,
+      90
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 44
+    }
+   }
+  },
+  "DecorAnchorStatue": {
+   "id": "AnchorStatue",
+   "zone": "tank",
+   "footprint": [
+    3,
+    2
+   ],
+   "display": "Old Anchor",
+   "set": "Shipwreck",
+   "anim": {},
+   "bboxMin": [
+    -1.25,
+    0.0,
+    -0.20000000298023224
+   ],
+   "bboxMax": [
+    1.25,
+    4.330422878265381,
+    0.20000000298023224
+   ],
+   "parts": {
+    "Iron": {
+     "color": [
+      80,
+      85,
+      95
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "tris": 484
+    },
+    "Rust": {
+     "color": [
+      170,
+      90,
+      50
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "tris": 164
+    }
+   }
+  },
+  "DecorBarrelStack": {
+   "id": "BarrelStack",
+   "zone": "tank",
+   "footprint": [
+    3,
+    3
+   ],
+   "display": "Barnacle Barrels",
+   "set": "Shipwreck",
+   "anim": {},
+   "bboxMin": [
+    -1.2799999713897705,
+    0.0,
+    -0.6299999952316284
+   ],
+   "bboxMax": [
+    1.2799999713897705,
+    2.950000047683716,
+    0.6299999952316284
+   ],
+   "parts": {
+    "Wood": {
+     "color": [
+      150,
+      100,
+      60
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "tris": 84
+    },
+    "Bands": {
+     "color": [
+      70,
+      70,
+      75
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "tris": 168
+    },
+    "Barnacles": {
+     "color": [
+      225,
+      220,
+      200
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 176
+    }
+   }
+  },
+  "DecorWreckLantern": {
+   "id": "WreckLantern",
+   "zone": "tank",
+   "footprint": [
+    2,
+    2
+   ],
+   "display": "Drowned Ship Lantern",
+   "set": "Shipwreck",
+   "anim": {
+    "glow": {
+     "parts": [
+      "Glow"
+     ]
+    }
+   },
+   "bboxMin": [
+    -0.6000000238418579,
+    0.0,
+    -0.6000000238418579
+   ],
+   "bboxMax": [
+    0.6000000238418579,
+    2.1500000953674316,
+    0.6000000238418579
+   ],
+   "parts": {
+    "Iron": {
+     "color": [
+      55,
+      60,
+      65
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "tris": 244
+    },
+    "Glow": {
+     "color": [
+      120,
+      255,
+      200
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "tris": 44
+    },
+    "Wood": {
+     "color": [
+      100,
+      70,
+      45
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "tris": 88
+    }
+   }
+  },
+  "DecorTurtleIdol": {
+   "id": "TurtleIdol",
+   "zone": "tank",
+   "footprint": [
+    3,
+    3
+   ],
+   "display": "Ancient Turtle Idol",
+   "set": "Abyss",
+   "anim": {
+    "glow": {
+     "parts": [
+      "Glow"
+     ]
+    }
+   },
+   "bboxMin": [
+    -1.2000000476837158,
+    0.0,
+    -1.4800000190734863
+   ],
+   "bboxMax": [
+    1.2000000476837158,
+    2.0,
+    1.2000000476837158
+   ],
+   "parts": {
+    "Stone": {
+     "color": [
+      120,
+      130,
+      140
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "tris": 132
+    },
+    "StoneDark": {
+     "color": [
+      80,
+      88,
+      100
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "tris": 220
+    },
+    "Glow": {
+     "color": [
+      90,
+      255,
+      220
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "tris": 84
+    }
+   }
+  },
+  "DecorAnglerLamp": {
+   "id": "AnglerLamp",
+   "zone": "tank",
+   "footprint": [
+    2,
+    2
+   ],
+   "display": "Angler Lamp Post",
+   "set": "Abyss",
+   "anim": {
+    "glow": {
+     "parts": [
+      "Glow"
+     ]
+    }
+   },
+   "bboxMin": [
+    -0.6499999761581421,
+    0.0,
+    -0.6499999761581421
+   ],
+   "bboxMax": [
+    1.5750000476837158,
+    3.8697407245635986,
+    0.6499999761581421
+   ],
+   "parts": {
+    "Rock": {
+     "color": [
+      50,
+      55,
+      75
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "tris": 44
+    },
+    "Stalk": {
+     "color": [
+      90,
+      70,
+      110
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "tris": 46
+    },
+    "Glow": {
+     "color": [
+      255,
+      240,
+      140
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "tris": 44
+    }
+   }
+  },
+  "DecorCrystalSpire": {
+   "id": "CrystalSpire",
+   "zone": "tank",
+   "footprint": [
+    3,
+    3
+   ],
+   "display": "Abyss Crystal Spire",
+   "set": "Abyss",
+   "anim": {
+    "glow": {
+     "parts": [
+      "Glow"
+     ]
+    }
+   },
+   "bboxMin": [
+    -1.100000023841858,
+    0.0,
+    -1.100000023841858
+   ],
+   "bboxMax": [
+    1.100000023841858,
+    4.820000171661377,
+    1.100000023841858
+   ],
+   "parts": {
+    "Rock": {
+     "color": [
+      45,
+      45,
+      60
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "tris": 44
+    },
+    "Glow": {
+     "color": [
+      170,
+      110,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "tris": 112
+    },
+    "Crystal": {
+     "color": [
+      210,
+      190,
+      255
+     ],
+     "material": "Glass",
+     "transparency": 0.2,
+     "tris": 112
+    }
+   }
+  },
+  "DecorSunkenHoard": {
+   "id": "SunkenHoard",
+   "zone": "tank",
+   "footprint": [
+    4,
+    3
+   ],
+   "display": "Sunken King's Hoard",
+   "set": "Abyss",
+   "anim": {
+    "glow": {
+     "parts": [
+      "Glow"
+     ]
+    }
+   },
+   "bboxMin": [
+    -1.5499999523162842,
+    0.0,
+    -1.350000023841858
+   ],
+   "bboxMax": [
+    1.5499999523162842,
+    1.899999976158142,
+    1.149999976158142
+   ],
+   "parts": {
+    "Gold": {
+     "color": [
+      255,
+      205,
+      60
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "tris": 396
+    },
+    "Chest": {
+     "color": [
+      60,
+      40,
+      70
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "tris": 44
+    },
+    "Glow": {
+     "color": [
+      255,
+      120,
+      220
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "tris": 44
+    },
+    "Accent": {
+     "color": [
+      60,
+      150,
+      255
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "tris": 44,
+     "accent": true
+    }
+   }
+  }
+ }
+}

@@ -605,7 +605,9 @@ Config.GemShop = {
 	{ id = "Luck", name = "Luck Potion", desc = "2x roll luck for 10 min", price = 120, duration = 600 },
 	{ id = "Speed", name = "Current Potion", desc = "2x treadmill speed for 10 min", price = 120, duration = 600 },
 	{ id = "Repel", name = "Shark Repellent", desc = "Sharks swim 25% slower for 10 min", price = 150, duration = 600 },
+	{ id = "HatchRush", name = "Hatch Rush", desc = "Eggs you set while it's active hatch 25% faster (10 min)", price = 150, duration = 600 },
 }
+Config.HATCH_RUSH_MULT = 0.75
 Config.REPEL_MULT = 0.75
 
 ---------------------------------------------------------------------------
@@ -698,10 +700,39 @@ Config.Decor = {
 		BubbleVolcano = { gems = 100 }, -- bubbles
 		GlowingAnemone = { gems = 150 }, -- glows
 	},
+	-- Decor Kit 2 zone sets (place a whole set for its banner on your base sign). Joins Prices
+	-- only once its templates are in ReplicatedStorage.DecorTemplates (see below).
+	Prices2 = {
+		SandcastleKeep = { cash = 9000 },
+		GoldHeap = { cash = 18000 },
+		RescuePost = { cash = 3000 },
+		TideLantern = { gems = 60 },
+		BrainCoral = { cash = 5000 },
+		StaghornCoral = { cash = 10000 },
+		SeaFanTrio = { cash = 22000 },
+		GlowJellies = { gems = 120 },
+		SunkenCannon = { cash = 30000 },
+		AnchorStatue = { cash = 45000 },
+		BarrelStack = { cash = 60000 },
+		WreckLantern = { gems = 90 },
+		TurtleIdol = { gems = 150 },
+		AnglerLamp = { gems = 110 },
+		CrystalSpire = { gems = 200 },
+		SunkenHoard = { gems = 250 },
+	},
 	FEATURED_COUNT = 3, -- items in the daily Featured row
 	FEATURED_OFF = 0.25, -- Featured items are 25% off
 	BUY_COOLDOWN = 0.5, -- seconds between purchases
 }
+
+do -- Kit 2 is on sale only when its models are in the place (never sell invisible decor)
+	local tpl = game:GetService("ReplicatedStorage"):FindFirstChild("DecorTemplates")
+	if tpl and tpl:FindFirstChild("DecorSunkenHoard") then
+		for id, p in Config.Decor.Prices2 do
+			Config.Decor.Prices[id] = p
+		end
+	end
+end
 
 -- Day number used for the Featured row: the same on every server, changes at 00:00 UTC.
 function Config.decorDay(t: number?): number

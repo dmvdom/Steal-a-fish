@@ -177,12 +177,18 @@ def export():
         empty = bpy.data.objects.new(model.name, None)
         bpy.context.scene.collection.objects.link(empty)
         parts = {}
+        mins, maxs = [1e9] * 3, [-1e9] * 3
+        for p in model.parts:
+            for vert in p.bm.verts:
+                q = bm.B2R(vert.co)
+                for a in range(3):
+                    mins[a], maxs[a] = min(mins[a], q[a]), max(maxs[a], q[a])
         for p in model.parts:
             obj = p.finish(empty)
             parts[p.suffix] = {"color": list(p.color), "material": p.material, "transparency": p.transparency,
                                "collide": p.collide, "fidelity": p.fidelity,
                                "tris": sum(len(poly.vertices) - 2 for poly in obj.data.polygons)}
-        manifest["models"][model.name] = {"parts": parts}
+        manifest["models"][model.name] = {"bboxMin": [round(v, 4) for v in mins], "bboxMax": [round(v, 4) for v in maxs], "parts": parts}
         print("TIER", model.name, "parts", len(parts), "tris", sum(v["tris"] for v in parts.values()))
         empties.append((empty, bm.R2B(0, 0, idx * -60)))
     models_dir = os.path.join(ROOT, "models")

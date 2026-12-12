@@ -134,43 +134,38 @@ local current: Model? = nil
 local spinConn: RBXScriptConnection? = nil
 local token = 0
 local revealAt = 0 -- os.clock() when the fish popped out
-local shards: { { part: BasePart, vel: Vector3, spin: Vector3 } } = {}
+local shards: { { model: Model, vel: Vector3, spin: Vector3 } } = {}
+local cracks: { { part: BasePart, color: Color3 } } = {} -- seam voxels, top first
+local cracked = 0
 
--- break the egg into chunky voxel shell pieces that fly outward inside the viewport
+-- the shell's own pieces (top cap + side pieces from buildCracking) burst outward
 local function shatter(egg: Model)
+	local center = (egg:GetBoundingBox()).Position
 	local _, size = egg:GetBoundingBox()
-	local color, biggest = Color3.new(1, 1, 1), 0
-	for _, p in egg:GetDescendants() do
-		if p:IsA("BasePart") and p.Transparency < 1 then
-			local v = p.Size.X * p.Size.Y * p.Size.Z
-			if v > biggest then
-				biggest, color = v, p.Color
-			end
-		end
-	end
 	local s = math.max(size.X, size.Y, size.Z)
-	for i = 1, 8 do
-		local a = (i / 8) * math.pi * 2
-		local part = Instance.new("Part")
-		part.Anchored = true
-		part.Size = Vector3.one * s * (0.16 + math.random() * 0.1)
-		part.Color = if i % 3 == 0 then color:Lerp(Color3.new(1, 1, 1), 0.4) else color
-		part.Material = Enum.Material.SmoothPlastic
-		part.CFrame = CFrame.new(math.cos(a) * s * 0.2, (math.random() - 0.3) * s * 0.4, math.sin(a) * s * 0.2)
-		part.Parent = viewport
-		table.insert(shards, {
-			part = part,
-			vel = Vector3.new(math.cos(a), 0.9 + math.random() * 0.6, math.sin(a)) * s * (2.2 + math.random()),
-			spin = Vector3.new(math.random() * 8 - 4, math.random() * 8 - 4, math.random() * 8 - 4),
-		})
+	for _, piece in egg:GetChildren() do
+		if piece:IsA("Model") and piece.Name == "Piece" then
+			piece.WorldPivot = CFrame.new((piece:GetBoundingBox()).Position)
+			local out = piece.WorldPivot.Position - center
+			local flat = Vector3.new(out.X, 0, out.Z)
+			local dir = if flat.Magnitude > 0.05 then flat.Unit else Vector3.zero
+			local up = if out.Y > size.Y * 0.15 then 1.6 else 0.7
+			piece.Parent = viewport
+			table.insert(shards, {
+				model = piece,
+				vel = (dir + Vector3.new(0, up + math.random() * 0.4, 0)) * s * (1.6 + math.random() * 0.6),
+				spin = Vector3.new(math.random() * 8 - 4, math.random() * 6 - 3, math.random() * 8 - 4),
+			})
+		end
 	end
 end
 
 local function clearShards()
 	for _, sh in shards do
-		sh.part:Destroy()
+		sh.model:Destroy()
 	end
 	table.clear(shards)
+	table.clear(cracks)
 end
 
 local function showModel(model: Model)
@@ -260,11 +255,22 @@ function Roll.play(data)
 	-- plain hatches are quick and tap-to-skip, so hatching lots of eggs doesn't drag
 	local plain = tier == 0 and Config.rarityIndex(data.rarity) <= Config.rarityIndex("Uncommon")
 	tapCatcher.Visible = plain
-	local suspense = if plain then 0.6 else 1.1 + tier * 0.6
+	local suspense = if plain then 1.2 else 1.6 + tier * 0.6
 
 	-- 1) shaking egg (longer and wilder for special grades)
-	local clam = ClamBuilder.build(data.clam, "Normal", 1, false, data.clamWorld)
+	local clam = ClamBuilder.buildCracking(data.clam, data.clamWorld)
 	showModel(clam)
+	-- crack lines glow in the grade colour for special hatches, dark for plain ones
+	local crackColor = if tier >= 1 or rarityTier >= 1 then gradeColor:Lerp(Color3.new(1, 1, 1), 0.3) else Color3.fromRGB(45, 30, 25)
+	for _, p in clam:GetDescendants() do
+		if p:IsA("BasePart") and p:GetAttribute("Crack") then
+			table.insert(cracks, { part = p, color = p.Color })
+		end
+	end
+	table.sort(cracks, function(a, b)
+		return (a.part:GetAttribute("Crack") :: number) < (b.part:GetAttribute("Crack") :: number)
+	end)
+	cracked = 0
 	local t0 = os.clock()
 	if tier >= 2 then
 		rarityLabel.Text = if tier >= 4 then "SOMETHING INSANE IS HATCHING..." elseif tier >= 3 then "SOMETHING RARE IS HATCHING..." else "Ooh, it's glowing..."
@@ -288,12 +294,28 @@ function Roll.play(data)
 				overlay.BackgroundColor3 = OVERLAY_COLOR:Lerp(gradeColor, pulse * ramp * 0.35)
 				viewport.LightColor = Color3.new(1, 1, 1):Lerp(gradeColor, ramp)
 			end
-			current:PivotTo(CFrame.Angles(0, math.rad(200), 0) * CFrame.new(math.sin(t * 50) * shake, 0, 0) * CFrame.Angles(0, 0, math.sin(t * 40) * shake))
+			-- cracks spread from the top down over the shell; each new crack gives a little jolt
+			local want = math.floor(math.clamp((t / suspense - 0.12) / 0.8, 0, 1) * #cracks)
+			local jolt = 0
+			while cracked < want do
+				cracked += 1
+				local c = cracks[cracked]
+				c.part.Color = crackColor
+				c.part.Transparency = 0
+				if crackColor ~= Color3.fromRGB(45, 30, 25) then
+					c.part.Material = Enum.Material.Neon
+				end
+				jolt = 1
+			end
+			-- wobble: the egg rocks side to side, faster and wider as it is about to break
+			local rock = math.sin(t * (9 + ramp * 14)) * (0.06 + ramp * shake * 0.9)
+			local hop = jolt * 0.06
+			current:PivotTo(CFrame.Angles(0, math.rad(200), 0) * CFrame.new(math.sin(t * 50) * shake * 0.3, hop, 0) * CFrame.Angles(rock * 0.4, 0, rock))
 		else
 			local dt = 1 / 60
 			for _, sh in shards do
 				sh.vel += Vector3.new(0, -30, 0) * dt
-				sh.part.CFrame = (sh.part.CFrame + sh.vel * dt) * CFrame.Angles(sh.spin.X * dt, sh.spin.Y * dt, sh.spin.Z * dt)
+				sh.model:PivotTo((sh.model:GetPivot() + sh.vel * dt) * CFrame.Angles(sh.spin.X * dt, sh.spin.Y * dt, sh.spin.Z * dt))
 			end
 			local r = os.clock() - revealAt
 			-- burst out: 0 -> 1.15 -> 1, a happy wiggle, a 1 s hero shot side-on, then the turntable

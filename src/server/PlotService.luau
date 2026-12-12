@@ -1121,7 +1121,13 @@ local function ensureBonusSpots(plot: Model)
 					c:Destroy() -- labels and prompts are rebuilt by tankUi for the new index
 				end
 			end
-			copy:PivotTo(src:GetPivot() * CFrame.new(0, 0, -12))
+			-- one spot further along the row, away from the next hatchery (Tank2 / Tank8). The
+			-- hatchery's own facing can point along the row, so step in world space.
+			local nextTank = tankOf(plot, if k == 1 then 2 else 8)
+			local step = if nextTank
+				then src:GetPivot().Position - nextTank:GetPivot().Position
+				else Vector3.new(0, 0, -12)
+			copy:PivotTo(src:GetPivot() + step)
 			copy.Parent = src.Parent
 		end
 	end

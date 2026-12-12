@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local FishBuilder = require(Shared.FishBuilder)
 local Mobs = require(Shared.Mobs)
+local Config = require(Shared.Config)
 local Animator = require(script.Parent.Animator)
 local BoxMob = require(script.Parent.BoxMob)
 
@@ -331,6 +332,22 @@ local function build(part: BasePart)
 			end
 		end
 		half += low
+	end
+
+	-- deep zones (5th area of a world and down) are dark: a soft light hangs over the guardian so
+	-- you can see it sleeping by its nest. Rides the root, so it follows the mob when it chases.
+	local biome = Config.Biomes[part:GetAttribute("Biome") or 0]
+	if biome and (biome.indexInWorld or 0) >= 5 and root then
+		local at = Instance.new("Attachment")
+		at.Name = "DeepGlow"
+		local light = Instance.new("PointLight")
+		light.Color = rgb(170, 220, 255)
+		light.Brightness = 4
+		light.Range = math.clamp(math.max(size.X, size.Z) + 12, 16, 40)
+		light.Shadows = false
+		light.Parent = at
+		at.Parent = root
+		at.WorldPosition = root.Position + Vector3.new(0, size.Y / 2 + 4, 0)
 	end
 
 	model.Parent = folder

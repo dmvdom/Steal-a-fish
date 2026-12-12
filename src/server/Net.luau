@@ -92,6 +92,9 @@ function Net.hatchTime(profile, rarity: string): number
 	if Net.hasPass(profile, "FastHatch") then
 		t = math.ceil(t * Config.Store.HATCH_MULT)
 	end
+	if Net.potionActive(profile, "HatchRush") then
+		t = math.ceil(t * Config.HATCH_RUSH_MULT)
+	end
 	local cut = Net.perks(profile).hatch
 	if cut then
 		t = math.ceil(t * (1 - cut))
@@ -113,6 +116,9 @@ function Net.hatchSecs(profile, entry): number
 	end
 	if Net.hasPass(profile, "FastHatch") then
 		t = math.ceil(t * Config.Store.HATCH_MULT)
+	end
+	if Net.potionActive(profile, "HatchRush") then
+		t = math.ceil(t * Config.HATCH_RUSH_MULT)
 	end
 	local cut = Net.perks(profile).hatch
 	if cut then
@@ -273,6 +279,8 @@ local function snapshot(player: Player, profile)
 		boatSkinsOwned = profile.boatSkinsOwned,
 		gear = profile.gear,
 		gearOwned = profile.gearOwned,
+		trail = profile.trail,
+		trailsOwned = profile.trailsOwned,
 		boatTier = Config.boatTier(profile.speed),
 		bigTankLevel = tl,
 		bigTankCap = Config.bigTankCap(tl),
