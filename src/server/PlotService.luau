@@ -669,7 +669,7 @@ end
 -- Sells one fish by id and returns the cash earned (callers refresh the UI).
 local function sellOne(profile, id: string): number
 	local entry = profile.fish[id]
-	if not entry then
+	if not entry or entry.locked then
 		return 0
 	end
 	local value = Net.fishIncome(entry) * Config.SELL_MULT
@@ -686,6 +686,10 @@ function PlotService.sell(player: Player, id: string)
 	local profile = DataService.get(player)
 	local entry = profile and profile.fish[id]
 	if not entry then
+		return
+	end
+	if entry.locked then
+		Net.notify(player, entry.name .. " is locked - unlock it to sell", Color3.fromRGB(255, 200, 80))
 		return
 	end
 	local wasEquipped = table.find(profile.equipped, id) ~= nil
@@ -706,7 +710,7 @@ function PlotService.sellWhere(player: Player, filter: (any) -> boolean)
 	end
 	local total, count = 0, 0
 	for id, f in profile.fish do
-		if not table.find(profile.equipped, id) and filter(f) then
+		if not f.locked and not table.find(profile.equipped, id) and filter(f) then
 			total += sellOne(profile, id)
 			count += 1
 		end
@@ -717,6 +721,17 @@ function PlotService.sellWhere(player: Player, filter: (any) -> boolean)
 	end
 	Net.notify(player, string.format("Sold %d fish for %s", count, Format.cash(total)), Color3.fromRGB(120, 255, 140), "cash")
 	PlotService.renderAll(player)
+	Net.dirty(player)
+end
+
+-- Locks / unlocks a fish: locked fish can't be sold (single or bulk).
+function PlotService.toggleLock(player: Player, id: string)
+	local profile = DataService.get(player)
+	local entry = profile and profile.fish[id]
+	if not entry then
+		return
+	end
+	entry.locked = if entry.locked then nil else true
 	Net.dirty(player)
 end
 

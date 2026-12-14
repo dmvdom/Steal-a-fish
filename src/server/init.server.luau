@@ -50,6 +50,24 @@ function handlers.SellAllCommon(player: Player)
 	end)
 end
 
+-- Sells every unlocked, unfollowed fish below `rarity` (e.g. "Rare" sells Commons + Uncommons).
+function handlers.SellBelow(player: Player, rarity: any)
+	if type(rarity) ~= "string" or not Config.Rarities[rarity] then
+		return
+	end
+	local cap = Config.rarityIndex(rarity)
+	PlotService.sellWhere(player, function(f)
+		local spec = Config.FishByName[f.name]
+		return spec ~= nil and Config.rarityIndex(spec.rarity) < cap
+	end)
+end
+
+function handlers.LockFish(player: Player, id: any)
+	if type(id) == "string" then
+		PlotService.toggleLock(player, id)
+	end
+end
+
 function handlers.SellInventory(player: Player)
 	PlotService.sellWhere(player, function(f)
 		return f.where == "inv"

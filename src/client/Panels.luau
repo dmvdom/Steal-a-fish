@@ -156,9 +156,44 @@ do
 	local sellInv = Ui.button({ LayoutOrder = 1, Size = UDim2.fromOffset(120, 40), Text = "Sell all", Parent = actions }, T.RED, function()
 		Store.request("SellInventory")
 	end)
-	local sellCommon = Ui.button({ LayoutOrder = 2, Size = UDim2.fromOffset(140, 40), Text = "Sell Commons", Parent = actions }, T.ORANGE, function()
-		Store.request("SellAllCommon")
+	-- two-tap confirm: the first tap asks, a second tap within 3 s does it
+	local function confirmTap(btn: TextButton, needs: boolean, ask: string, act: () -> ())
+		if not needs or btn:GetAttribute("Armed") then
+			act()
+			return
+		end
+		local old = btn.Text
+		btn:SetAttribute("Armed", true)
+		btn.Text = ask
+		task.delay(3, function()
+			if btn.Parent and btn:GetAttribute("Armed") then
+				btn:SetAttribute("Armed", nil)
+				btn.Text = old
+			end
+		end)
+	end
+	-- "Sell below <rarity>": the small button cycles the rarity, the big one sells (locked and followed fish are kept)
+	local BELOW = { "Uncommon", "Rare", "Epic", "Legendary" }
+	local belowIdx = 2
+	local confirmIdx = Config.rarityIndex(Config.SELL_CONFIRM_RARITY)
+	local sellBelow: TextButton
+	local function belowText()
+		sellBelow.Text = "Sell below " .. BELOW[belowIdx]
+		sellBelow:SetAttribute("Armed", nil)
+	end
+	sellBelow = Ui.button({ LayoutOrder = 2, Size = UDim2.fromOffset(170, 40), Text = "", Parent = actions }, T.ORANGE, function()
+		local r = BELOW[belowIdx]
+		-- selling below Legendary would sell Epics: ask first
+		confirmTap(sellBelow, Config.rarityIndex(r) - 1 >= confirmIdx, "Sell Epics too? Tap again", function()
+			Store.request("SellBelow", r)
+			belowText()
+		end)
 	end)
+	Ui.button({ LayoutOrder = 2, Size = UDim2.fromOffset(40, 40), Text = "▼", Parent = actions }, T.ORANGE, function()
+		belowIdx = belowIdx % #BELOW + 1
+		belowText()
+	end)
+	belowText()
 	local upgrade = Ui.button({ LayoutOrder = 3, Size = UDim2.fromOffset(196, 40), Text = "", Parent = actions }, T.CASH, function()
 		Store.request("Upgrade", fishTab)
 	end)
@@ -249,7 +284,7 @@ do
 		-- second and rebuilding the 3D thumbnails each time would flicker
 		local sig = fishTab
 		for _, id in ids do
-			sig ..= "|" .. id .. (if table.find(state.equipped, id) then "*" else "")
+			sig ..= "|" .. id .. (if table.find(state.equipped, id) then "*" else "") .. (if fish[id].locked then "L" else "")
 		end
 		if sig ~= builtSig then
 			builtSig = sig
@@ -296,9 +331,20 @@ do
 				Ui.button({ Position = UDim2.fromOffset(8, 206), Size = UDim2.new(0.5, -11, 0, 26), Text = if equipped then "Unequip" else "Equip" }, if equipped then T.GREY else T.PURPLE, function()
 					Store.request("Equip", id)
 				end).Parent = card
-				Ui.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 206), Size = UDim2.new(0.5, -11, 0, 26), Text = "Sell " .. Format.cash(entry.sell) }, T.RED, function()
-					Store.request("Sell", id)
+				-- lock toggle: locked fish can't be sold (the server checks too)
+				Ui.button({ Position = UDim2.fromOffset(6, 32), Size = UDim2.fromOffset(30, 30), Text = if entry.locked then "🔒" else "🔓", ZIndex = 4 }, if entry.locked then T.GOLD else T.GREY, function()
+					Store.request("LockFish", id)
 				end).Parent = card
+				local sellBtn: TextButton
+				sellBtn = Ui.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 206), Size = UDim2.new(0.5, -11, 0, 26), Text = if entry.locked then "Locked" else "Sell " .. Format.cash(entry.sell) }, if entry.locked then T.GREY else T.RED, function()
+					if entry.locked then
+						return
+					end
+					confirmTap(sellBtn, Config.rarityIndex(spec.rarity) >= confirmIdx, "Sure?", function()
+						Store.request("Sell", id)
+					end)
+				end)
+				sellBtn.Parent = card
 			end
 		end
 	end

@@ -249,7 +249,7 @@ local function snapshot(player: Player, profile)
 	local fish = {}
 	for id, f in profile.fish do
 		local income = Net.fishIncome(f)
-		fish[id] = { name = f.name, mutation = f.mutation, where = f.where, income = income, sell = income * Config.SELL_MULT }
+		fish[id] = { name = f.name, mutation = f.mutation, where = f.where, locked = f.locked == true, income = income, sell = income * Config.SELL_MULT }
 	end
 	local tl, il = profile.bigTankLevel, profile.invLevel
 	local potions = {}

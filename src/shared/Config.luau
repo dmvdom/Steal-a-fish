@@ -551,7 +551,8 @@ Config.HATCHERY_SPOTS = 14 -- 12 bought with cash + 2 with the +2 Hatcheries pas
 Config.MAX_EQUIPPED = 3
 Config.CARRY_SLOW = 0.92
 Config.MAX_WALKSPEED = 110
-Config.SELL_MULT = 20 -- sell value = income/s * this
+Config.SELL_MULT = 20 -- sell value = income/s * this (income already counts rarity, mutation, size)
+Config.SELL_CONFIRM_RARITY = "Epic" -- selling one fish this rare or rarer asks to confirm first
 Config.OFFLINE_RATE = 0.5
 Config.OFFLINE_MAX_SECONDS = 6 * 3600
 Config.CLAM_RESPAWN = 40

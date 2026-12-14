@@ -319,40 +319,76 @@ def vip_keeper():
     return c
 
 
+def blob(c, g, cy, cz, rx, ry, rz, y0, y1, step=0.4, sx=1.0, front_only=False):
+    """a voxel ellipsoid: stacked slices, each two crossed boxes so the corners step in"""
+    y = y0 + step / 2
+    while y < y1:
+        t = (y - cy) / ry
+        if abs(t) < 1:
+            k = math.sqrt(1 - t * t)
+            w, d = 2 * rx * k * sx, 2 * rz * k
+            if front_only:
+                c.box(g, (w * 0.8, step, 0.25), (0, y, cz - d / 2 - 0.02))
+                c.box(g, (w * 0.55, step, 0.12), (0, y, cz - d / 2 - 0.15))
+            else:
+                c.box(g, (w, step, d * 0.72), (0, y, cz))
+                c.box(g, (w * 0.74, step, d), (0, y, cz))
+        y += step
+
+
 def boat_keeper():
     c = Char("BoatKeeper", {
-        "Feather": (35, 40, 55), "Belly": (245, 245, 240), "Beak": (255, 170, 40), "Feet": (255, 150, 40),
-        "Overalls": (60, 130, 200), "Grease": (60, 60, 60), "Strap": (90, 60, 40), "Lens": (120, 230, 255, "glow"),
-        "Steel": (190, 200, 210, "metal"), "Eyes": (25, 25, 35), "Rag": (230, 70, 60), "Brass": (240, 180, 60, "metal"),
+        "Feather": (30, 34, 48), "Belly": (245, 245, 240), "Beak": (255, 140, 20), "Feet": (255, 125, 20),
+        "Overalls": (55, 125, 205), "Grease": (60, 60, 60), "Strap": (95, 62, 38), "Lens": (120, 230, 255, "glow"),
+        "Steel": (190, 200, 210, "metal"), "Eyes": (20, 20, 30), "Rag": (230, 70, 60), "Brass": (240, 180, 60, "metal"),
+        "Belt": (120, 75, 40), "Handle": (220, 60, 50), "Cheek": (255, 150, 170),
     })
+    # webbed orange feet, three toes each
     for sx in (-1, 1):
-        c.box("Feet", (0.9, 0.3, 1.3), (sx * 0.55, 0.15, -0.35))
-    c.box("Feather", (2.6, 4.4, 2.2), (0, 2.6, 0.1))
-    c.box("Belly", (1.9, 3.4, 0.2), (0, 2.6, -1.0))
-    # overalls with a big pocket, a rag hanging out, tools on the bib
-    c.box("Overalls", (2.7, 1.8, 2.3), (0, 1.3, 0.1))
-    c.box("Overalls", (1.6, 1.0, 0.15), (0, 2.6, -1.12))
+        c.box("Feet", (0.95, 0.3, 0.8), (sx * 0.6, 0.15, -0.55))
+        for tx in (-0.32, 0, 0.32):
+            c.box("Feet", (0.26, 0.26, 0.45), (sx * 0.6 + tx, 0.13, -1.05))
+    # round egg-shaped body, white belly on the front
+    blob(c, "Feather", 2.7, 0.1, 1.55, 2.4, 1.3, 0.3, 5.0)
+    blob(c, "Belly", 2.7, 0.1, 1.2, 2.2, 1.3, 2.8, 4.7, front_only=True)
+    # blue overalls round the bottom half, bib + straps over the belly, rag in the pocket
+    blob(c, "Overalls", 2.7, 0.0, 1.6, 2.4, 1.6, 0.3, 2.5, sx=1.03)
+    c.box("Overalls", (1.5, 1.3, 0.18), (0, 3.25, -1.6))
+    c.box("Overalls", (0.6, 0.45, 0.06), (0, 3.35, -1.72))  # bib pocket
     for sx in (-1, 1):
-        c.box("Overalls", (0.25, 1.9, 0.12), (sx * 0.65, 3.6, -1.12))
-        c.box("Brass", (0.2, 0.2, 0.1), (sx * 0.65, 2.95, -1.2))
-    c.box("Rag", (0.4, 0.9, 0.1), (0.9, 1.0, -1.25), roll=DEG(10))
-    c.box("Grease", (0.5, 0.3, 0.05), (-0.5, 3.6, -1.12))
+        c.box("Overalls", (0.25, 1.6, 0.14), (sx * 0.6, 4.2, -1.4), tilt=DEG(-18))
+        c.box("Brass", (0.22, 0.22, 0.1), (sx * 0.6, 3.75, -1.72))
+    c.box("Rag", (0.4, 0.8, 0.1), (0.95, 1.4, -1.6), roll=DEG(10))
+    c.box("Grease", (0.45, 0.25, 0.05), (-0.45, 3.9, -1.32))
+    # tool belt: band, buckle, hammer, screwdriver, pouch
+    blob(c, "Belt", 2.7, 0.0, 1.66, 2.4, 1.65, 2.35, 2.75, sx=1.03)
+    c.box("Brass", (0.55, 0.45, 0.1), (0, 2.55, -1.78))
+    c.box("Belt", (0.6, 0.7, 0.4), (-1.15, 2.1, -0.9), yaw=DEG(35))  # pouch
+    c.box("Steel", (0.12, 0.5, 0.12), (-1.15, 2.7, -0.95), yaw=DEG(35))
+    c.box("Handle", (0.18, 0.8, 0.18), (1.35, 2.1, -0.7))  # hammer
+    c.box("Steel", (0.6, 0.25, 0.25), (1.35, 2.55, -0.7))
+    c.box("Handle", (0.2, 0.5, 0.2), (0.6, 2.2, -1.78))  # screwdriver
+    c.box("Steel", (0.08, 0.45, 0.08), (0.6, 1.75, -1.78))
     # flippers: one on the hip, one holding a wrench as big as he is over his shoulder
-    c.box("Feather", (0.5, 2.2, 1.0), (-1.45, 2.6, 0), roll=DEG(-20))
-    c.box("Feather", (0.5, 2.2, 1.0), (1.4, 3.6, -0.3), roll=DEG(140))
-    c.box("Steel", (0.4, 4.2, 0.3), (1.8, 4.2, 0.4), roll=DEG(30))
-    c.box("Steel", (1.4, 0.9, 0.3), (2.85, 6.0, 0.4), roll=DEG(30))
-    c.box("Feather", (0.6, 0.6, 0.35), (3.05, 6.2, 0.4), roll=DEG(30))  # the wrench's jaw gap
-    # head: beak, eyes, welding goggles pushed up on the forehead
-    c.box("Feather", (2.2, 1.8, 1.9), (0, 5.6, 0.1))
-    c.box("Belly", (1.6, 1.0, 0.2), (0, 5.3, -0.85))
-    c.box("Beak", (0.7, 0.4, 0.9), (0, 5.3, -1.3))
+    c.box("Feather", (0.45, 2.0, 1.0), (-1.75, 2.9, 0.1), roll=DEG(-18))
+    c.box("Feather", (0.35, 0.6, 0.7), (-1.95, 1.85, 0.1), roll=DEG(-18))
+    c.box("Feather", (0.45, 2.0, 1.0), (1.6, 4.2, -0.2), roll=DEG(140))
+    c.box("Steel", (0.4, 4.2, 0.3), (1.9, 4.6, 0.4), roll=DEG(30))
+    c.box("Steel", (1.4, 0.9, 0.3), (2.95, 6.4, 0.4), roll=DEG(30))
+    c.box("Feather", (0.6, 0.6, 0.35), (3.15, 6.6, 0.4), roll=DEG(30))  # the wrench's jaw gap
+    # round head: white face, orange beak, eyes, goggles pushed up on the forehead
+    blob(c, "Feather", 5.5, 0.1, 1.2, 1.15, 1.15, 4.5, 6.65, step=0.3)
+    blob(c, "Belly", 5.3, -0.05, 0.85, 0.65, 1.05, 4.7, 5.9, step=0.3, front_only=True)
+    c.box("Beak", (0.7, 0.35, 0.7), (0, 5.3, -1.35))
+    c.box("Beak", (0.45, 0.22, 0.45), (0, 5.2, -1.8))
     for sx in (-1, 1):
-        c.box("Eyes", (0.28, 0.35, 0.08), (sx * 0.5, 5.75, -0.88))
-        c.box("Steel", (0.75, 0.75, 0.3), (sx * 0.45, 6.4, -0.85))
-        c.box("Lens", (0.5, 0.5, 0.1), (sx * 0.45, 6.4, -1.02))
-    c.box("Strap", (2.3, 0.3, 2.0), (0, 6.4, 0.1))
-    c.box("Feather", (0.3, 0.6, 0.3), (0.2, 6.75, 0.3), roll=DEG(-25))  # tuft
+        c.box("Eyes", (0.25, 0.35, 0.08), (sx * 0.45, 5.7, -1.18))
+        c.box("Belly", (0.09, 0.09, 0.04), (sx * 0.42, 5.8, -1.23))
+        c.box("Cheek", (0.25, 0.15, 0.05), (sx * 0.72, 5.3, -1.05))
+        c.box("Steel", (0.7, 0.7, 0.3), (sx * 0.42, 6.25, -1.0))
+        c.box("Lens", (0.48, 0.48, 0.1), (sx * 0.42, 6.25, -1.17))
+    c.box("Strap", (2.45, 0.3, 2.25), (0, 6.25, 0.1))
+    c.box("Feather", (0.25, 0.55, 0.25), (0.15, 6.85, 0.25), roll=DEG(-25))  # tuft
     return c
 
 
@@ -441,8 +477,13 @@ def main():
         for ch in r.children:
             ch.hide_render = False
     shot(sc, cam, (-10, 11, -36), (0, 4.6, 0), 34, 2000, 900, os.path.join(prev, "Shopkeepers_Sheet.png"))
-    for r in roots:
+    # Rivet alone: front and 3/4
+    for i, r in enumerate(roots):
         r.location = v(0, 0, 0)
+        for o in [r, *r.children]:
+            o.hide_render = i != 4
+    shot(sc, cam, (0, 5, -17), (0, 3.6, 0), 50, 900, 1100, os.path.join(prev, "Rivet_Front.png"))
+    shot(sc, cam, (-11, 7, -12), (0.6, 3.6, 0), 50, 900, 1100, os.path.join(prev, "Rivet_ThreeQuarter.png"))
     bpy.data.objects.remove(ground, do_unlink=True)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, "blender", "Shopkeepers.blend"))
     print("DONE")
