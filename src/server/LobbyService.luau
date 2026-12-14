@@ -351,9 +351,11 @@ function LobbyService.claimDaily(player: Player)
 	end
 	profile.dailyChestAt = os.time()
 	player:SetAttribute("DailyChestAt", profile.dailyChestAt)
-	local g = Gifts.grant(player, "Silver")
+	-- the chest's tier is rolled (never below Silver): Silver 80%, Gold 20%
+	local tier = if math.random() < 0.2 then "Gold" else "Silver"
+	local g = Gifts.grant(player, tier)
 	if g then
-		Net.MiniGame:FireClient(player, "gift", { gifts = { g }, tier = "Silver" })
+		Net.MiniGame:FireClient(player, "gift", { gifts = { g }, tier = tier })
 	end
 	Net.dirty(player)
 end

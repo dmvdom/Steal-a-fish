@@ -617,78 +617,190 @@ local function showResults(info)
 	end)
 end
 
-local function giftChest(gift, index: number)
-	local c = player.Character
-	local root = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not root then
-		Hud.notify(gift.text, Color3.fromRGB(255, 220, 90), "big")
+-- Gift chest reveal: an on-screen overlay (the character is never moved or frozen). A voxel chest
+-- styled by tier shakes, pops its lid and shows the prize. Several gifts play one after another.
+local CHEST_STYLE = {
+	Bronze = { body = Color3.fromRGB(140, 85, 45), trim = Color3.fromRGB(205, 125, 70), gem = nil, shakes = 1, rays = 8, confetti = 25, label = "BRONZE CHEST" },
+	Silver = { body = Color3.fromRGB(70, 90, 125), trim = Color3.fromRGB(215, 225, 240), gem = Color3.fromRGB(110, 200, 255), shakes = 2, rays = 12, confetti = 40, label = "SILVER CHEST" },
+	Gold = { body = Color3.fromRGB(235, 175, 40), trim = Color3.fromRGB(255, 245, 200), gem = Color3.fromRGB(255, 70, 120), shakes = 3, rays = 16, confetti = 70, label = "GOLD CHEST" },
+}
+
+local function chestPart(parent: Instance, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?): Part
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = parent
+	return p
+end
+
+-- Builds the chest at the origin (front faces -Z). Returns the model and the lid parts with
+-- their offsets from the hinge (back top edge), so the lid can swing open.
+local function buildChest(style): (Model, { { part: BasePart, rel: CFrame } }, CFrame)
+	local m = Instance.new("Model")
+	local W, H, D, LH = 4, 2.2, 2.6, 1.1
+	chestPart(m, Vector3.new(W, H, D), CFrame.new(0, H / 2, 0), style.body, Enum.Material.WoodPlanks)
+	for _, x in { -W / 2 + 0.25, W / 2 - 0.25 } do
+		chestPart(m, Vector3.new(0.35, H + 0.04, D + 0.08), CFrame.new(x, H / 2, 0), style.trim, Enum.Material.Metal)
+	end
+	chestPart(m, Vector3.new(W + 0.06, 0.3, D + 0.06), CFrame.new(0, 0.15, 0), style.trim, Enum.Material.Metal)
+	local hinge = CFrame.new(0, H, D / 2)
+	local lid = {}
+	local function lidPart(size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material?)
+		local p = chestPart(m, size, cf, color, mat)
+		table.insert(lid, { part = p, rel = hinge:Inverse() * cf })
+	end
+	lidPart(Vector3.new(W, LH, D), CFrame.new(0, H + LH / 2, 0), style.body, Enum.Material.WoodPlanks)
+	lidPart(Vector3.new(W - 0.4, 0.35, D - 0.4), CFrame.new(0, H + LH + 0.17, 0), style.body:Lerp(Color3.new(1, 1, 1), 0.1), Enum.Material.WoodPlanks)
+	for _, x in { -W / 2 + 0.25, W / 2 - 0.25 } do
+		lidPart(Vector3.new(0.35, LH + 0.04, D + 0.08), CFrame.new(x, H + LH / 2, 0), style.trim, Enum.Material.Metal)
+	end
+	-- lock plate on the front, half on the lid
+	lidPart(Vector3.new(0.8, 0.6, 0.15), CFrame.new(0, H + 0.1, -D / 2 - 0.08), style.trim, Enum.Material.Metal)
+	chestPart(m, Vector3.new(0.8, 0.7, 0.15), CFrame.new(0, H - 0.4, -D / 2 - 0.08), style.trim, Enum.Material.Metal)
+	if style.gem then
+		lidPart(Vector3.new(0.4, 0.4, 0.15), CFrame.new(0, H + 0.1, -D / 2 - 0.18), style.gem, Enum.Material.Neon)
+		for _, x in { -1.1, 1.1 } do
+			chestPart(m, Vector3.new(0.35, 0.35, 0.1), CFrame.new(x, H / 2, -D / 2 - 0.06), style.gem, Enum.Material.Neon)
+		end
+	end
+	-- glow inside, seen when the lid opens
+	chestPart(m, Vector3.new(W - 0.5, 0.1, D - 0.5), CFrame.new(0, H - 0.02, 0), style.trim:Lerp(Color3.new(1, 1, 0.8), 0.5), Enum.Material.Neon)
+	return m, lid, hinge
+end
+
+local revealQueue = {}
+local revealing = false
+
+local function playReveal(gift)
+	local tier = if CHEST_STYLE[gift.tier] then gift.tier else "Bronze"
+	local style = CHEST_STYLE[tier]
+	local tierColor = (MG.gifts[tier] or MG.gifts.Bronze).color
+
+	local overlay = Ui.new("TextButton", { Name = "ChestReveal", Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(8, 18, 40), BackgroundTransparency = 1, ZIndex = 40, Parent = gui })
+	TweenService:Create(overlay, TweenInfo.new(0.25), { BackgroundTransparency = 0.35 }):Play()
+	local stage = Ui.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.47), Size = UDim2.fromScale(0.6, 0.6), SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundTransparency = 1, ZIndex = 41, Parent = overlay })
+	local title = Ui.label({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -6), Size = UDim2.new(1.4, 0, 0, 44), Text = style.label, TextColor3 = tierColor, ZIndex = 45, Parent = stage })
+	Ui.pop(title)
+
+	local model, lid, hinge = buildChest(style)
+	local vp = Ui.viewport({ Size = UDim2.fromScale(1, 1), ZIndex = 43, Parent = stage }, model, { yaw = 0, zoom = 2.3, lift = 0.45 })
+	vp.Ambient = Color3.fromRGB(200, 200, 210)
+	local cam = vp.CurrentCamera :: Camera
+	cam.CFrame = CFrame.lookAt(Vector3.new(0, 4.6, -12), Vector3.new(0, 2.6, 0))
+	-- re-anchor the lid around the hinge (Ui.viewport pivoted the model at the origin, no change)
+	local base = model:GetPivot()
+	local pieces = {}
+	for _, p in model:GetChildren() do
+		if p:IsA("BasePart") then
+			pieces[p] = base:Inverse() * p.CFrame
+		end
+	end
+
+	local open = 0 -- lid angle 0..1
+	local shake = 0
+	local bob = 0
+	local conn = RunService.RenderStepped:Connect(function(dt)
+		bob += dt
+		local wob = CFrame.Angles(0, math.sin(bob * 0.8) * 0.15, shake * math.sin(bob * 60) * 0.08)
+		for p, rel in pieces do
+			p.CFrame = wob * rel
+		end
+		local hingeNow = wob * hinge * CFrame.Angles(-open * math.rad(110), 0, 0)
+		for _, l in lid do
+			l.part.CFrame = hingeNow * l.rel
+		end
+	end)
+
+	-- build-up: hop in, then shake (more shakes for better chests)
+	local scaleObj = Ui.new("UIScale", { Scale = 0.3, Parent = stage })
+	TweenService:Create(scaleObj, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	task.wait(0.45)
+	for i = 1, style.shakes do
+		shake = 0.6 + i * 0.25
+		Effects.sound(SFX.jump, 0.35)
+		TweenService:Create(scaleObj, TweenInfo.new(0.12), { Scale = 1.06 + i * 0.03 }):Play()
+		task.wait(0.32)
+		shake = 0
+		TweenService:Create(scaleObj, TweenInfo.new(0.12), { Scale = 1 }):Play()
+		task.wait(0.18)
+	end
+
+	-- open!
+	local stopRays = Effects.rays(stage, tierColor, style.rays)
+	Ui.glow(stage, tierColor, 42)
+	Effects.flash(overlay, tierColor)
+	Effects.sound(SFX.coin, 0.5)
+	Effects.sound(SFX.splash, 0.4)
+	Effects.confetti(overlay, { tierColor, Color3.fromRGB(255, 255, 255), Color3.fromRGB(120, 230, 255) }, style.confetti)
+	local lidOpen = Instance.new("NumberValue")
+	lidOpen.Changed:Connect(function(v)
+		open = v
+	end)
+	TweenService:Create(lidOpen, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Value = 1 }):Play()
+
+	-- the prize: an egg rises out of the chest, or a big label for cash / seashells
+	if gift.kind == "egg" then
+		local okE, egg = pcall(ClamBuilder.build, gift.rarity, gift.variant, 0.8)
+		if okE and egg then
+			for _, d in egg:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.Anchored = true
+				end
+			end
+			egg:PivotTo(CFrame.new(0, 1.6, -0.8))
+			egg.Parent = vp
+			local rise = Instance.new("NumberValue")
+			rise.Changed:Connect(function(v)
+				if egg.Parent then
+					egg:PivotTo(CFrame.new(0, 1.6 + v * 1.5, -0.8) * CFrame.Angles(0, math.pi + bob * 1.5, 0))
+				end
+			end)
+			TweenService:Create(rise, TweenInfo.new(0.8, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Value = 1 }):Play()
+		end
+	end
+	local prize = Ui.label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 4), Size = UDim2.new(1.6, 0, 0, 52), Text = gift.text, TextColor3 = tierColor, ZIndex = 45, Parent = stage })
+	Ui.pop(prize)
+	Ui.label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 58), Size = UDim2.new(1.2, 0, 0, 24), Text = (if gift.where then gift.where .. "  -  " else "") .. "tap to continue", TextColor3 = Color3.fromRGB(230, 235, 245), ZIndex = 45, Parent = stage })
+
+	-- close on tap or after a few seconds
+	local done = false
+	task.wait(0.6)
+	overlay.Activated:Connect(function()
+		done = true
+	end)
+	local t0 = os.clock()
+	while not done and os.clock() - t0 < 4 do
+		task.wait(0.05)
+	end
+	stopRays()
+	conn:Disconnect()
+	TweenService:Create(scaleObj, TweenInfo.new(0.2), { Scale = 0 }):Play()
+	TweenService:Create(overlay, TweenInfo.new(0.25), { BackgroundTransparency = 1 }):Play()
+	task.wait(0.25)
+	overlay:Destroy()
+end
+
+local function giftChest(gift, _index: number)
+	table.insert(revealQueue, gift)
+	if revealing then
 		return
 	end
-	local look = root.CFrame.LookVector
-	look = Vector3.new(look.X, 0, look.Z)
-	look = if look.Magnitude > 0.1 then look.Unit else Vector3.new(0, 0, -1)
-	local side = Vector3.new(-look.Z, 0, look.X)
-	local floor = root.Position - Vector3.new(0, 3, 0)
-	local pos = floor + look * 8 + side * ((index - 1) * 6 - 0)
-	local tierColor = (MG.gifts[gift.tier] or MG.gifts.Bronze).color
-	local chest = PropAnim.spawn("GiftChest", CFrame.lookAt(pos, pos - look), { scale = 1.1, parent = PropAnim.localFolder(), shadow = false })
-	-- tint the bow + ribbon to the tier colour
-	for _, part in chest:GetChildren() do
-		if part:IsA("BasePart") and part.Name == "Lid" and part.Color.R > 0.85 and part.Color.G < 0.6 then
-			part.Color = tierColor
-		end
-	end
-	PropAnim.play(chest, "Open", nil, "Opened")
-	Effects.sound(SFX.coin, 0.4)
-	task.delay(1.15, function()
-		Effects.burst(pos + Vector3.new(0, 2.5, 0), tierColor, if gift.tier == "Gold" then 3 elseif gift.tier == "Silver" then 2 else 1)
-		Effects.confetti(gui, { tierColor, Color3.fromRGB(255, 255, 255), Color3.fromRGB(120, 230, 255) }, if gift.tier == "Gold" then 60 else 30)
-		Effects.sound(SFX.splash, 0.5)
-		-- the prize rises out of the chest
-		local anchor = Instance.new("Part")
-		anchor.Anchored = true
-		anchor.CanCollide = false
-		anchor.CanQuery = false
-		anchor.Transparency = 1
-		anchor.Size = Vector3.new(0.2, 0.2, 0.2)
-		anchor.CFrame = CFrame.new(pos + Vector3.new(0, 2, 0))
-		anchor.Parent = chest
-		TweenService:Create(anchor, TweenInfo.new(0.8, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { CFrame = CFrame.new(pos + Vector3.new(0, 6.5, 0)) }):Play()
-		local bb = Instance.new("BillboardGui")
-		bb.Size = UDim2.fromOffset(300, 90)
-		bb.StudsOffset = Vector3.new(0, 2.5, 0)
-		bb.AlwaysOnTop = false
-		bb.LightInfluence = 0
-		bb.Parent = anchor
-		Ui.label({ Size = UDim2.new(1, 0, 0.62, 0), Text = gift.text, TextColor3 = tierColor, Parent = bb })
-		Ui.label({ Position = UDim2.fromScale(0, 0.62), Size = UDim2.new(1, 0, 0.38, 0), Text = string.upper(gift.tier) .. " GIFT" .. (if gift.where then "  -  " .. gift.where else ""), Parent = bb })
-		if gift.kind == "egg" then
-			local okE, egg = pcall(ClamBuilder.build, gift.rarity, gift.variant, 0.8)
-			if okE and egg then
-				for _, d in egg:GetDescendants() do
-					if d:IsA("BasePart") then
-						d.Anchored = true
-					end
-				end
-				egg:PivotTo(CFrame.new(pos + Vector3.new(0, 2, 0)))
-				egg.Parent = chest
-				local cfv = Instance.new("CFrameValue")
-				cfv.Value = egg:GetPivot()
-				cfv.Changed:Connect(function(v)
-					if egg.Parent then
-						egg:PivotTo(v)
-					end
-				end)
-				cfv.Parent = egg
-				TweenService:Create(cfv, TweenInfo.new(0.8, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Value = CFrame.new(pos + Vector3.new(0, 4.5, 0)) * CFrame.Angles(0, math.pi, 0) }):Play()
+	revealing = true
+	task.spawn(function()
+		while #revealQueue > 0 do
+			local g = table.remove(revealQueue, 1)
+			local ok, err = pcall(playReveal, g)
+			if not ok then
+				warn("[ChestReveal]", err)
+				Hud.notify(g.text, Color3.fromRGB(255, 220, 90), "big")
 			end
 		end
-		Hud.notify(gift.text .. "  (" .. gift.tier .. " gift)", tierColor, "big")
-	end)
-	task.delay(8, function()
-		if chest.Parent then
-			chest:Destroy()
-		end
+		revealing = false
 	end)
 end
 

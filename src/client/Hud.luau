@@ -109,23 +109,8 @@ end
 
 -- the odds of the Silver gift (the same table the server rolls)
 local function chestOdds(): string
-	local t = Config.MiniGames.gifts.Silver
-	local total = t.cash + t.gems + t.egg
-	local eggTotal = 0
-	for _, w in t.eggs do
-		eggTotal += w
-	end
-	local eggs = {}
-	for _, r in Config.RarityOrder do
-		local w = t.eggs[r]
-		if w then
-			table.insert(eggs, string.format("%s %d%%", r, math.floor(w / eggTotal * 100 + 0.5)))
-		end
-	end
-	local pct = function(n: number): number
-		return math.floor(n / total * 100 + 0.5)
-	end
-	return string.format("Cash %d%%   Seashells %d%%   Egg %d%%\nEggs: %s", pct(t.cash), pct(t.gems), pct(t.egg), table.concat(eggs, ", "))
+	-- matches LobbyService.claimDaily's roll; better chests give better prizes
+	return "Chest: Silver 80%   Gold 20%\nGold chests can hold Legendary and Mythic eggs!"
 end
 
 local function closeChestPopup()
