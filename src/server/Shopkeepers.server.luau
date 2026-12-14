@@ -94,7 +94,7 @@ task.spawn(function()
 end)
 
 task.spawn(function()
-	-- each base: Rivet beside the Boat Workshop runway, facing it
+	-- each base: Rivet beside the Boat Workshop runway, facing the walkway (toward the beach)
 	local plots = map:WaitForChild("Plots", 30)
 	if not plots then
 		return
@@ -102,7 +102,7 @@ task.spawn(function()
 	local function onPlot(plot: Instance)
 		local tm = plot:WaitForChild("Treadmill", 15)
 		if tm and tm:IsA("Model") then
-			place("BoatKeeper", beside(tm, CFrame.new(11, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0)), tm, "🔧 Rivet")
+			place("BoatKeeper", beside(tm, CFrame.new(11, 0, 0) * CFrame.Angles(0, math.pi, 0)), tm, "🔧 Rivet")
 		end
 	end
 	for _, plot in plots:GetChildren() do

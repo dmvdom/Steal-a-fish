@@ -190,7 +190,7 @@ local bannerSub = Ui.label({ Position = UDim2.new(0, 12, 0, 34), Size = UDim2.ne
 
 local TUTORIAL = {
 	{ "STEAL YOUR FIRST EGG", "Walk into the sea to launch your boat, sail over a glowing egg and press GRAB" },
-	{ "SAIL HOME!", "Get back to the beach before the shark catches your boat" },
+	{ "SAIL HOME!", "Get back to the beach before the guardian catches your boat" },
 	{ "PLACE YOUR EGG", "Go into your aquarium and hold E at an empty hatchery" },
 	{ "OPEN YOUR EGG", "When the timer ends, hold E on the hatchery - your fish swims into the Big Tank" },
 	{ "COLLECT YOUR CASH", "Your fish earn money! Stand on the green pad to collect it" },
@@ -286,17 +286,20 @@ local meterFill = Ui.new("Frame", { BackgroundColor3 = Color3.fromRGB(90, 230, 1
 Ui.corner(12).Parent = meterFill
 local meterText = Ui.label({ Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = meter })
 
+local chaserName = "Guardian" -- the species chasing you, set by Hud.setChase
+
 -- home: studs left to the beach, shark: studs between you and the shark, total: distance at the start
 function Hud.updateChaseMeter(home: number, shark: number, total: number)
 	meterFill.Size = UDim2.fromScale(math.clamp(1 - home / math.max(total, 1), 0, 1), 1)
 	meterFill.BackgroundColor3 = if shark < 25 then Color3.fromRGB(255, 80, 80) elseif shark < 50 then Color3.fromRGB(255, 200, 60) else Color3.fromRGB(90, 230, 120)
-	meterText.Text = string.format("Beach: %dm   Shark: %dm", math.max(0, math.floor(home)), math.max(0, math.floor(shark)))
+	meterText.Text = string.format("Beach: %dm   %s: %dm", math.max(0, math.floor(home)), chaserName, math.max(0, math.floor(shark)))
 end
 
 local chasing = false
 function Hud.setChase(active: boolean, species: string?)
 	chasing = active
 	if species then
+		chaserName = species
 		chaseLabel.Text = "RUN HOME! THE " .. string.upper(species) .. " WOKE UP!"
 	end
 	chaseLabel.Visible = active

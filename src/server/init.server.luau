@@ -124,7 +124,13 @@ function handlers.Home(player: Player)
 		Net.notify(player, "You can't teleport while being chased!", Color3.fromRGB(255, 90, 90))
 		return
 	end
+	local onBoat = BoatService.get(player) ~= nil
 	BoatService.remove(player)
+	if onBoat then
+		-- the client still simulates the seated character for a moment after the boat goes;
+		-- teleporting at once gets snapped straight back to the sea
+		task.wait(0.25)
+	end
 	PlotService.teleportHome(player)
 end
 
