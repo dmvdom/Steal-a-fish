@@ -115,15 +115,15 @@ local function setTint(zone: any) -- area number, or nil above water
 		local b = Config.Biomes[zone]
 		-- fog thickens with depth inside each world (not with the global area number)
 		local depthIndex = b.indexInWorld or zone
-		local density = if b.cave then 0.3 elseif b.world > 1 then 0.26 + depthIndex * 0.04 else 0.32 + depthIndex * 0.03
+		local density = if b.cave then 0.3 elseif b.world > 1 then 0.26 + depthIndex * 0.04 else 0.25 + depthIndex * 0.015
 		-- Sunset Lagoon: the home ocean runs warm turquoise (shallows) to deep purple-blue (deepest area)
 		local water = b.water
 		if b.world == 1 and not b.cave and homeAreas > 1 then
 			water = Look.water(b.water, (depthIndex - 1) / (homeAreas - 1))
 		end
-		TweenService:Create(atmosphere, info, { Density = density, Offset = 0, Glare = 0, Color = water, Decay = water:Lerp(Color3.new(0, 0, 0), 0.35), Haze = 1.5 }):Play()
+		TweenService:Create(atmosphere, info, { Density = density, Offset = 0, Glare = 0, Color = water, Decay = water:Lerp(Color3.new(0, 0, 0), 0.35), Haze = 1.2 }):Play()
 		-- a clear sea-coloured cast so the sea floor never reads as dry sand (eggs keep their outlines)
-		TweenService:Create(cc, info, { TintColor = Color3.new(1, 1, 1):Lerp(water, 0.48), Saturation = 0.1, Contrast = 0.05, Brightness = if b.cave then 0.05 else -0.03 - 0.004 * depthIndex }):Play()
+		TweenService:Create(cc, info, { TintColor = Color3.new(1, 1, 1):Lerp(water, 0.48), Saturation = 0.14, Contrast = 0.1, Brightness = if b.cave then 0.05 else 0.02 + 0.03 * math.max(0, depthIndex - 4) }):Play()
 		bubbles.Rate = 25
 		plankton.Rate = 60
 	end
@@ -133,8 +133,8 @@ local function setTint(zone: any) -- area number, or nil above water
 	local grade = Lighting:FindFirstChild("SunsetGrade")
 	if type(zone) == "number" and not inCave then
 		local b = Config.Biomes[zone]
-		-- stops at 0.75 of the deep look so guardians in the deepest zones stay visible
-		local d = if b.world == 1 and homeAreas > 1 then 0.75 * ((b.indexInWorld or 1) - 1) / (homeAreas - 1) else 0.5
+		-- stops at 0.6 of the deep look so guardians in the deepest zones stay visible
+		local d = if b.world == 1 and homeAreas > 1 then 0.6 * ((b.indexInWorld or 1) - 1) / (homeAreas - 1) else 0.5
 		TweenService:Create(Lighting, info, Look.underLight(d)):Play()
 		if grade then
 			TweenService:Create(grade, info, { TintColor = Color3.new(1, 1, 1), Saturation = 0.05 }):Play()

@@ -74,7 +74,7 @@ function FishBuilder.applyRarityAura(model: Model, rarity: string?)
 	light.Name = "RarityGlow"
 	light.Color = color
 	light.Range = 6 + tier * 2
-	light.Brightness = 0.6 + tier * 0.35
+	light.Brightness = 0.5 + tier * 0.25
 	light.Shadows = false
 	light.Parent = root
 	if tier >= 2 then
@@ -183,6 +183,26 @@ local function meshTemplate(name: string): Model?
 	return if t and t:IsA("Model") then t else nil
 end
 
+-- Fish swim toward -Z (CFrame.lookAt's forward) and the Animator bends toward +Z (the tail).
+-- Some templates were exported nose toward +Z; spot them by their eyes and turn them around.
+local headFlip: { [Model]: boolean } = {}
+local function needsFlip(template: Model, tcf: CFrame): boolean
+	local cached = headFlip[template]
+	if cached ~= nil then
+		return cached
+	end
+	local z, n = 0, 0
+	for _, d in template:GetDescendants() do
+		if d:IsA("BasePart") and d.Name:match("^Eye") then
+			z += tcf:PointToObjectSpace(d.Position).Z
+			n += 1
+		end
+	end
+	local flip = (template:GetAttribute("View") or "side") ~= "front" and n > 0 and z / n > 0.05
+	headFlip[template] = flip
+	return flip
+end
+
 local function buildMesh(template: Model, spec, mutation: string?, extraScale: number?): Model
 	local model = Instance.new("Model")
 	model.Name = spec.name
@@ -202,6 +222,7 @@ local function buildMesh(template: Model, spec, mutation: string?, extraScale: n
 	local tcf, tsize = template:GetBoundingBox()
 	local baseSize = template:GetAttribute("BaseSize") or 7
 	local scale = baseSize * (spec.scale or 1) * (extraScale or 1) / math.max(tsize.X, tsize.Y, tsize.Z)
+	local turn = if needsFlip(template, tcf) then CFrame.Angles(0, math.pi, 0) else CFrame.new()
 	for _, src in template:GetDescendants() do
 		if not src:IsA("BasePart") then
 			continue
@@ -239,7 +260,7 @@ local function buildMesh(template: Model, spec, mutation: string?, extraScale: n
 		if w then
 			p:SetAttribute("Weight", tonumber(w) / 100)
 		end
-		local rel = tcf:ToObjectSpace(src.CFrame)
+		local rel = turn * tcf:ToObjectSpace(src.CFrame)
 		p.Size = src.Size * scale
 		p.CFrame = root.CFrame * (rel - rel.Position + rel.Position * scale)
 		p.Anchored = false

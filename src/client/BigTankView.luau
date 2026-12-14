@@ -14,6 +14,7 @@ local Animator = require(script.Parent.Animator)
 local BigTankView = {}
 
 local MAX_SHOWN = 45 -- per tank
+local MAX_GLOWS = 6 -- rarity lights per tank (lights stack into a white glare)
 local RANGE = 170
 -- longest side of a fish in studs by rarity, so gigantic fish really are gigantic
 local SIZE = { Common = 4, Uncommon = 4.5, Rare = 5.2, Epic = 6.3, Legendary = 7.8, Mythic = 9.5, Secret = 12 }
@@ -135,6 +136,20 @@ local function sync(t: Tank)
 			local s = makeSwimmer(water, f.n, f.m)
 			if s then
 				t.fish[key] = s
+			end
+		end
+		-- the list comes richest first: only the top few keep their rarity light and bubbles, so a
+		-- tank full of Mythics stays readable instead of blooming into one white glare
+		local s = t.fish[key]
+		if s then
+			local root = s.model.PrimaryPart
+			local glow = root and root:FindFirstChild("RarityGlow") :: PointLight?
+			local bubbles = root and root:FindFirstChild("RarityBubbles") :: ParticleEmitter?
+			if glow then
+				glow.Enabled = i <= MAX_GLOWS
+			end
+			if bubbles then
+				bubbles.Enabled = i <= MAX_GLOWS
 			end
 		end
 	end

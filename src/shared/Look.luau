@@ -25,19 +25,19 @@ Look.LIGHTING = {
 
 -- Above-water haze: warm peach haze over the sea, pink-orange towards the horizon
 Look.SURFACE = {
-	Density = 0.3,
+	Density = 0.26,
 	Offset = 0.12,
 	Color = rgb(255, 196, 165),
 	Decay = rgb(215, 120, 140),
 	Glare = 0.55,
-	Haze = 1.4,
+	Haze = 1.0,
 }
 
 -- Post effects (light, so phones cope; lowGraphics turns the costly ones off). Bloom and SunRays
 -- reuse the ones already saved in the place, so there are never two of each.
-Look.GRADE = { TintColor = rgb(255, 238, 222), Saturation = 0.14, Contrast = 0.07, Brightness = 0.01 }
-Look.BLOOM = { Intensity = 0.55, Size = 22, Threshold = 1.7 }
-Look.SUNRAYS = { Intensity = 0.07, Spread = 0.55 }
+Look.GRADE = { TintColor = rgb(255, 238, 222), Saturation = 0.2, Contrast = 0.12, Brightness = 0.01 }
+Look.BLOOM = { Intensity = 0.4, Size = 18, Threshold = 1.9 }
+Look.SUNRAYS = { Intensity = 0.1, Spread = 0.5 }
 
 -- Underwater in the home ocean: warm turquoise in the shallows, turning deep purple-blue
 -- as you go down the areas. The area's own water colour still shows through.
@@ -82,7 +82,7 @@ end
 
 -- Underwater light: cool turquoise in the shallows, purple-blue at the deepest area (depth 0..1).
 Look.UNDER_SHALLOW = { ColorShift_Top = rgb(150, 230, 225), OutdoorAmbient = rgb(130, 180, 195), Ambient = rgb(90, 130, 150) }
-Look.UNDER_DEEP = { ColorShift_Top = rgb(130, 120, 220), OutdoorAmbient = rgb(110, 100, 170), Ambient = rgb(80, 70, 130) }
+Look.UNDER_DEEP = { ColorShift_Top = rgb(130, 120, 220), OutdoorAmbient = rgb(140, 130, 200), Ambient = rgb(110, 100, 165) }
 function Look.underLight(depth: number): { [string]: Color3 }
 	local d = math.clamp(depth, 0, 1)
 	local out = {}
