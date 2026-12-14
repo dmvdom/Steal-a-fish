@@ -374,6 +374,8 @@ local function chatLine(text: string, color: Color3)
 	end)
 end
 
+local bigRows: { [number]: TextLabel } = {} -- big notices on screen, by row
+
 function Hud.notify(text: string, color: Color3?, style: string?)
 	color = color or Color3.new(1, 1, 1)
 	if style == "global" then
@@ -399,15 +401,21 @@ function Hud.notify(text: string, color: Color3?, style: string?)
 		TweenService:Create(l, TweenInfo.new(1.2), { Position = UDim2.new(0, 24, 1, -260) }):Play()
 		fadeAndDestroy(l, 0.8)
 	elseif style == "banner" or style == "big" then
+		-- two big notices at once (escape reward + "SAFE ZONE") stack instead of overlapping
+		local row = 0
+		while bigRows[row] and bigRows[row].Parent do
+			row += 1
+		end
 		local l = Ui.label({
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.3),
+			Position = UDim2.new(0.5, 0, 0.3, row * 54),
 			Size = UDim2.fromOffset(if style == "banner" then 700 else 640, if style == "banner" then 70 else 46),
 			Text = text,
 			TextColor3 = color,
 			StrokeThickness = 3,
 			Parent = gui,
 		})
+		bigRows[row] = l
 		Ui.pop(l)
 		fadeAndDestroy(l, 3)
 	else
