@@ -763,6 +763,22 @@ local function playReveal(gift)
 			TweenService:Create(rise, TweenInfo.new(0.8, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Value = 1 }):Play()
 		end
 	end
+	if gift.kind ~= "egg" then
+		-- reward sprite (cash or Seashells) rises out of the open chest, grows and glows
+		local sprite = Ui.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.6), Size = UDim2.fromScale(0.12, 0.12), BackgroundTransparency = 1, ZIndex = 44, Parent = stage })
+		Ui.new("UIAspectRatioConstraint", { AspectRatio = 1, Parent = sprite })
+		local halo = Ui.glow(sprite, tierColor, 44)
+		halo.Size = UDim2.fromScale(1.8, 1.8)
+		halo.AnchorPoint = Vector2.new(0.5, 0.5)
+		halo.Position = UDim2.fromScale(0.5, 0.5)
+		Ui.icon({ Size = UDim2.fromScale(1, 1), ZIndex = 45, Parent = sprite }, if gift.kind == "cash" then "💵" else "🐚")
+		TweenService:Create(sprite, TweenInfo.new(0.8, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.2), Size = UDim2.fromScale(0.34, 0.34) }):Play()
+		task.delay(0.8, function()
+			if sprite.Parent then
+				TweenService:Create(sprite, TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Position = UDim2.fromScale(0.5, 0.16), Rotation = 6 }):Play()
+			end
+		end)
+	end
 	local prize = Ui.label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 4), Size = UDim2.new(1.6, 0, 0, 52), Text = gift.text, TextColor3 = tierColor, ZIndex = 45, Parent = stage })
 	Ui.pop(prize)
 	Ui.label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 58), Size = UDim2.new(1.2, 0, 0, 24), Text = (if gift.where then gift.where .. "  -  " else "") .. "tap to continue", TextColor3 = Color3.fromRGB(230, 235, 245), ZIndex = 45, Parent = stage })
