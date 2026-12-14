@@ -38,14 +38,25 @@ function Animator.register(model: Model)
 			poses[d] = d.CFrame
 		end
 	end
+	-- a weld from the root to something outside the model (a follower fish welded to its owner)
+	-- stays, and the root stays unanchored so it keeps riding along; only the inner welds go
+	local heldByOutside = false
 	for _, d in model:GetDescendants() do
 		if d:IsA("WeldConstraint") then
-			d:Destroy() -- local only; lets us pose each part ourselves
+			local a0, a1 = d.Part0, d.Part1
+			local outside = (a0 and not a0:IsDescendantOf(model)) or (a1 and not a1:IsDescendantOf(model))
+			if outside then
+				heldByOutside = true
+			else
+				d:Destroy() -- local only; lets us pose each part ourselves
+			end
 		end
 	end
 	for p, cf in poses do
-		p.Anchored = true
-		p.CFrame = cf
+		if not (heldByOutside and p == root) then
+			p.Anchored = true
+			p.CFrame = cf
+		end
 	end
 	for _, p in model:GetChildren() do
 		if p:IsA("BasePart") and p ~= root then
@@ -63,7 +74,7 @@ function Animator.register(model: Model)
 			halfLen = math.max(halfLen, math.abs(root.CFrame:PointToObjectSpace(p.Position).Z))
 		end
 	end
-	root.Anchored = true
+	root.Anchored = not heldByOutside
 	-- limbs: segments sorted from the body out; joints sit between neighbouring segments
 	local arms = {}
 	local n = 0
@@ -126,9 +137,11 @@ local function onTagged(m: Instance)
 		task.defer(Animator.register, m)
 	end
 end
-CollectionService:GetInstanceAddedSignal("TankFish"):Connect(onTagged)
-for _, m in CollectionService:GetTagged("TankFish") do
-	onTagged(m)
+for _, tag in { "TankFish", "FollowerFish" } do
+	CollectionService:GetInstanceAddedSignal(tag):Connect(onTagged)
+	for _, m in CollectionService:GetTagged(tag) do
+		onTagged(m)
+	end
 end
 
 local cfs: { CFrame } = {}
