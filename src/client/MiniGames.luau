@@ -69,7 +69,36 @@ end
 ---------------------------------------------------------------------------
 -- invite (featured game)
 ---------------------------------------------------------------------------
-local invite = Ui.panel({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.55, 0), Size = UDim2.fromOffset(310, 160), Visible = false, Parent = gui }, Color3.fromRGB(40, 30, 90))
+-- the invite sits in a holder that hides while a menu panel (Shop, Fish...) is open,
+-- so it never covers that panel's buttons; the invite's own countdown keeps running
+local inviteHolder = Ui.new("Frame", { Name = "InviteHolder", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = gui })
+local invite = Ui.panel({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.55, 0), Size = UDim2.fromOffset(310, 160), Visible = false, Parent = inviteHolder }, Color3.fromRGB(40, 30, 90))
+task.spawn(function()
+	local panels = player:WaitForChild("PlayerGui"):WaitForChild("Panels", 30)
+	if not panels then
+		return
+	end
+	local function update()
+		local open = false
+		for _, p in panels:GetChildren() do
+			if p:IsA("GuiObject") and p.Visible then
+				open = true
+				break
+			end
+		end
+		inviteHolder.Visible = not open
+	end
+	local function watch(p: Instance)
+		if p:IsA("GuiObject") then
+			p:GetPropertyChangedSignal("Visible"):Connect(update)
+		end
+		update()
+	end
+	panels.ChildAdded:Connect(watch)
+	for _, p in panels:GetChildren() do
+		watch(p)
+	end
+end)
 local inviteTitle = Ui.label({ Position = UDim2.new(0, 12, 0, 8), Size = UDim2.new(1, -24, 0, 30), TextColor3 = Color3.fromRGB(255, 220, 90), Parent = invite })
 local inviteSub = Ui.label({ Position = UDim2.new(0, 12, 0, 40), Size = UDim2.new(1, -24, 0, 50), Parent = invite })
 local inviteZone: string? = nil
