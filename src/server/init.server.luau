@@ -105,6 +105,15 @@ function handlers.UpgradeTreadmill(player: Player)
 	SpeedService.upgradeTreadmill(player)
 end
 
+-- the on-screen keybind list: shown or hidden (client Keybinds.luau)
+function handlers.Keybinds(player: Player, on: any)
+	local profile = DataService.get(player)
+	if profile and type(on) == "boolean" then
+		profile.keybinds = on
+		Net.dirty(player)
+	end
+end
+
 function handlers.DropClam(player: Player)
 	ClamService.drop(player)
 end

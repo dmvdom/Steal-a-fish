@@ -292,6 +292,7 @@ local function snapshot(player: Player, profile)
 		equipped = profile.equipped,
 		perks = Net.perks(profile),
 		fishTheme = profile.fishTheme ~= false,
+		keybinds = profile.keybinds ~= false, -- on-screen keybind list (client Keybinds)
 		tankTheme = Net.tankTheme(profile),
 		discovered = profile.discovered,
 		potions = potions,

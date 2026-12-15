@@ -27,4 +27,5 @@ require(script.Boats) -- sail your boat, GRAB with the claw (boats chat)
 require(script.Reefs) -- swaying reefs, pulsing glow, box-mob fish schools (Living reefs chat)
 require(script.AfkCinematic) -- AFK cinematic camera at your Big Tank (tank tiers chat)
 require(script.Waves) -- looping surface waves rolling into the home beach (Living reefs chat)
+require(script.Keybinds) -- on-screen keybind list, ⌨ button / K to toggle
 require(script.Ambience) -- palms sway, signs bob, fountain spray, gulls, buoys, jumping fish (lively world chat)
