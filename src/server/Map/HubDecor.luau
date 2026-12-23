@@ -52,8 +52,9 @@ return function(hub: Folder)
 			palm(x, z, rng:NextInteger(6, 9))
 		end
 	end
+	-- (the sand behind each base is kept free for the build path's landmarks: shared/BuildPath)
 	for _, x in { -300, -200, -100, 0, 100, 200, 300 } do
-		palm(x + 50, 240 + rng:NextNumber(-8, 8), 9)
+		palm(x, 240 + rng:NextNumber(-8, 8), 9)
 	end
 
 	-- umbrellas + towels

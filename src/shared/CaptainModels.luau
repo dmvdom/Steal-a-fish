@@ -1,0 +1,36 @@
+-- Written by assets/blender/make_captain.py: don't edit by hand, re-run the script.
+-- Captain kit (ServerStorage.CaptainKit.<name>, pivot = bottom centre, front = -Z). mount = where the
+-- piece attaches (bow tip, hull side, stern, deck, top of the head, middle of the back), measured from
+-- the pivot. Data and unlocks: shared/CaptainKit.luau.
+return {
+	SharkBow = { size = { 3.089, 2.66, 5.301 }, mount = { -0.005, 0.84, 0.251 } },
+	SharkFinL = { size = { 3.28, 0.72, 2.86 }, mount = { 1.44, 0.556, -0.13 } },
+	SharkFinR = { size = { 3.28, 0.72, 2.86 }, mount = { -1.44, 0.556, -0.13 } },
+	SharkTail = { size = { 1.24, 4.28, 4.129 }, mount = { -0, 1, -1.516 } },
+	SharkMast = { size = { 0.9, 3.3, 2.9 }, mount = { -0, 0.12, 0.1 } },
+	AnglerBow = { size = { 3.419, 3.679, 4.1 }, mount = { -0, 1.02, -0.05 } },
+	AnglerFinL = { size = { 3.152, 2.389, 2.54 }, mount = { 1.476, 0.745, -0.4 } },
+	AnglerFinR = { size = { 3.152, 2.389, 2.54 }, mount = { -1.476, 0.745, -0.4 } },
+	AnglerTail = { size = { 1.32, 4.363, 3.683 }, mount = { -0, 1.781, -1.3 } },
+	AnglerMast = { size = { 1.046, 5.461, 5.764 }, mount = { -0, 0.1, 2.018 } },
+	KrakenBow = { size = { 4.77, 3.447, 4.824 }, mount = { -0, 0.134, 0.099 } },
+	KrakenFinL = { size = { 2.253, 1.848, 2.924 }, mount = { 0.672, 0.359, -0.394 } },
+	KrakenFinR = { size = { 2.253, 1.848, 2.924 }, mount = { -0.672, 0.359, -0.394 } },
+	KrakenTail = { size = { 4.321, 2.185, 3.497 }, mount = { -0, 0.4, -1.048 } },
+	KrakenMast = { size = { 1.807, 5.065, 3.32 }, mount = { -0, 0.35, 0.71 } },
+	DragonBow = { size = { 3.835, 4.749, 4.976 }, mount = { -0, 1.128, 0.478 } },
+	DragonFinL = { size = { 3.988, 3.452, 2.569 }, mount = { 1.803, 0.367, -0.847 } },
+	DragonFinR = { size = { 3.988, 3.452, 2.569 }, mount = { -1.803, 0.367, -0.847 } },
+	DragonTail = { size = { 1.37, 4.919, 5.118 }, mount = { -0, 0.419, -2.029 } },
+	DragonMast = { size = { 2.34, 5.7, 1.2 }, mount = { -0, 0.1, -0 } },
+	CaptainHat = { size = { 1.96, 1.048, 2.117 }, mount = { -0, 0.437, 0.062 } },
+	SharkHood = { size = { 1.984, 1.96, 3.002 }, mount = { -0, 0.71, -0.099 } },
+	AnglerHat = { size = { 2.9, 2.51, 2.67 }, mount = { -0, 0.842, 0.305 } },
+	KrakenHat = { size = { 2.362, 2.692, 2.362 }, mount = { -0, 0.901, -0 } },
+	DragonHelm = { size = { 2.8, 2.372, 2.382 }, mount = { -0, 0.71, -0.031 } },
+	TurtlePack = { size = { 2.13, 2.7, 1.31 }, mount = { -0, 1.35, -0.235 } },
+	SharkFinPack = { size = { 0.75, 1.65, 1.83 }, mount = { -0, 0.8, -0.885 } },
+	JellyCape = { size = { 2.142, 3.877, 1.582 }, mount = { -0.028, 2.507, -0.45 } },
+	DragonWings = { size = { 6.547, 3.147, 2.08 }, mount = { -0, 0.45, -0.886 } },
+	PearlTrident = { size = { 3.475, 4.65, 0.54 }, mount = { -0.314, 2.017, -0.25 } },
+}

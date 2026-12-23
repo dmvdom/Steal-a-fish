@@ -164,7 +164,7 @@ end
 -- The egg under the sub (flat distance), and whether it's within the claw's reach up/down.
 local function nearestEgg(pos: Vector3): (Model?, boolean)
 	-- Claw Reach perk: the server sets PerkClaw (Shared/FishPerks); it also checks the grab
-	local best, bestD, reach = nil, B.GRAB_RADIUS * (1 + (Players.LocalPlayer:GetAttribute("PerkClaw") or 0)), false
+	local best, bestD, reach = nil, B.GRAB_RADIUS * (1 + (Players.LocalPlayer:GetAttribute("PerkClaw") or 0) + (Players.LocalPlayer:GetAttribute("PartsClaw") or 0)), false
 	for _, m in clamFolder:GetChildren() do
 		if m:IsA("Model") and m.PrimaryPart then
 			local p = m:GetPivot().Position
@@ -252,6 +252,8 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	local mag = math.min(1, want.Magnitude)
 	local cap = ((player:GetAttribute("WalkSpeed") or 16) :: number) * ((player:GetAttribute("BoatMult") or 1) :: number) -- x Swimming Gear (Old Barnacle's shop)
+		* (1 + ((player:GetAttribute("PartsSpeed") or 0) :: number)) -- creature boat parts (CaptainKit)
+	local diveSpeed = B.DIVE_SPEED * (1 + ((player:GetAttribute("PartsDive") or 0) :: number))
 	local cur = yaw :: number
 	local targetSpeed = 0
 	local turn = 0
@@ -300,7 +302,7 @@ RunService.RenderStepped:Connect(function(dt)
 		local room = math.max(B.MIN_CLEAR, surfaceY - floorY)
 		local now = math.min(clearance, room)
 		if vert ~= 0 then
-			clearance = math.clamp(now + vert * B.DIVE_SPEED * dt, B.MIN_CLEAR, room)
+			clearance = math.clamp(now + vert * diveSpeed * dt, B.MIN_CLEAR, room)
 			now = clearance
 			if vert > 0 and clearance >= room then
 				clearance = math.huge -- risen to the top: stay just under the surface until you dive

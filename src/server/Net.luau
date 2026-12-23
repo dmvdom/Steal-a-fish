@@ -3,6 +3,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local FishPerks = require(ReplicatedStorage.Shared.FishPerks)
+local BuildPath = require(ReplicatedStorage.Shared.BuildPath)
+local CaptainKit = require(ReplicatedStorage.Shared.CaptainKit)
 local DataService = require(script.Parent.DataService)
 
 local Net = {}
@@ -192,6 +194,7 @@ function Net.totalIncome(profile): number
 		mult *= 1 + Config.Store.VIP_INCOME
 	end
 	mult *= 1 + (Net.perks(profile).cash or 0)
+	mult *= 1 + BuildPath.bonus(profile.build) -- the built-up base (BuildService)
 	return total * mult
 end
 
@@ -278,6 +281,9 @@ local function snapshot(player: Player, profile)
 		boatSkin = profile.boatSkin,
 		boatSkinsOwned = profile.boatSkinsOwned,
 		gear = profile.gear,
+		kit = profile.kit or {}, -- creature boat parts + outfit worn (shared/CaptainKit)
+		kitGot = profile.kitGot or {},
+		kitStats = CaptainKit.stats(profile),
 		gearOwned = profile.gearOwned,
 		trail = profile.trail,
 		trailsOwned = profile.trailsOwned,
@@ -299,6 +305,7 @@ local function snapshot(player: Player, profile)
 		streak = profile.streak,
 		tutorial = profile.tutorial,
 		rebirths = profile.rebirths or 0,
+		build = profile.build or {}, -- tycoon base pieces (shared/BuildPath)
 		rebirthCost = Config.rebirthCost(profile.rebirths or 0),
 		plot = player:GetAttribute("PlotIndex"),
 		serverTime = os.time(),

@@ -1,4 +1,4 @@
--- Player bases: wooden beach decks with a bamboo fence, tiki entrance, the humongous Big Tank,
+-- Player bases: bare wooden beach decks (the build path adds the rest) with the humongous Big Tank,
 -- a Sell stand, 12 hatchery tanks, a Current Treadmill and a cash collect pad.
 -- Runtime code relies on: Floor, Sign(.Owner), Tanks/TankN(Anchor, Glass), Treadmill(Belt,
 -- Chevron, UpgradeBoard), ClaimSign(Face), CollectPad, Spawn.
@@ -20,8 +20,6 @@ local ACCENTS = {
 local TANK_Z = { -28, -16, -4, 8, 20, 32 }
 local WOOD = Color3.fromRGB(190, 140, 90)
 local DARKWOOD = Color3.fromRGB(130, 90, 55)
-local BAMBOO = Color3.fromRGB(215, 185, 110)
-local THATCH = Color3.fromRGB(205, 170, 95)
 
 local function buildPlot(i: number, cx: number, parent: Folder)
 	local PZ = Config.PLOT_Z
@@ -38,43 +36,10 @@ local function buildPlot(i: number, cx: number, parent: Folder)
 	P({ Name = "Floor", Size = Vector3.new(90, 0.8, 90), Position = at(0, 0.4, 0), Color = WOOD, Material = Enum.Material.WoodPlanks, Parent = plot })
 	D({ Name = "FloorEdge", Size = Vector3.new(92, 0.6, 92), Position = at(0, 0.25, 0), Color = DARKWOOD, Material = Enum.Material.WoodPlanks, Parent = decor })
 
-	-- low fence (posts + rails) with an invisible wall for collision
-	local function fence(x0: number, z0: number, x1: number, z1: number)
-		local len = math.max(math.abs(x1 - x0), math.abs(z1 - z0))
-		local alongX = math.abs(x1 - x0) > 0
-		local mx, mz = (x0 + x1) / 2, (z0 + z1) / 2
-		for _, ry in { 2.2, 4.2 } do
-			D({ Name = "Rail", Size = if alongX then Vector3.new(len, 0.6, 0.6) else Vector3.new(0.6, 0.6, len), Position = at(mx, ry, mz), Color = BAMBOO, Material = Enum.Material.Wood, Parent = decor })
-		end
-		local n = math.floor(len / 6)
-		for k = 0, n do
-			local t = k / n
-			local px, pz = x0 + (x1 - x0) * t, z0 + (z1 - z0) * t
-			D({ Name = "Post", Size = Vector3.new(1.2, 5.6, 1.2), Position = at(px, 2.8, pz), Color = DARKWOOD, Material = Enum.Material.Wood, Parent = decor })
-			D({ Name = "PostCap", Size = Vector3.new(1.4, 0.6, 1.4), Position = at(px, 5.9, pz), Color = accent, Parent = decor })
-		end
-		P({ Name = "Wall", Size = if alongX then Vector3.new(len, 6, 0.4) else Vector3.new(0.4, 6, len), Position = at(mx, 3, mz), Transparency = 1, Parent = plot })
-	end
-	fence(-45, 45, 45, 45)
-	fence(-45, -45, -45, 45)
-	fence(45, -45, 45, 45)
-	fence(-45, -45, -15, -45)
-	fence(15, -45, 45, -45)
-
-	-- tiki entrance arch + owner sign
+	-- the fence, tiki gate, torches, surfboards and everything grander are bought on the build path
+	-- (shared/BuildPath, server/BuildService); a free base is just its deck with a sign on two poles
 	for _, sx in { -1, 1 } do
-		for s = 0, 5 do
-			P({ Name = "Pillar", Size = Vector3.new(3, 3.6, 3), Position = at(sx * 16.5, 1.8 + s * 3.6, -45), Color = if s % 2 == 0 then BAMBOO else accent, Material = Enum.Material.Wood, Parent = decor })
-		end
-		local flame = D({ Name = "Torch", Size = Vector3.new(1.6, 1.6, 1.6), Position = at(sx * 16.5, 23, -45), Color = Color3.fromRGB(255, 150, 40), Material = Enum.Material.Neon, Parent = decor })
-		local fire = Instance.new("Fire")
-		fire.Size = 3
-		fire.Heat = 6
-		fire.Parent = flame
-	end
-	P({ Name = "ArchBeam", Size = Vector3.new(38, 3, 3.5), Position = at(0, 22, -45), Color = DARKWOOD, Material = Enum.Material.WoodPlanks, Parent = decor })
-	for k = -3, 3 do
-		D({ Class = "WedgePart", Name = "Thatch", Size = Vector3.new(5.4, 2.5, 3), Position = at(k * 5.4, 24.7, -46), Color = THATCH, Material = Enum.Material.Grass, Parent = decor })
+		D({ Name = "SignPole", Size = Vector3.new(0.9, 21, 0.9), Position = at(sx * 14, 10.5, -46.2), Color = DARKWOOD, Material = Enum.Material.Wood, Parent = decor })
 	end
 	local sign = P({ Name = "Sign", Size = Vector3.new(30, 5, 0.4), Position = at(0, 18, -46.9), Color = Color3.fromRGB(30, 70, 110), Parent = plot })
 	Util.surfaceText(sign, Enum.NormalId.Front, "Empty Aquarium", Color3.new(1, 1, 1), 30).Name = "Owner"
@@ -119,14 +84,6 @@ local function buildPlot(i: number, cx: number, parent: Folder)
 	D({ Name = "CollectPadRim", Size = Vector3.new(13, 0.5, 13), Position = at(0, 0.95, -32), Color = Color3.fromRGB(40, 140, 50), Parent = decor })
 	P({ Name = "CollectPad", Size = Vector3.new(11, 0.6, 11), Position = at(0, 1.1, -32), Color = Color3.fromRGB(90, 255, 110), Material = Enum.Material.Neon, Parent = plot })
 	P({ Name = "Spawn", Size = Vector3.new(2, 1, 2), Position = at(0, 3, -18), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, Parent = plot })
-
-	-- surfboards by the entrance
-	for k, sx in { -1, 1 } do
-		local col = ({ Color3.fromRGB(255, 90, 90), Color3.fromRGB(255, 220, 70) })[k]
-		local cf = CFrame.new(at(sx * 22, 4.5, -47.5)) * CFrame.Angles(math.rad(-12), 0, math.rad(sx * 6))
-		D({ Name = "Surfboard", Size = Vector3.new(2.4, 9, 0.5), CFrame = cf, Color = col, Parent = decor })
-		D({ Name = "SurfStripe", Size = Vector3.new(0.6, 9.02, 0.52), CFrame = cf, Color = Color3.new(1, 1, 1), Parent = decor })
-	end
 
 	plot.PrimaryPart = plot:FindFirstChild("Floor") :: BasePart
 	BigTank.ensure(plot, accent)

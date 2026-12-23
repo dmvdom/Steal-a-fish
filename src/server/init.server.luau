@@ -24,6 +24,8 @@ local SeashellService = require(script.SeashellService) -- rare Seashell pickups
 local BoatService = require(script.BoatService) -- boats, claw grabs, boat skins (boats chat)
 local PerkService = require(script.PerkService) -- fish perks (perks chat)
 require(script.TankTierService) -- Big Tank look tiers + upgrade pad (tank tiers chat)
+local CaptainService = require(script.CaptainService) -- creature boat parts + captain outfits (shared/CaptainKit)
+local BuildService = require(script.BuildService) -- tycoon base: buy pads + pieces (shared/BuildPath)
 local RunService = game:GetService("RunService")
 
 local lastRequest: { [Player]: number } = {}
@@ -219,6 +221,12 @@ function handlers.Debug(player: Player, what: any, arg: any)
 	elseif what == "hatchTier" then
 		profile.hatchTier = math.clamp(tonumber(arg) or 1, 1, Config.Hatchery.MAX_TIER)
 		PlotService.renderAll(player)
+	elseif what == "build" then
+		BuildService.debugSet(player, tonumber(arg) or 0) -- arg = how many build path pieces to own
+	elseif what == "escapes" then
+		profile.escapes = tonumber(arg) or 50
+	elseif what == "kit" then
+		CaptainService.debugUnlockAll(player)
 	elseif what == "speed" then
 		profile.speed += tonumber(arg) or 1000000
 		SpeedService.refresh(player)
@@ -292,6 +300,11 @@ end
 -- Boat skins: ("buy", id) | ("equip", id); buying one you own just puts it on
 function handlers.BoatSkin(player: Player, action: any, id: any)
 	BoatService.skin(player, action, id)
+end
+
+-- Creature boat parts + outfits: ("wear", id) | ("off", id)
+function handlers.Captain(player: Player, action: any, id: any)
+	CaptainService.request(player, action, id)
 end
 
 -- Big Tank skins: ("buy", id) | ("equip", id)

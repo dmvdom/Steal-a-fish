@@ -203,11 +203,36 @@ local function setContentModel(plot: Model, n: number, sig: string, build: (() -
 	tankModels[plot][n] = { sig = sig, model = model }
 end
 
+-- Hatcheries you can't buy yet wait under the sand, so the rows grow as you unlock them: a free
+-- base shows the starting ones, a claimed one shows yours plus the next one for sale.
+local BURIED = Vector3.new(0, -60, 0)
+local function setBuried(tank: Model, buried: boolean)
+	if (tank:GetAttribute("Buried") == true) == buried then
+		return
+	end
+	tank:SetAttribute("Buried", buried)
+	tank:PivotTo(tank:GetPivot() + (if buried then BURIED else -BURIED))
+end
+
+local function hatcheryShown(profile, n: number): boolean
+	if not profile then
+		return n <= Config.START_TANKS
+	end
+	return n > Config.MAX_TANKS or n <= profile.tanks + 1
+end
+
+local renderOpen: (Model, Model, number, any) -> ()
 local function renderTank(plot: Model, n: number, profile)
 	local tank = tankOf(plot, n)
 	if not tank then
 		return
 	end
+	setBuried(tank, false) -- resizing works from the tank's real spot
+	renderOpen(tank, plot, n, profile)
+	setBuried(tank, not hatcheryShown(profile, n))
+end
+
+renderOpen = function(tank: Model, plot: Model, n: number, profile)
 	local prompt, gui = tankUi(tank)
 	local title = gui:FindFirstChild("Title") :: TextLabel
 	local sub = gui:FindFirstChild("Sub") :: TextLabel

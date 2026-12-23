@@ -19,10 +19,12 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Format = require(Shared.Format)
 local BoatKit = require(Shared.BoatKit)
+local CaptainKit = require(Shared.CaptainKit)
 local DataService = require(script.Parent.DataService)
 local Net = require(script.Parent.Net)
 local PlotService = require(script.Parent.PlotService)
 local ClamService = require(script.Parent.ClamService)
+local CaptainService = require(script.Parent.CaptainService)
 
 local BoatService = {}
 
@@ -51,6 +53,7 @@ type Boat = {
 	lastPos: Vector3,
 	lastT: number,
 	prevRoot: Vector3,
+	def: HullDef,
 	claw: number,
 	grabbing: boolean,
 }
@@ -159,7 +162,7 @@ end
 
 local function prepParts(model: Model, root: BasePart)
 	for _, p in model:GetDescendants() do
-		if p:IsA("BasePart") and p ~= root then
+		if p:IsA("BasePart") and p ~= root and not p:FindFirstAncestor("CreatureParts") then -- (CaptainService.weld joins those)
 			p.Anchored = false
 			p.CanCollide = false
 			p.CanQuery = false
@@ -310,6 +313,7 @@ local function spawnBoat(player: Player, at: CFrame): Boat?
 	addCrane(model, def, pivot)
 	addSubKit(model, def, pivot)
 	BoatService.applySkin(model, skin)
+	CaptainService.dress(model, def, pivot, profile)
 
 	local root = Instance.new("Part")
 	root.Name = "Root"
@@ -328,6 +332,7 @@ local function spawnBoat(player: Player, at: CFrame): Boat?
 	s.Transparency = 1
 	s.Parent = model
 	prepParts(model, root)
+	CaptainService.weld(model, root, GROUP)
 	s.CanCollide = false
 
 	local att = Instance.new("Attachment")
@@ -359,7 +364,7 @@ local function spawnBoat(player: Player, at: CFrame): Boat?
 	pcall(function()
 		root:SetNetworkOwner(player)
 	end)
-	local b: Boat = { model = model, root = root, seat = s, tier = tier, skin = skin, lastPos = at.Position, lastT = os.clock(), prevRoot = at.Position, claw = 0, grabbing = false }
+	local b: Boat = { model = model, root = root, seat = s, tier = tier, skin = skin, lastPos = at.Position, lastT = os.clock(), prevRoot = at.Position, def = def, claw = 0, grabbing = false }
 	boats[player] = b
 	player:SetAttribute("Boating", true)
 	seat(player, b)
@@ -421,7 +426,7 @@ function BoatService.grab(player: Player)
 	end
 	-- Claw Reach perk (followed fish, capped in Shared/FishPerks)
 	local profile = DataService.get(player)
-	local radius = B.GRAB_RADIUS * (1 + (if profile then Net.perks(profile).claw or 0 else 0))
+	local radius = B.GRAB_RADIUS * (1 + (if profile then Net.perks(profile).claw or 0 else 0) + ((player:GetAttribute("PartsClaw") or 0) :: number))
 	local spot, eggPos = ClamService.findGrabbable(b.root.Position, radius)
 	if not spot or not eggPos then
 		return Net.notify(player, "Sail right over an egg, then GRAB", GOLD)
@@ -519,6 +524,16 @@ function BoatService.skin(player: Player, action: any, id: any)
 	Net.dirty(player)
 end
 
+-- new creature parts go on the boat you're sailing right away
+CaptainService.BoatChanged:Connect(function(player: Player)
+	local b = boats[player]
+	local profile = DataService.get(player)
+	if b and profile then
+		CaptainService.dress(b.model, b.def, b.root.CFrame * CFrame.new(0, -b.def.waterline, 0), profile)
+		CaptainService.weld(b.model, b.root, GROUP)
+	end
+end)
+
 ---------------------------------------------------------------------------
 -- Boat Workshop: your current boat on the cradle + the sign above it
 ---------------------------------------------------------------------------
@@ -556,12 +571,15 @@ local function signLabel(tm: Instance): TextLabel?
 	return (gui :: Instance):FindFirstChild("Text") :: TextLabel
 end
 
-local function showWorkshop(plot: Model, tier: number?, skin: string?)
+local function showWorkshop(plot: Model, tier: number?, skin: string?, profile: any?)
 	local tm = workshopOf(plot)
 	if not tm then
 		return
 	end
 	local key = if tier then tier .. "/" .. tostring(skin) else ""
+	for _, slot in if profile and profile.kit then CaptainKit.BoatSlots else {} do
+		key ..= "/" .. tostring(profile.kit[slot])
+	end
 	if shown[plot] == key then
 		return
 	end
@@ -580,6 +598,9 @@ local function showWorkshop(plot: Model, tier: number?, skin: string?)
 	end
 	local model, def = hullModel(tier)
 	model.Name = "BoatDisplay"
+	if profile then
+		CaptainService.dress(model, def, model:GetPivot(), profile)
+	end
 	local fit = math.min(1, 10.5 / def.size.Z)
 	if fit < 1 then
 		model:ScaleTo(fit)
@@ -616,7 +637,7 @@ RunService.Heartbeat:Connect(function(dt)
 		local plot = PlotService.getPlot(player)
 		if plot then
 			plotOf[player] = plot
-			showWorkshop(plot, Config.boatTier(profile.speed), profile.boatSkin)
+			showWorkshop(plot, Config.boatTier(profile.speed), profile.boatSkin, profile)
 		end
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -664,6 +685,7 @@ RunService.Heartbeat:Connect(function(dt)
 			local span = now - b.lastT
 			if span >= 0.5 then
 				local cap = ((player:GetAttribute("WalkSpeed") or 16) :: number) * ((player:GetAttribute("BoatMult") or 1) :: number) -- x Swimming Gear (GearShop)
+					* (1 + ((player:GetAttribute("PartsSpeed") or 0) :: number)) -- creature boat parts (CaptainKit)
 				local moved = (flat(rp) - flat(b.lastPos)).Magnitude
 				-- and stays in the water: under the surface cap, not sunk into the sea floor
 				-- (nothing under it = it slipped below the floor: look down from the surface instead)

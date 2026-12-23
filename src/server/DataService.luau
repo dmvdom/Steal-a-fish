@@ -66,6 +66,10 @@ local function defaultProfile()
 		gearOwned = {}, -- [gearId] = true
 		trail = nil, -- swim trail worn (shared/Trails; Trails.server)
 		trailsOwned = {}, -- [trailId] = true
+		kit = {}, -- [slot] = item worn: creature boat parts + outfit (shared/CaptainKit; CaptainService)
+		kitGot = {}, -- [itemId] = true: unlocked for good
+		-- build = { [pieceId] = true }: tycoon base (shared/BuildPath); BuildService creates it, so it can
+		-- tell a base from before the build path from a new one
 	}
 end
 
@@ -147,8 +151,10 @@ function DataService.save(player: Player): boolean
 	if not profile or profile._noSave or not store then
 		return false
 	end
-	profile.lastOnline = os.time()
 	local copy = table.clone(profile)
+	-- only the saved copy gets the new time: PlotService still needs the old one to work out offline
+	-- earnings when the player claims a base (an autosave before that used to wipe them)
+	copy.lastOnline = os.time()
 	copy._noSave = nil
 	local ok, err = retry(function()
 		return (store :: DataStore):UpdateAsync(key(player), function()
@@ -202,11 +208,20 @@ game:BindToClose(function()
 	if RunService:IsStudio() and not store then
 		return
 	end
-	local threads = {}
+	-- wait until every save has really finished (Roblox gives us 30 seconds)
+	local left = 0
 	for player in profiles do
-		table.insert(threads, task.spawn(DataService.save, player))
+		left += 1
+		task.spawn(function()
+			pcall(DataService.save, player)
+			left -= 1
+		end)
 	end
-	task.wait(2)
+	local stop = os.clock() + 25
+	while left > 0 and os.clock() < stop do
+		task.wait(0.1)
+	end
+	task.wait(1) -- players who left just now save on their own thread
 end)
 
 task.spawn(function()

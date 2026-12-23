@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
+local BuildPath = require(ReplicatedStorage.Shared.BuildPath)
 local Ui = require(script.Parent.Ui)
 local Store = require(script.Parent.Store)
 
@@ -469,6 +470,19 @@ end
 
 local potionExpiry: { [string]: number } = {}
 
+-- the next tycoon piece for the banner: title, subtitle, can you afford it
+local function nextBuild(state): (string?, string?, boolean)
+	local piece = BuildPath.nextPieces(state.build, 1)[1]
+	if not piece then
+		return nil, nil, false
+	end
+	local step = string.format("%s  %d/%d", BuildPath.Stages[piece.stage].name, BuildPath.count(state.build), #BuildPath.Pieces)
+	if state.cash >= piece.cost then
+		return "READY TO BUILD: " .. string.upper(piece.name), "Step on the green pad in your aquarium   (" .. step .. ")", true
+	end
+	return "NEXT BUILD: " .. string.upper(piece.name), string.format("%s of %s   (%s)", Format.cash(state.cash), Format.cash(piece.cost), step), false
+end
+
 local function refresh(state)
 	gemsLabel.Text = "Seashells: " .. Format.short(state.gems) .. (if (state.rebirths or 0) > 0 then "   Rebirth " .. state.rebirths else "")
 	speedLabel.Text = string.format("Speed: %s  (+%s/step)", Format.short(state.speed), Format.short(state.stepGain))
@@ -485,7 +499,12 @@ local function refresh(state)
 		banner.Visible = true
 	else
 		local nb = nextBiome(state.speed, state.rebirths or 0)
-		if nb then
+		local title, sub, ready = nextBuild(state)
+		if title and (ready or not nb or os.time() // 8 % 2 == 0) then
+			bannerTitle.Text = title
+			bannerSub.Text = sub :: string
+			banner.Visible = true
+		elseif nb then
 			bannerTitle.Text = "NEXT AREA: " .. string.upper(nb.name)
 			bannerSub.Text = "Recommended " .. Format.short(nb.recSpeed) .. " Speed to outrun its guardians (" .. Format.short(state.speed) .. " now)"
 			banner.Visible = true
@@ -511,6 +530,9 @@ task.spawn(function()
 			end
 		end
 		potionLabel.Text = table.concat(potionText, "   ")
+		if Store.state and os.time() % 8 == 0 then
+			refresh(Store.state) -- the banner takes turns
+		end
 		task.wait(1)
 	end
 end)
