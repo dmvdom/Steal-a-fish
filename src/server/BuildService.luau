@@ -313,14 +313,16 @@ end
 ---------------------------------------------------------------------------
 local buy: (Player, Model, any) -> ()
 
-local function makePad(plot: Model, piece: any)
-	local spot = BuildPath.PadSpots[(piece.index - 1) % #BuildPath.PadSpots + 1]
+local function makePad(plot: Model, piece: any, at: number)
+	local spot = BuildPath.PadSpots[at]
 	local stage = BuildPath.Stages[piece.stage]
 	local col = rgb(stage.color[1], stage.color[2], stage.color[3])
 	local flat = deckOf(plot) * CFrame.new(spot[1], 0, spot[2]) * CFrame.Angles(0, 0, math.pi / 2)
 	local m = Instance.new("Model")
 	m.Name = "Pad_" .. piece.id
+	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- whole, so the client can always colour it
 	m:SetAttribute("Cost", piece.cost)
+	m:SetAttribute("Spot", at)
 	m:SetAttribute("Owner", plot:GetAttribute("Owner"))
 	D({ Name = "Rim", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 7, 7), CFrame = flat * CFrame.new(0.15, 0, 0), Color = rgb(40, 45, 70), Material = Enum.Material.Metal, CanTouch = false, Parent = m })
 	local top = D({ Name = "Top", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 6, 6), CFrame = flat * CFrame.new(0.25, 0, 0), Color = rgb(235, 60, 60), Material = Enum.Material.Neon, Parent = m })
@@ -332,6 +334,7 @@ local function makePad(plot: Model, piece: any)
 	gui.Adornee = zone -- the pad itself lies on its side, which would turn the offset sideways
 	gui.MaxDistance = 90
 	gui.LightInfluence = 0
+	gui.Enabled = false -- client/BuildView shows it to the owner
 	local function line(y: number, h: number, text: string, color: Color3)
 		local t = Instance.new("TextLabel")
 		t.BackgroundTransparency = 1
@@ -360,19 +363,31 @@ end
 
 local function refreshPads(plot: Model, build: any)
 	local folder = folderOf(plot, "BuildPads")
+	local offered = BuildPath.nextPieces(build)
 	local want = {}
-	for _, piece in BuildPath.nextPieces(build) do
-		want["Pad_" .. piece.id] = piece
+	for _, piece in offered do
+		want["Pad_" .. piece.id] = true
 	end
+	-- spots in use, and the one you just bought from: no new pad should appear under your feet
+	local taken = {}
 	for _, c in folder:GetChildren() do
+		taken[c:GetAttribute("Spot") or 0] = true
 		if want[c.Name] then
 			want[c.Name] = nil
 		else
 			c:Destroy()
 		end
 	end
-	for _, piece in want do
-		makePad(plot, piece)
+	local n = #BuildPath.PadSpots
+	for _, piece in offered do
+		if want["Pad_" .. piece.id] then
+			local at = (piece.index - 1) % n + 1
+			while taken[at] do -- 8 spots and at most 6 taken: there is always a free one
+				at = at % n + 1
+			end
+			taken[at] = true
+			makePad(plot, piece, at)
+		end
 	end
 end
 
@@ -417,6 +432,33 @@ buy = function(player: Player, plot: Model, piece: any)
 	end
 	Net.dirty(player)
 end
+
+-- Touched only fires when you step on. This buys for someone already standing on a pad when the
+-- money comes in (selling from the menu, Auto-Collect).
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		for player, plot in shown do
+			local profile = DataService.get(player)
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local pads = plot:FindFirstChild("BuildPads")
+			if not profile or not root or not pads or PlotService.getPlot(player) ~= plot then
+				continue
+			end
+			for _, pad in pads:GetChildren() do
+				local zone = pad:FindFirstChild("Zone") :: BasePart?
+				local piece = BuildPath.ById[string.sub(pad.Name, 5)] -- "Pad_<id>"
+				if zone and piece and profile.cash >= piece.cost then
+					local off = root.Position - zone.Position
+					if math.abs(off.X) < 2.5 and math.abs(off.Z) < 2.5 and math.abs(off.Y) < 5 then
+						buy(player, plot, piece)
+						break
+					end
+				end
+			end
+		end
+	end
+end)
 
 ---------------------------------------------------------------------------
 -- Claiming and leaving

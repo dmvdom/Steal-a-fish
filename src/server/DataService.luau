@@ -152,9 +152,10 @@ function DataService.save(player: Player): boolean
 		return false
 	end
 	local copy = table.clone(profile)
-	-- only the saved copy gets the new time: PlotService still needs the old one to work out offline
-	-- earnings when the player claims a base (an autosave before that used to wipe them)
-	copy.lastOnline = os.time()
+	-- The saved time only moves on once the offline earnings have been paid (PlotService.claim), so
+	-- leaving before you claim a base doesn't lose them. The copy in memory keeps the old time.
+	copy.lastOnline = if profile._offlinePaid then os.time() else profile.lastOnline
+	copy._offlinePaid = nil
 	copy._noSave = nil
 	local ok, err = retry(function()
 		return (store :: DataStore):UpdateAsync(key(player), function()

@@ -173,6 +173,15 @@ Store.onChanged(function(state)
 	end
 end)
 
+-- the Captain's Locker shares the middle of the screen
+task.spawn(function()
+	local Hud = require(Client:WaitForChild("Hud"))
+	while not Hud.menuButtons.Locker do
+		task.wait(0.5)
+	end
+	Hud.menuButtons.Locker.Activated:Connect(win.close)
+end)
+
 -- walk away from the stall and the shop closes
 local openedAt: BasePart? = nil
 task.spawn(function()

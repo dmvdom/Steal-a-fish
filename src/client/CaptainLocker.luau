@@ -10,6 +10,7 @@ local Store = require(script.Parent.Store)
 local Hud = require(script.Parent.Hud)
 local Panels = require(script.Parent.Panels)
 local PassShop = require(script.Parent.PassShop)
+local HatchPanel = require(script.Parent.HatchPanel)
 
 local rgb = Color3.fromRGB
 local T = Ui.T
@@ -55,6 +56,7 @@ local function preview(id: string): Model?
 			c.Parent = m
 		end
 	end
+	m.WorldPivot = CFrame.new() -- or it follows the meshes, which are turned round, and shows the back
 	return if #m:GetChildren() > 0 then m else nil
 end
 
@@ -131,7 +133,8 @@ refresh = function(state)
 			local on = kit[item.slot] == id
 			r.btn.Text = if on then "Take off" else "Put on"
 			Ui.tint(r.btn, if on then ON_C else WEAR_C)
-			r.sub.Text = if on then "On now" elseif item.set then CaptainKit.boostText(CaptainKit.Sets[item.set].part) else "Unlocked"
+			local crowned = item.slot == "Hat" and Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChild("ThiefHat")
+			r.sub.Text = if on and crowned then "Under your crown" elseif on then "On now" elseif item.set then CaptainKit.boostText(CaptainKit.Sets[item.set].part) else "Unlocked"
 		else
 			r.sub.Text = CaptainKit.needText(id)
 			r.fill.Size = UDim2.fromScale(math.clamp(have / need, 0, 1), 1)
@@ -154,6 +157,7 @@ Ui.menuIcon(Hud.addMenuButton("Locker", "Locker", ACCENT, function()
 	Panels.close()
 	PassShop.close()
 	PassShop.closeEmotes()
+	HatchPanel.close()
 	if not built then
 		build() -- the 3D previews are only made once someone looks
 	end
@@ -168,5 +172,12 @@ for name, b in Hud.menuButtons do
 		b.Activated:Connect(win.close)
 	end
 end
+-- so do the windows that open from prompts out in the world
+local OPENS = { BigTankPrompt = true, SellPrompt = true, DecorShopPrompt = true, TankPrompt = true, UpgradePrompt = true }
+game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt)
+	if win.isOpen() and (OPENS[prompt.Name] or prompt:GetAttribute("Opens")) then
+		win.close()
+	end
+end)
 
 return {}

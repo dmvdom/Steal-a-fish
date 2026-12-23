@@ -23,8 +23,8 @@ BuildPath.COST_GROWTH = 1.66
 local G = -0.6 -- the sand around the deck
 local REEF, DECOR, LAND, PLAZA, NATURE = "ReefKit", "DecorTemplates", "LandmarksKit", "PlazaKit", "BlenderModels"
 
--- where pads may stand (clear of the machines, stands and walkway); used in turn, so the pads on
--- offer never share a spot and a new pad never appears under your feet
+-- where pads may stand (clear of the machines, stands and walkway); used in turn. BuildService picks
+-- the next free one when a spot is taken; shared/Decor keeps decorations off them
 BuildPath.PadSpots = {
 	{ -24, -22 }, { 22, -16 }, { -24, -11 }, { 22, -5 }, { -24, 0 }, { 22, 6 }, { -24, 11 }, { 22, 17 },
 }

@@ -170,7 +170,16 @@ local function hideHair(character: Model, hair: boolean, hats: boolean)
 			local handle = a:FindFirstChild("Handle") :: BasePart?
 			if handle then
 				local hide = if a.AccessoryType == Enum.AccessoryType.Hair then hair else hats
-				handle.Transparency = if hide then 1 else 0
+				local was = handle:GetAttribute("KitT") -- how see-through it was before we hid it
+				if hide then
+					if was == nil then
+						handle:SetAttribute("KitT", handle.Transparency)
+					end
+					handle.Transparency = 1
+				elseif was ~= nil then
+					handle.Transparency = was
+					handle:SetAttribute("KitT", nil)
+				end
 			end
 		end
 	end
@@ -272,6 +281,9 @@ function CaptainService.request(player: Player, action: any, id: any)
 		changed:Fire(player)
 	else
 		dressCharacter(player)
+		if action == "wear" and item.slot == "Hat" and player.Character and player.Character:FindFirstChild("ThiefHat") then
+			Net.notify(player, "Your Top Thief crown is covering your hat for now", GOLD)
+		end
 	end
 	Net.dirty(player)
 end

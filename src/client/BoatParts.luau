@@ -6,30 +6,51 @@ local RunService = game:GetService("RunService")
 
 local RANGE = 250
 type Swing = { weld: Weld, home: CFrame, slot: string, side: number }
-local rigs: { [Instance]: { list: { Swing }, root: BasePart?, phase: number } } = {}
+type Rig = { list: { Swing }, seen: { [Instance]: boolean }, root: BasePart?, phase: number }
+local rigs: { [Instance]: Rig } = {}
 
-local function add(folder: Instance)
-	local list = {}
+-- Far boats stream in bit by bit, so a rig keeps looking for pieces it hasn't met yet.
+local function fill(folder: Instance, rig: Rig)
+	if not rig.root or not rig.root.Parent then
+		rig.root = folder.Parent and folder.Parent:FindFirstChild("Root") :: BasePart?
+	end
 	for _, m in folder:GetChildren() do
-		local joint = m:WaitForChild("Joint", 5)
-		local weld = joint and joint:WaitForChild("Swing", 5) :: Weld?
-		if weld then
-			table.insert(list, { weld = weld, home = weld.C0, slot = m:GetAttribute("Slot") or "", side = m:GetAttribute("Side") or 0 })
+		local joint = m:FindFirstChild("Joint")
+		local weld = joint and joint:FindFirstChild("Swing") :: Weld?
+		if weld and not rig.seen[weld] then
+			rig.seen[weld] = true
+			table.insert(rig.list, { weld = weld, home = weld.C0, slot = m:GetAttribute("Slot") or "", side = m:GetAttribute("Side") or 0 })
 		end
 	end
-	if folder.Parent then
-		rigs[folder] = { list = list, root = folder.Parent:FindFirstChild("Root") :: BasePart?, phase = 0 }
+	for i = #rig.list, 1, -1 do -- pieces that streamed out again
+		local weld = rig.list[i].weld
+		if not weld:IsDescendantOf(workspace) then
+			weld.C0 = rig.list[i].home -- so it starts straight if it comes back
+			rig.seen[weld] = nil
+			table.remove(rig.list, i)
+		end
 	end
 end
-CollectionService:GetInstanceAddedSignal("CreatureParts"):Connect(function(f)
-	task.spawn(add, f)
-end)
+local function add(folder: Instance)
+	if not rigs[folder] then
+		rigs[folder] = { list = {}, seen = {}, root = nil, phase = 0 }
+	end
+end
+CollectionService:GetInstanceAddedSignal("CreatureParts"):Connect(add)
 CollectionService:GetInstanceRemovedSignal("CreatureParts"):Connect(function(f)
 	rigs[f] = nil
 end)
 for _, f in CollectionService:GetTagged("CreatureParts") do
-	task.spawn(add, f)
+	add(f)
 end
+task.spawn(function()
+	while true do
+		for folder, rig in rigs do
+			fill(folder, rig)
+		end
+		task.wait(0.5)
+	end
+end)
 
 RunService.Heartbeat:Connect(function(dt)
 	local cam = workspace.CurrentCamera

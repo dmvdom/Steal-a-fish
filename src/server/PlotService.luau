@@ -1026,7 +1026,7 @@ local function claim(player: Player, plot: Model, profile): boolean
 	end)
 
 	-- offline earnings
-	if profile.lastOnline > 0 then
+	if profile.lastOnline > 0 and not profile._offlinePaid then
 		local elapsed = math.clamp(os.time() - profile.lastOnline, 0, Config.OFFLINE_MAX_SECONDS)
 		local earned = math.floor(Net.totalIncome(profile) * elapsed * Config.OFFLINE_RATE)
 		if earned > 0 then
@@ -1036,6 +1036,7 @@ local function claim(player: Player, plot: Model, profile): boolean
 			end)
 		end
 	end
+	profile._offlinePaid = true -- never saved: lets DataService.save move lastOnline on
 	-- equipped keys must still point at fish
 	for i = #profile.equipped, 1, -1 do
 		if not profile.fish[profile.equipped[i]] then

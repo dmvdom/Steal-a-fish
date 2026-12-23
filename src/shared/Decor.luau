@@ -8,6 +8,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Decor = {}
 
+local BuildPath = require(script.Parent.BuildPath)
+
 Decor.CAPS = { deck = 40, tank = 20 }
 
 -- The items are the Blender decor kit (src/shared/DecorModels.luau, made by the assets chat).
@@ -84,6 +86,10 @@ Decor.AlwaysClear = {
 	{ -5, 5, -45, -12 }, -- entrance walkway past the spawn point
 	{ -20, 20, -45, -41 }, -- entrance arch
 }
+local PAD = 3.5 -- half a build pad: the tycoon's buy pads need their spots
+for _, s in BuildPath.PadSpots do
+	table.insert(Decor.AlwaysClear, { s[1] - PAD, s[1] + PAD, s[2] - PAD, s[2] + PAD })
+end
 -- Fallback if a plot hasn't been measured yet (the layout as of 2026-11-27)
 Decor.Blocked = {
 	deck = {
@@ -98,6 +104,9 @@ Decor.Blocked = {
 	},
 	tank = {},
 }
+for i = 3, #Decor.AlwaysClear do -- (the first two are in the list above)
+	table.insert(Decor.Blocked.deck, Decor.AlwaysClear[i])
+end
 
 -- Things on a plot that don't block decor: the floor itself, edge decoration, the owner sign,
 -- walls along the fence, and the decor that players placed.

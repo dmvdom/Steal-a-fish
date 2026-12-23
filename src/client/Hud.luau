@@ -488,7 +488,8 @@ local function refresh(state)
 	speedLabel.Text = string.format("Speed: %s  (+%s/step)", Format.short(state.speed), Format.short(state.stepGain))
 	cashLabel.Text = Format.cash(state.cash) .. "  (" .. Format.cash(state.income) .. "/s)"
 	for id, left in state.potions do
-		potionExpiry[id] = os.time() + left
+		-- counted from when the state arrived: the banner refreshes on an old state too
+		potionExpiry[id] = state.serverTime - Store.timeOffset + left
 	end
 
 	-- step 0 of the tutorial: you need a base before anything else (the server refuses eggs until then)
