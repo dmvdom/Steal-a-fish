@@ -40,14 +40,35 @@ return function(map: Folder)
 		sandTiles(parent, CFrame.new(0, (yTop + yLow) / 2, (zTop + zLow) / 2) * CFrame.Angles(-math.asin(drop / along), 0, 0), W, along, color, mat)
 	end
 
+	-- The safe zone line: a swim rope with coral and white floats, lying at the waterline
+	local function swimRope(parent: Instance, z: number)
+		local y = 0.3 + LIFT
+		local quiet = { Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
+		local function bit(props: { [string]: any })
+			for k, v in quiet do
+				props[k] = v
+			end
+			props.Parent = parent
+			P(props)
+		end
+		bit({ Name = "SafeLine", Size = Vector3.new(2 * HALF, 0.4, 0.5), Position = Vector3.new(0, y, z), Color = Color3.fromRGB(255, 120, 96), Material = Enum.Material.Neon })
+		local n = 0
+		for x = -HALF + 6, HALF - 6, 12 do
+			n += 1
+			bit({ Name = "SafeFloat", Shape = Enum.PartType.Ball, Size = Vector3.one * 1.7, Position = Vector3.new(x, y + 0.2, z), Color = if n % 2 == 0 then Color3.fromRGB(255, 110, 92) else Color3.fromRGB(255, 246, 228), Material = Enum.Material.SmoothPlastic })
+		end
+	end
+
 	-- Beach
 	P({ Name = "HubSand", Size = Vector3.new(W, 6, 262), Position = Vector3.new(0, -3, 139), Color = sandColor, Material = Enum.Material.Sand, Parent = hub })
-	sandTiles(hub, CFrame.new(0, 0, 139), W, 262, sandColor, Enum.Material.Sand)
+	-- two tones: golden by the sea, paler behind the bases (the promenade hides the seam)
+	sandTiles(hub, CFrame.new(0, 0, 60), W, 104, Color3.fromRGB(247, 222, 168), Enum.Material.Sand)
+	sandTiles(hub, CFrame.new(0, 0, 191), W, 158, Color3.fromRGB(250, 233, 192), Enum.Material.Sand)
 	if LIFT == 0 then
 		P({ Name = "WetSand", Size = Vector3.new(W, 0.2, 10), Position = Vector3.new(0, 0.05, 13), Color = Color3.fromRGB(215, 190, 140), Material = Enum.Material.Sand, CanCollide = false, Parent = hub })
 	end
-	P({ Name = "Boardwalk", Size = Vector3.new(24, 0.6 + LIFT, 112), Position = Vector3.new(0, (0.6 + LIFT) / 2, 66), Color = Color3.fromRGB(170, 120, 75), Material = Enum.Material.WoodPlanks, Parent = hub })
-	P({ Name = "Promenade", Size = Vector3.new(2 * HALF, 0.3 + LIFT, 14), Position = Vector3.new(0, (0.3 + LIFT) / 2, 112), Color = Color3.fromRGB(170, 120, 75), Material = Enum.Material.WoodPlanks, Parent = hub })
+	P({ Name = "Boardwalk", Size = Vector3.new(24, 0.6 + LIFT, 112), Position = Vector3.new(0, (0.6 + LIFT) / 2, 66), Color = Color3.fromRGB(186, 134, 86), Material = Enum.Material.WoodPlanks, Parent = hub })
+	P({ Name = "Promenade", Size = Vector3.new(2 * HALF, 0.3 + LIFT, 14), Position = Vector3.new(0, (0.3 + LIFT) / 2, 112), Color = Color3.fromRGB(186, 134, 86), Material = Enum.Material.WoodPlanks, Parent = hub })
 	local spawn = P({ Class = "SpawnLocation", Name = "HubSpawn", Size = Vector3.new(12, 1, 12), Position = Vector3.new(0, 0.5, 70), Color = Color3.fromRGB(80, 200, 255), Material = Enum.Material.Neon, Parent = hub }) :: SpawnLocation
 	spawn.Neutral = true
 	spawn.Duration = 0
@@ -58,7 +79,7 @@ return function(map: Folder)
 	slope(hub, Config.SAFE_Z, -50, 0, Config.Biomes[1].floorY, FLOOR_LOOK[1][1], FLOOR_LOOK[1][2])
 
 	-- Safe zone line at the waterline
-	P({ Name = "SafeLine", Size = Vector3.new(2 * HALF, 0.25 + LIFT, 2.5), Position = Vector3.new(0, (0.25 + LIFT) / 2, Config.SAFE_Z), Color = Color3.fromRGB(255, 40, 40), Material = Enum.Material.Neon, CanCollide = false, Parent = hub })
+	swimRope(hub, Config.SAFE_Z)
 	for x = -HALF + 75, HALF - 75, 140 do
 		local plate = P({ Name = "SafeZoneText", Size = Vector3.new(70, 0.1, 14), Position = Vector3.new(x, 0.08 + LIFT, Config.SAFE_Z + 10), Transparency = 1, CanCollide = false, CanQuery = false, Parent = hub })
 		Util.surfaceText(plate, Enum.NormalId.Top, "SAFE ZONE", Color3.new(1, 1, 1), 20, 180)
@@ -104,7 +125,7 @@ return function(map: Folder)
 					Models.place(PALMS[prng:NextInteger(1, #PALMS)], CFrame.new(x, 0, z) * CFrame.Angles(0, prng:NextNumber(0, 2 * math.pi), 0), beach, { scale = prng:NextNumber(0.85, 1.15), parts = PALM_LOOKS[wi] })
 				end
 			end
-			P({ Name = "SafeLine", Size = Vector3.new(2 * HALF, 0.25 + LIFT, 2.5), Position = Vector3.new(0, (0.25 + LIFT) / 2, w.safeZ), Color = Color3.fromRGB(255, 40, 40), Material = Enum.Material.Neon, CanCollide = false, Parent = beach })
+			swimRope(beach, w.safeZ)
 			for x = -HALF + 75, HALF - 75, 140 do
 				local plate = P({ Name = "SafeZoneText", Size = Vector3.new(70, 0.1, 14), Position = Vector3.new(x, 0.08 + LIFT, w.safeZ + 10), Transparency = 1, CanCollide = false, CanQuery = false, Parent = beach })
 				Util.surfaceText(plate, Enum.NormalId.Top, "SAFE ZONE", Color3.new(1, 1, 1), 20, 180)

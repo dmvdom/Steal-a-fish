@@ -2,7 +2,6 @@
 -- guide arrows, chase reactions, tank fish animation, rainbow fish, own-plot prompts.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Look = require(Shared.Look)
+local Sky = require(script.Parent.Sky) -- the day cycle: it blends the underwater look into the time of day
 local Format = require(Shared.Format)
 local Ui = require(script.Parent.Ui)
 local Store = require(script.Parent.Store)
@@ -37,9 +37,6 @@ end
 ---------------------------------------------------------------------------
 -- Underwater look + biome titles
 ---------------------------------------------------------------------------
-local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere") or Ui.new("Atmosphere", { Parent = Lighting })
-local cc = Ui.new("ColorCorrectionEffect", { Name = "Underwater", Parent = Lighting })
-local SURFACE = Look.SURFACE -- the Sunset Lagoon haze (the server sets the same values)
 -- phones / low graphics: no bloom, sun rays or shadows (colours stay the same)
 Look.lowGraphics(Look.isLowEnd())
 pcall(function()
@@ -47,7 +44,7 @@ pcall(function()
 		Look.lowGraphics(Look.isLowEnd())
 	end)
 end)
--- how many areas the home ocean has (for the shallow-to-deep sunset gradient)
+-- how many areas the home ocean has (for the shallow-to-deep colour gradient)
 local homeAreas = 0
 for _, b in Config.Biomes do
 	if b.world == 1 and not b.cave then
@@ -96,59 +93,59 @@ local function playSound(id: string, volume: number)
 end
 World.playSound = playSound
 
-local BASE_AMBIENT = Lighting.Ambient
-local BASE_OUTDOOR = Lighting.OutdoorAmbient
+-- Plankton: pale specks by day, bigger glowing teal ones at night (the sea lights up).
+local PLANKTON_DAY, PLANKTON_NIGHT = Color3.fromRGB(235, 255, 245), Color3.fromRGB(80, 255, 220)
+local planktonNight = -1
+local function tintPlankton()
+	local night = Sky.night()
+	if math.abs(night - planktonNight) < 0.03 and night ~= 0 and night ~= 1 or night == planktonNight then
+		return
+	end
+	planktonNight = night
+	local size = 1 + 1.4 * night
+	plankton.Color = ColorSequence.new(PLANKTON_DAY:Lerp(PLANKTON_NIGHT, night), PLANKTON_DAY:Lerp(Color3.fromRGB(110, 170, 255), night))
+	plankton.Size = NumberSequence.new(0.08 * size, 0.12 * size)
+	plankton.LightEmission = 0.6 + 0.4 * night
+	plankton.Brightness = 1 + 2 * night
+end
+tintPlankton()
+task.spawn(function()
+	while true do
+		task.wait(1)
+		tintPlankton()
+	end
+end)
 
--- underwater tint follows the camera
+-- underwater tint follows the camera: this says which water it's in, Sky does the blending
+-- (with the time of day, and back to the open sky when you come up)
 local function setTint(zone: any) -- area number, or nil above water
 	if zone == currentZone then
 		return
 	end
 	currentZone = zone
-	local info = TweenInfo.new(0.8)
 	if zone == nil then
-		TweenService:Create(atmosphere, info, SURFACE):Play()
-		TweenService:Create(cc, info, { TintColor = Color3.new(1, 1, 1), Saturation = 0.1, Contrast = 0, Brightness = 0 }):Play()
+		Sky.setWater(nil)
 		bubbles.Rate = 0
 		plankton.Rate = 0
-	else
-		local b = Config.Biomes[zone]
-		-- fog thickens with depth inside each world (not with the global area number)
-		local depthIndex = b.indexInWorld or zone
-		local density = if b.cave then 0.3 elseif b.world > 1 then 0.26 + depthIndex * 0.04 else 0.25 + depthIndex * 0.015
-		-- Sunset Lagoon: the home ocean runs warm turquoise (shallows) to deep purple-blue (deepest area)
-		local water = b.water
-		if b.world == 1 and not b.cave and homeAreas > 1 then
-			water = Look.water(b.water, (depthIndex - 1) / (homeAreas - 1))
-		end
-		TweenService:Create(atmosphere, info, { Density = density, Offset = 0, Glare = 0, Color = water, Decay = water:Lerp(Color3.new(0, 0, 0), 0.35), Haze = 1.2 }):Play()
-		-- a clear sea-coloured cast so the sea floor never reads as dry sand (eggs keep their outlines)
-		TweenService:Create(cc, info, { TintColor = Color3.new(1, 1, 1):Lerp(water, 0.48), Saturation = 0.14, Contrast = 0.1, Brightness = if b.cave then 0.05 else 0.02 + 0.03 * math.max(0, depthIndex - 4) }):Play()
-		bubbles.Rate = 25
-		plankton.Rate = 60
+		return
 	end
-	-- caves block the sun: lift the ambient light while you're inside one. Underwater the warm
-	-- golden-hour light turns cool (turquoise, then purple deeper) so the sea floor never looks like dry sand.
-	local inCave = type(zone) == "number" and Config.Biomes[zone].cave == true
-	local grade = Lighting:FindFirstChild("SunsetGrade")
-	if type(zone) == "number" and not inCave then
-		local b = Config.Biomes[zone]
-		-- stops at 0.6 of the deep look so guardians in the deepest zones stay visible
-		local d = if b.world == 1 and homeAreas > 1 then 0.6 * ((b.indexInWorld or 1) - 1) / (homeAreas - 1) else 0.5
-		TweenService:Create(Lighting, info, Look.underLight(d)):Play()
-		if grade then
-			TweenService:Create(grade, info, { TintColor = Color3.new(1, 1, 1), Saturation = 0.05 }):Play()
-		end
-	else
-		TweenService:Create(Lighting, info, {
-			Ambient = if inCave then Color3.fromRGB(150, 160, 210) else BASE_AMBIENT,
-			OutdoorAmbient = if inCave then Color3.fromRGB(170, 180, 220) else BASE_OUTDOOR,
-			ColorShift_Top = Look.LIGHTING.ColorShift_Top,
-		}):Play()
-		if grade then
-			TweenService:Create(grade, info, { TintColor = Look.GRADE.TintColor, Saturation = Look.GRADE.Saturation }):Play()
-		end
-	end
+	local b = Config.Biomes[zone]
+	local index = b.indexInWorld or 1
+	local home = b.world == 1
+	-- the home ocean runs from bright turquoise (shallows) to violet (the deepest area); the other
+	-- worlds keep their own water colour and only get a little deeper
+	local depth = if home then (index - 1) / math.max(1, homeAreas - 1) else math.min(0.7, (index - 1) * 0.35)
+	Sky.setWater({
+		color = if home and not b.cave then Look.water(b.water, depth) else b.water,
+		depth = depth,
+		-- haze thickens with depth inside each world (not with the global area number)
+		fog = if b.cave then 0.3 elseif home then 0.27 + index * 0.012 else 0.26 + index * 0.04,
+		cave = if b.cave then 1 else 0,
+		home = if home then 1 else 0,
+	})
+	local low = Look.isLowEnd()
+	bubbles.Rate = if low then 12 else 25
+	plankton.Rate = if low then 30 else 70
 end
 
 -- biome titles follow the character
@@ -591,22 +588,13 @@ Store.Remotes:WaitForChild("Chase").OnClientEvent:Connect(function(kind, info)
 		chaseShark = info.guardian
 		chaseTotal = 0
 		Hud.setChase(true, info.species)
-		playSound("rbxasset://sounds/impact_water.mp3", 0.7)
-		Hud.notify("STOLEN!", Color3.fromRGB(255, 220, 60), "big")
 	elseif kind == "escaped" then
 		chased = false
 		Hud.setChase(false)
-		Hud.notify("+" .. info.gems .. " Seashells  Successful escape!", Color3.fromRGB(110, 230, 255), "big")
-		if info.streak > 1 then
-			task.delay(0.6, function()
-				Hud.notify(info.streak .. "x Streak!", Color3.fromRGB(255, 200, 60))
-			end)
-		end
+		Hud.notify("+" .. info.gems .. " Seashells", Color3.fromRGB(110, 230, 255), "big")
 	elseif kind == "caught" then
 		chased = false
 		Hud.setChase(false)
-		Hud.notify("CHOMP! You got hit and dropped the egg!", Color3.fromRGB(255, 80, 80), "big")
-		playSound("rbxasset://sounds/ouch.ogg", 0.8)
 		local root = hrp()
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -787,7 +775,6 @@ RunService.RenderStepped:Connect(function()
 		local inWater = root.Position.Y < Config.WATER_Y - 2 and Config.biomeAtZ(root.Position.Z) ~= nil
 		if inWater ~= wasInWater then
 			wasInWater = inWater
-			playSound("rbxasset://sounds/impact_water.mp3", 0.5)
 		end
 		if chased and chaseShark and chaseShark.Parent then
 			local home = math.max(0, Config.safeZAt(root.Position.Z) - root.Position.Z)

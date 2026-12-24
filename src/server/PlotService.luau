@@ -303,7 +303,7 @@ renderOpen = function(tank: Model, plot: Model, n: number, profile)
 				extra.Text = "Slow: needs Hatchery Tier " .. Config.zoneTier(entry.biome)
 			end
 		else
-			sub.Text = "READY! Hold E to open"
+			sub.Text = "READY! Hold to open"
 			prompt.ActionText = "Open"
 		end
 		prompt.HoldDuration = 0.6
@@ -819,6 +819,22 @@ function PlotService.getPlot(player: Player): Model?
 	return plotOf[player]
 end
 
+-- A teleport drags a seat along with whoever sits in it: stand up first (furniture only: boats are
+-- BoatService's job).
+function PlotService.unseat(character: Model)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local seat = humanoid and humanoid.SeatPart
+	if not humanoid or not seat or not seat.Anchored then
+		return
+	end
+	local weld = seat:FindFirstChild("SeatWeld")
+	if weld then
+		weld:Destroy()
+	end
+	humanoid.Sit = false
+	task.wait(0.25) -- let the client see it stood up, or it can snap back (same as handlers.Home)
+end
+
 function PlotService.teleportHome(player: Player)
 	local plot = plotOf[player]
 	local character = player.Character
@@ -831,7 +847,10 @@ function PlotService.teleportHome(player: Player)
 	end
 	local spawn = plot:FindFirstChild("Spawn") :: BasePart?
 	if spawn then
-		character:PivotTo(spawn.CFrame + Vector3.new(0, 3, 0))
+		PlotService.unseat(character)
+		if character.Parent then
+			character:PivotTo(spawn.CFrame + Vector3.new(0, 3, 0))
+		end
 	end
 end
 
@@ -973,7 +992,7 @@ local function showClaim(plot: Model, free: boolean, ownerName: string?)
 	local caption = bg:FindFirstChild("Caption") :: TextLabel
 	local title = bg:FindFirstChild("Title") :: TextLabel
 	if free then
-		caption.Text = "FREE AQUARIUM  ·  HOLD E"
+		caption.Text = "FREE AQUARIUM"
 		caption.TextColor3 = SIGN_TEAL
 		title.Text = "CLAIM"
 		title.TextColor3 = SIGN_CORAL

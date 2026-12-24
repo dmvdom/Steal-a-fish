@@ -90,6 +90,10 @@ local function teleport(p: Player, cf: CFrame, stream: boolean?)
 			p:RequestStreamAroundAsync(cf.Position, 3)
 		end)
 	end
+	PlotService.unseat(c)
+	if not c.Parent then
+		return
+	end
 	c:PivotTo(cf)
 	hrp.AssemblyLinearVelocity = Vector3.zero
 end

@@ -18,6 +18,25 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Store = require(script.Parent.Store)
 local Ui = require(script.Parent.Ui)
 
+-- Wakes, headlight, camera feel (client/SeaFx). It is only decoration, so a boat must still sail if
+-- that file ever fails to load: then every call does nothing.
+local SeaFx: any
+do
+	local ok, mod = pcall(function()
+		return require((script.Parent :: any).SeaFx)
+	end)
+	if ok then
+		SeaFx = mod
+	else
+		warn("[Boats] SeaFx did not load: " .. tostring(mod))
+		SeaFx = setmetatable({ sail = {} }, {
+			__index = function()
+				return function() end
+			end,
+		})
+	end
+end
+
 local player = Players.LocalPlayer
 local B = Config.Boats
 local boatsFolder = workspace:WaitForChild("Boats")
@@ -63,6 +82,25 @@ local hint = Ui.label({
 	TextSize = 16,
 	Parent = grabBtn,
 })
+-- GRAB lights up gold when the claw can really reach an egg
+local grabStroke = grabBtn:FindFirstChildOfClass("UIStroke") :: UIStroke?
+local STROKE_PLAIN, STROKE_READY = Ui.T.INK, Ui.T.GOLD
+local grabReady = false
+local function showReady(ready: boolean)
+	if ready ~= grabReady then
+		grabReady = ready
+		if ready then
+			SeaFx.sound("tick", { volume = 0.35, pitch = 1.3 })
+		end
+		if grabStroke and not ready then
+			grabStroke.Color, grabStroke.Thickness = STROKE_PLAIN, 3
+		end
+	end
+	if ready and grabStroke then
+		local beat = 0.5 + 0.5 * math.sin(os.clock() * 7)
+		grabStroke.Color, grabStroke.Thickness = STROKE_READY, 4 + beat * 2.5
+	end
+end
 -- Rise / dive: hold the button (touch or mouse). Each one remembers the press it's tracking and
 -- lets go when that press ends, even if the finger slid off the button.
 local held = { up = nil :: InputObject?, down = nil :: InputObject? }
@@ -221,6 +259,9 @@ RunService.RenderStepped:Connect(function(dt)
 		yaw = nil
 		speed = 0
 		eggOutline.Enabled = false
+		showReady(false)
+		local sail = SeaFx.sail
+		sail.boat, sail.root, sail.speed, sail.turn = nil, nil, 0, 0
 		return
 	end
 	if driving ~= boat then
@@ -323,6 +364,13 @@ RunService.RenderStepped:Connect(function(dt)
 	local roll = math.clamp(lean, -0.25, 0.25) + math.sin(t * 1.3) * 0.02
 	ao.CFrame = heading * CFrame.Angles(pitch, 0, roll)
 
+	-- what the boat really does (not what was asked for) drives the wake and the camera feel
+	local real = root.AssemblyLinearVelocity
+	local sail = SeaFx.sail
+	sail.boat, sail.root, sail.cap = boat, root, cap
+	sail.speed = math.min(Vector3.new(real.X, 0, real.Z).Magnitude, speed + 6)
+	sail.turn = turn / math.max(dt, 1e-3)
+
 	-- the egg the claw would get
 	local egg, reach = nil, false
 	if not player:GetAttribute("Carrying") then
@@ -332,6 +380,7 @@ RunService.RenderStepped:Connect(function(dt)
 	eggOutline.Enabled = egg ~= nil
 	eggOutline.OutlineColor = if reach then Color3.fromRGB(255, 230, 90) else Color3.fromRGB(150, 200, 255)
 	grabBtn.BackgroundTransparency = if egg and reach then 0 else 0.45
+	showReady(egg ~= nil and reach)
 	hint.Text = if player:GetAttribute("Carrying") then "Sail it home!" elseif egg and reach then "" elseif egg then "Dive closer!" else "Sail over an egg"
 end)
 
@@ -352,6 +401,53 @@ local function setVisible(m: Instance, on: boolean)
 	end
 end
 
+-- The stolen egg rides up in the claw. The server has already put it over the driver's head, so that
+-- one is hidden on this screen until the claw is back up. (Transparency, because the camera scripts
+-- keep resetting LocalTransparencyModifier on everything inside a character.)
+type Haul = { copy: Model, carried: Model, drop: number, hidden: { { part: BasePart, was: number } } }
+
+local function pickUp(owner: any): Haul?
+	local driver = if type(owner) == "number" then Players:GetPlayerByUserId(owner) else nil
+	local character = driver and driver.Character
+	local carried = character and character:FindFirstChild("CarriedClam")
+	if not carried or not carried:IsA("Model") or not carried.PrimaryPart then
+		return nil
+	end
+	local copy = carried:Clone()
+	copy.Name = "ClawEgg"
+	for _, d in copy:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+		elseif d:IsA("WeldConstraint") or d:IsA("JointInstance") then
+			d:Destroy()
+		end
+	end
+	local hidden = {}
+	for _, d in carried:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(hidden, { part = d, was = d.Transparency })
+			d.Transparency = 1
+		end
+	end
+	copy.Parent = workspace
+	return { copy = copy, carried = carried, drop = copy:GetExtentsSize().Y * 0.7, hidden = hidden }
+end
+
+local function letGo(haul: Haul)
+	haul.copy:Destroy()
+	for _, h in haul.hidden do
+		if h.part.Parent then
+			h.part.Transparency = h.was
+		end
+	end
+end
+
+local WINDUP = 0.12 -- share of the time the claw hangs and shivers before it drops
+local GRIP = 0.56 -- it holds on the egg from 0.5 (when the server grabs) until here
+
 local function playClaw(boat: Model)
 	if playing[boat] then
 		return
@@ -364,6 +460,7 @@ local function playClaw(boat: Model)
 		return
 	end
 	playing[boat] = true
+	local mine = boat:GetAttribute("Owner") == player.UserId
 	local copy = head:Clone()
 	for _, p in copy:GetDescendants() do
 		if p:IsA("BasePart") then
@@ -393,6 +490,9 @@ local function playClaw(boat: Model)
 	local _, size = copy:GetBoundingBox()
 	local hang = size.Y
 	local start = os.clock()
+	local dropped, landed, empty = false, false, false
+	local haul: Haul? = nil
+	local facing0 = math.random() * math.pi * 2
 	local conn: RBXScriptConnection
 	conn = RunService.RenderStepped:Connect(function()
 		local a = (os.clock() - start) / B.CLAW_TIME
@@ -400,6 +500,9 @@ local function playClaw(boat: Model)
 			conn:Disconnect()
 			copy:Destroy()
 			rope:Destroy()
+			if haul then
+				letGo(haul)
+			end
 			if head.Parent then
 				setVisible(head, true)
 			end
@@ -408,11 +511,46 @@ local function playClaw(boat: Model)
 		end
 		local top = tip.WorldPosition
 		local bottom = Vector3.new(target.X, target.Y + hang * 0.75, target.Z)
-		local k = if a < 0.5 then a * 2 else (1 - a) * 2
-		k = 1 - (1 - k) * (1 - k) -- ease out going down, ease in coming up
+		-- wind up, drop faster and faster, slam, hold on, then haul it up
+		local k, shiver = 0, 0
+		if a < WINDUP then
+			shiver = 0.07
+		elseif a < 0.5 then
+			local u = (a - WINDUP) / (0.5 - WINDUP)
+			k = u * u * (1.4 - 0.4 * u)
+			if not dropped then
+				dropped = true
+				SeaFx.sound("whoosh", { at = if mine then nil else top, volume = 0.5, pitch = 1.15 })
+			end
+		elseif a < GRIP then
+			k = 1
+			shiver = 0.12
+		else
+			local u = (a - GRIP) / (1 - GRIP)
+			k = 1 - u * u * (3 - 2 * u)
+		end
+		if a >= 0.5 and not landed then
+			landed = true
+			SeaFx.puff(target, nil, 14, 9)
+			SeaFx.sound("thud", { at = if mine then nil else target, volume = 0.55, pitchVary = 0.08 })
+		end
+		if landed and not haul and not empty and a < 0.9 then
+			haul = pickUp(boat:GetAttribute("Owner")) -- nil for as long as nothing was caught
+		elseif haul and not haul.carried.Parent then
+			letGo(haul) -- dropped again already
+			haul = nil
+			empty = true
+		end
 		local hookPos = top:Lerp(bottom, k) - Vector3.new(0, 0.35, 0)
-		local open = if a < 0.45 then 0.25 else 0
-		copy:PivotTo(CFrame.new(hookPos - Vector3.new(0, hang, 0)) * CFrame.Angles(0, os.clock() * 2 + open, 0))
+		if shiver > 0 then
+			hookPos += Vector3.new((math.random() - 0.5) * shiver, 0, (math.random() - 0.5) * shiver)
+		end
+		-- turns while it drops, then stops dead with the egg in it
+		local facing = facing0 + math.min(a, 0.5) * 3
+		copy:PivotTo(CFrame.new(hookPos - Vector3.new(0, hang, 0)) * CFrame.Angles(0, facing, 0))
+		if haul then
+			haul.copy:PivotTo(CFrame.new(hookPos - Vector3.new(0, hang * 0.7 + haul.drop, 0)) * CFrame.Angles(0, facing, 0))
+		end
 		local len = (top - hookPos).Magnitude
 		rope.Size = Vector3.new(0.15, 0.15, math.max(0.1, len))
 		rope.CFrame = CFrame.lookAt((top + hookPos) / 2, hookPos)

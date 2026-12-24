@@ -88,7 +88,8 @@ function Gifts.placeWaiting(player: Player, profile): boolean
 	return true
 end
 
-function Gifts.grant(player: Player, tier: string)
+-- quiet = true: the caller sends the new state and the waiting-egg count itself, later
+function Gifts.grant(player: Player, tier: string, quiet: boolean?)
 	local profile = DataService.get(player)
 	if not profile then
 		return nil
@@ -104,13 +105,17 @@ function Gifts.grant(player: Player, tier: string)
 		profile.giftEggs = profile.giftEggs or {}
 		table.insert(profile.giftEggs, { rarity = g.rarity, variant = g.variant, world = g.world })
 		local placed = Gifts.placeWaiting(player, profile)
-		player:SetAttribute("GiftEggs", #profile.giftEggs)
+		if not quiet then
+			player:SetAttribute("GiftEggs", #profile.giftEggs)
+		end
 		local name = Config.ClamNames[g.rarity] or (g.rarity .. " Egg")
 		local prefix = if g.variant ~= "Normal" then g.variant .. " " else ""
 		g.text = prefix .. g.rarity .. " " .. name .. "!"
 		g.where = if placed then "It's hatching at your base!" else "Hatcheries full: press an empty hatchery to place it"
 	end
-	Net.dirty(player)
+	if not quiet then
+		Net.dirty(player)
+	end
 	return g
 end
 

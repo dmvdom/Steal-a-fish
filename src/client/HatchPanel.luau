@@ -92,15 +92,7 @@ local function setButton(b: TextButton, text: string, color: Color3, enabled: bo
 	b.Text = text
 	b.Active = enabled
 	b.AutoButtonColor = false
-	local g = b:FindFirstChildOfClass("UIGradient")
-	if g then
-		local h, s, v = (if enabled then color else GREY):ToHSV()
-		g.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromHSV(h, s * 0.55, math.min(v * 1.25, 1))),
-			ColorSequenceKeypoint.new(0.45, Color3.fromHSV(h, s * 0.85, math.min(v * 1.05, 1))),
-			ColorSequenceKeypoint.new(1, Color3.fromHSV(h, s, v * 0.75)),
-		})
-	end
+	Ui.tint(b, if enabled then color else GREY)
 end
 
 local function entryOf(n: number?): any
@@ -137,7 +129,7 @@ local function refresh()
 	setBar(1 - left / total)
 
 	if left <= 0 then
-		timeLabel.Text = "READY! Hold E on the egg to open it"
+		timeLabel.Text = Ui.keyText("READY! Hold E on the egg to open it")
 		timeLabel.TextColor3 = Ui.T.GREEN
 	else
 		timeLabel.Text = "Opening in " .. Format.time(left)

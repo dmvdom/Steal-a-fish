@@ -134,13 +134,32 @@ local function showBanner(spec)
 end
 
 -- Roll.play yields until its reveal is done; wrap it so the banner follows the reveal.
+-- Banners wait until no other egg is next in line (it would cover them) and show one after another.
 local play = Roll.play
+local bannerQueue: { any } = {}
+local bannerRunning = false
+local function queueBanner(spec: any)
+	table.insert(bannerQueue, spec)
+	if bannerRunning then
+		return
+	end
+	bannerRunning = true
+	local rollGui = player.PlayerGui:FindFirstChild("Roll")
+	while #bannerQueue > 0 do
+		while rollGui and rollGui:GetAttribute("Busy") do
+			task.wait(0.2)
+		end
+		showBanner(table.remove(bannerQueue, 1))
+		task.wait(if #bannerQueue > 0 then 3 else 0)
+	end
+	bannerRunning = false
+end
 Roll.play = function(data, ...)
 	local spec = data and Config.FishByName[data.fish]
 	if spec and (FishPerks.ByFish[spec.name] or FishPerks.ThemeByFish[spec.name]) then
 		task.spawn(function()
 			play(data)
-			showBanner(spec)
+			queueBanner(spec)
 		end)
 		return
 	end

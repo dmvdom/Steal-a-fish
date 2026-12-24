@@ -1,8 +1,15 @@
 -- Small helpers for building the UI in code, in the Sunset Lagoon "shell and sea glass" style:
 -- frosted teal glass panels with coral trim, warm cream text, deep plum outlines.
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Look = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Look"))
 
 local Ui = {}
+
+-- phones and low graphics skip the extra shadows on small things (there can be hundreds in a list)
+local RICH = not Look.isLowEnd()
 
 Ui.FONT = Enum.Font.DenkOne -- a chunky, friendly font that isn't the usual simulator one
 
@@ -48,6 +55,63 @@ function Ui.stroke(thickness: number?, color: Color3?): UIStroke
 	})
 end
 
+-- Sounds go through client/Sfx. It is looked up on first use (it may load after us), and a missing
+-- module or name is just silent.
+local sfx: any = nil
+function Ui.sound(name: string, opts: { [string]: any }?)
+	if sfx == nil then
+		local m = script.Parent:FindFirstChild("Sfx")
+		if not m then
+			return
+		end
+		local ok, mod = pcall(require, m)
+		sfx = if ok and type(mod) == "table" then mod else false
+	end
+	if sfx and sfx.play then
+		pcall(sfx.play, name, opts or {})
+	end
+end
+
+-- A UIShadow. Outside: a drop shadow or a solid "lip" under a button. With inset = true it is drawn
+-- inside the parent, which makes a glossy highlight or an inner glow without any extra frames.
+function Ui.shadow(parent: Instance, props: { [string]: any }): Instance?
+	local ok, shadow = pcall(function()
+		local sh = Instance.new("UIShadow")
+		if not props.Inset then
+			sh.ShowBehindParent = false -- glass panels are see-through
+		end
+		for k, v in props do
+			(sh :: any)[k] = v
+		end
+		sh.Parent = parent
+		return sh
+	end)
+	return if ok then shadow else nil
+end
+
+-- A bright sheen that sweeps across `g` once (new goal, window opening, banner).
+function Ui.shine(g: GuiObject, radius: number?, seconds: number?, strength: number?)
+	local f = Ui.new("Frame", { Name = "Shine", BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = g.ZIndex + 1, Parent = g })
+	Ui.corner(radius or 12).Parent = f
+	local grad = Ui.new("UIGradient", {
+		Rotation = 18,
+		Offset = Vector2.new(-0.8, 0),
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.4, 1),
+			NumberSequenceKeypoint.new(0.5, 1 - (strength or 0.5)),
+			NumberSequenceKeypoint.new(0.6, 1),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+		Parent = f,
+	})
+	local time = seconds or 0.6
+	TweenService:Create(grad, TweenInfo.new(time, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Offset = Vector2.new(0.8, 0) }):Play()
+	task.delay(time, function()
+		f:Destroy()
+	end)
+end
+
 function Ui.textStroke(thickness: number?): UIStroke
 	return Ui.new("UIStroke", { Thickness = thickness or 2, Color = Ui.T.INK })
 end
@@ -77,8 +141,64 @@ function Ui.label(props: { [string]: any }): TextLabel
 	return l
 end
 
--- A chunky rounded button with a colour gradient and a press animation.
-function Ui.button(props: { [string]: any }, color: Color3, onClick: (() -> ())?): TextButton
+-- Soft glossy top (like sea glass) over a colour, darker at the bottom. The colour itself is the
+-- background and the gradient only shades it: a UIGradient colours the button's text as well, so a
+-- coloured one turned every label the colour of its button.
+local GLOSS = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+	ColorSequenceKeypoint.new(0.48, Color3.new(0.95, 0.95, 0.95)),
+	ColorSequenceKeypoint.new(0.52, Color3.new(0.87, 0.87, 0.88)),
+	ColorSequenceKeypoint.new(1, Color3.new(0.74, 0.73, 0.78)),
+})
+local function paint(b: any, color: Color3)
+	local h, s, v = color:ToHSV()
+	b.BackgroundColor3 = Color3.fromHSV(h, s * 0.86, math.min(v * 1.16, 1))
+	local g = b:FindFirstChildOfClass("UIGradient") or Ui.new("UIGradient", { Rotation = 90, Parent = b })
+	g.Color = GLOSS
+end
+
+-- Springy hover / press for a button. `tilt` (degrees) leans it a little as well; only use that
+-- outside scrolling lists, because turned objects are not clipped by them.
+local HOVER = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local PRESS = TweenInfo.new(0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local RELEASE = TweenInfo.new(0.34, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+function Ui.spring(b: GuiButton, hover: number?, press: number?, tilt: number?)
+	local up, down, lean = hover or 1.05, press or 0.92, tilt or 0
+	local scale = b:FindFirstChildOfClass("UIScale") or Ui.new("UIScale", { Parent = b })
+	local over = false
+	local function to(info: TweenInfo, size: number, turn: number)
+		TweenService:Create(scale, info, { Scale = size }):Play()
+		if lean ~= 0 then
+			TweenService:Create(b, info, { Rotation = turn }):Play()
+		end
+	end
+	local function enter()
+		-- a finger has no hover
+		if UserInputService.PreferredInput ~= Enum.PreferredInput.Touch then
+			over = true
+			to(HOVER, up, -lean)
+		end
+	end
+	local function leave()
+		over = false
+		to(HOVER, 1, 0)
+	end
+	b.MouseEnter:Connect(enter)
+	b.MouseLeave:Connect(leave)
+	b.SelectionGained:Connect(enter) -- gamepad
+	b.SelectionLost:Connect(leave)
+	b.MouseButton1Down:Connect(function()
+		to(PRESS, down, lean)
+	end)
+	b.MouseButton1Up:Connect(function()
+		to(RELEASE, if over then up else 1, if over then -lean else 0)
+	end)
+	-- (click and hover sounds: client/Sfx hooks every button itself)
+end
+
+-- A chunky rounded button: glossy colour, bright top edge, dark lip underneath, springy press.
+-- `tilt` = degrees it leans on hover (menu tiles; not inside scrolling lists).
+function Ui.button(props: { [string]: any }, color: Color3, onClick: (() -> ())?, tilt: number?): TextButton
 	local defaults = {
 		AutoButtonColor = false,
 		BackgroundColor3 = Color3.new(1, 1, 1),
@@ -91,19 +211,13 @@ function Ui.button(props: { [string]: any }, color: Color3, onClick: (() -> ())?
 		defaults[k] = v
 	end
 	local b = Ui.new("TextButton", defaults)
-	Ui.corner(10).Parent = b
+	Ui.corner(11).Parent = b
 	Ui.stroke(3).Parent = b
-	-- sunset warmth: a soft glossy top (like sea glass) over the button's own colour
-	local h, s, v = color:ToHSV()
-	Ui.new("UIGradient", {
-		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromHSV(h, s * 0.55, math.min(v * 1.25, 1))),
-			ColorSequenceKeypoint.new(0.45, Color3.fromHSV(h, s * 0.85, math.min(v * 1.05, 1))),
-			ColorSequenceKeypoint.new(1, Color3.fromHSV(h, s, v * 0.75)),
-		}),
-		Rotation = 90,
-		Parent = b,
-	})
+	paint(b, color)
+	if RICH then
+		Ui.shadow(b, { Name = "Lip", Color = rgb(44, 18, 40), Transparency = 0.1, Offset = UDim2.fromOffset(0, 4), Spread = UDim2.fromOffset(3, 3) })
+		Ui.shadow(b, { Name = "Gloss", Inset = true, Color = Color3.new(1, 1, 1), Transparency = 0.55, Offset = UDim2.fromOffset(0, 3) })
+	end
 	local pad = Ui.new("UIPadding", {
 		PaddingTop = UDim.new(0.15, 0),
 		PaddingBottom = UDim.new(0.15, 0),
@@ -113,20 +227,8 @@ function Ui.button(props: { [string]: any }, color: Color3, onClick: (() -> ())?
 	pad.Parent = b
 	b.TextStrokeTransparency = 0
 	b.TextStrokeColor3 = Ui.T.INK
-	local scale = Ui.new("UIScale", { Scale = 1 })
-	scale.Parent = b
-	b.MouseEnter:Connect(function()
-		TweenService:Create(scale, TweenInfo.new(0.1), { Scale = 1.05 }):Play()
-	end)
-	b.MouseLeave:Connect(function()
-		TweenService:Create(scale, TweenInfo.new(0.1), { Scale = 1 }):Play()
-	end)
-	b.MouseButton1Down:Connect(function()
-		TweenService:Create(scale, TweenInfo.new(0.06), { Scale = 0.94 }):Play()
-	end)
-	b.MouseButton1Up:Connect(function()
-		TweenService:Create(scale, TweenInfo.new(0.1), { Scale = 1.05 }):Play()
-	end)
+	Ui.new("UIScale", { Scale = 1, Parent = b })
+	Ui.spring(b, nil, nil, tilt)
 	if onClick then
 		b.Activated:Connect(onClick)
 	end
@@ -162,6 +264,13 @@ function Ui.panel(props: { [string]: any }, color: Color3?): Frame
 		Rotation = 90,
 		Parent = f,
 	})
+	if not small then
+		Ui.shadow(f, { Name = "Drop", Color = rgb(20, 8, 30), Transparency = 0.5, BlurRadius = UDim.new(0, 24), Offset = UDim2.fromOffset(0, 10) })
+	end
+	if RICH then
+		-- a bright rim along the top edge, like light catching glass
+		Ui.shadow(f, { Name = "Gloss", Inset = true, Color = Color3.new(1, 1, 1), Transparency = if small then 0.8 else 0.7, Offset = UDim2.fromOffset(0, 2) })
+	end
 	return f
 end
 
@@ -228,22 +337,10 @@ Ui.T.ORANGE = rgb(255, 164, 60)
 Ui.T.PURPLE = rgb(160, 115, 255)
 Ui.SHELL = "🐚"
 
-local function glossy(color: Color3): ColorSequence
-	local h, s, v = color:ToHSV()
-	return ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromHSV(h, s * 0.55, math.min(v * 1.25, 1))),
-		ColorSequenceKeypoint.new(0.45, Color3.fromHSV(h, s * 0.85, math.min(v * 1.05, 1))),
-		ColorSequenceKeypoint.new(1, Color3.fromHSV(h, s, v * 0.75)),
-	})
-end
-
 -- Recolour a Ui.button (or anything with a glossy UIGradient). Greyed buttons stay clickable
 -- unless `enabled` is false.
 function Ui.tint(b: GuiObject, color: Color3)
-	local g = b:FindFirstChildOfClass("UIGradient")
-	if g then
-		g.Color = glossy(color)
-	end
+	paint(b, color)
 end
 
 -- An emoji / glyph icon that fills its box.
@@ -350,10 +447,18 @@ function Ui.card(props: { [string]: any }, accent: Color3): Frame
 	Ui.corner(14).Parent = f
 	Ui.new("UIStroke", { Name = "Border", Thickness = 3, Color = accent, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = f })
 	Ui.new("UIGradient", {
-		Color = ColorSequence.new(accent:Lerp(Ui.T.GLASS_DEEP, 0.45), Ui.T.GLASS_DEEP:Lerp(Color3.new(0, 0, 0), 0.15)),
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, accent:Lerp(Ui.T.GLASS_DEEP, 0.3)),
+			ColorSequenceKeypoint.new(0.55, accent:Lerp(Ui.T.GLASS_DEEP, 0.78)),
+			ColorSequenceKeypoint.new(1, Ui.T.GLASS_DEEP:Lerp(Color3.new(0, 0, 0), 0.2)),
+		}),
 		Rotation = 90,
 		Parent = f,
 	})
+	if RICH then
+		-- the accent colour glows in from the edges
+		Ui.shadow(f, { Name = "Inner", Inset = true, Color = accent:Lerp(Color3.new(1, 1, 1), 0.35), Transparency = 0.6, BlurRadius = UDim.new(0, 14), Spread = UDim2.fromOffset(2, 2) })
+	end
 	return f
 end
 
@@ -391,19 +496,7 @@ end
 
 -- Hover lift + press squash for any button (Ui.button already has it).
 function Ui.feedback(b: GuiButton)
-	local scale = b:FindFirstChildOfClass("UIScale") or Ui.new("UIScale", { Parent = b })
-	b.MouseEnter:Connect(function()
-		TweenService:Create(scale, TweenInfo.new(0.1), { Scale = 1.04 }):Play()
-	end)
-	b.MouseLeave:Connect(function()
-		TweenService:Create(scale, TweenInfo.new(0.1), { Scale = 1 }):Play()
-	end)
-	b.MouseButton1Down:Connect(function()
-		TweenService:Create(scale, TweenInfo.new(0.06), { Scale = 0.94 }):Play()
-	end)
-	b.MouseButton1Up:Connect(function()
-		TweenService:Create(scale, TweenInfo.new(0.1), { Scale = 1.04 }):Play()
-	end)
+	Ui.spring(b, 1.04, 0.94)
 end
 
 -- A row of tabs with icons. defs = { { id, glyph, text, color } }. Returns a controller:
@@ -431,7 +524,9 @@ function Ui.tabs(parent: Instance, props: { [string]: any }, defs: { any }, onSe
 		})
 		Ui.corner(12).Parent = b
 		Ui.new("UIStroke", { Name = "Border", Thickness = 3, Color = Ui.T.INK, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = b })
-		Ui.new("UIGradient", { Color = glossy(color), Rotation = 90, Parent = b })
+		paint(b, color)
+		Ui.shadow(b, { Name = "Lip", Color = rgb(44, 18, 40), Transparency = 0.15, Offset = UDim2.fromOffset(0, 4), Spread = UDim2.fromOffset(3, 3) })
+		Ui.shadow(b, { Name = "Gloss", Inset = true, Color = Color3.new(1, 1, 1), Transparency = 0.6, Offset = UDim2.fromOffset(0, 3) })
 		Ui.icon({ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0), Size = UDim2.new(0.7, 0, 0.7, 0), SizeConstraint = Enum.SizeConstraint.RelativeYY, Parent = b }, glyph)
 		local l = Ui.label({ Position = UDim2.new(0, 46, 0.18, 0), Size = UDim2.new(1, -54, 0.64, 0), Text = text, TextXAlignment = Enum.TextXAlignment.Left, Parent = b })
 		Ui.feedback(b)
@@ -459,11 +554,25 @@ end
 -- size (design size, Vector2), onClose. Returns a window table:
 --   frame, body (content area below the header), title, subtitle, medal (icon holder: put a
 --   viewport in it with win.setArt), open(), close(), isOpen().
+-- Windows share the middle of the screen: opening one closes any other that is open.
 local HEADER_H = 74
+local windows: { any } = {}
 function Ui.window(gui: Instance, opts: { [string]: any }): any
 	local size: Vector2 = opts.size or Vector2.new(780, 520)
 	local accent: Color3 = opts.accent or Ui.T.CORAL
 	local win = {}
+	-- the world dims a little behind an open window (a plain Frame, so taps still go through)
+	local scrim = Ui.new("Frame", {
+		Name = "Scrim",
+		BackgroundColor3 = rgb(10, 20, 44),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(-120, -120),
+		Size = UDim2.new(1, 240, 1, 240),
+		ZIndex = 0,
+		Visible = false,
+		Parent = gui,
+	})
 	local frame = Ui.new("Frame", {
 		Name = opts.name,
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -477,7 +586,9 @@ function Ui.window(gui: Instance, opts: { [string]: any }): any
 	win.frame = frame
 	Ui.corner(20).Parent = frame
 	Ui.stroke(4, Ui.T.INK).Parent = frame
-	Ui.new("UIGradient", { Color = ColorSequence.new(rgb(46, 132, 140), rgb(20, 70, 96)), Rotation = 90, Parent = frame })
+	Ui.shadow(frame, { Name = "Drop", Color = rgb(14, 6, 28), Transparency = 0.35, BlurRadius = UDim.new(0, 44), Offset = UDim2.fromOffset(0, 16), ZIndex = -2 })
+	Ui.shadow(frame, { Name = "Lip", Color = rgb(44, 18, 40), Offset = UDim2.fromOffset(0, 7), Spread = UDim2.fromOffset(4, 4), ZIndex = -1 })
+	Ui.new("UIGradient", { Color = ColorSequence.new(rgb(44, 138, 148), rgb(16, 60, 92)), Rotation = 90, Parent = frame })
 	-- inner coral trim, inset from the plum outline
 	local trim = Ui.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -8), Parent = frame })
 	Ui.corner(17).Parent = trim
@@ -569,6 +680,10 @@ function Ui.window(gui: Instance, opts: { [string]: any }): any
 	close:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0.5, 0)
 	win.closeButton = close
 
+	-- the window fades in and out through this sheet of glass laid over it
+	local veil = Ui.new("Frame", { Name = "Veil", BackgroundColor3 = rgb(30, 104, 122), BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 60, Visible = false, Parent = frame })
+	Ui.corner(20).Parent = veil
+
 	win.body = Ui.new("Frame", { Name = "Body", BackgroundTransparency = 1, Position = UDim2.fromOffset(16, HEADER_H + 14), Size = UDim2.new(1, -32, 1, -HEADER_H - 28), Parent = frame })
 
 	-- fit to the screen: design size, scaled down for phones (never up past 1)
@@ -595,40 +710,112 @@ function Ui.window(gui: Instance, opts: { [string]: any }): any
 
 	local openTween: Tween? = nil
 	local token = 0
+	local live = false -- open, or opening (the frame stays visible for a moment while it closes)
 	function win.open()
-		token += 1
-		if openTween then
-			openTween:Cancel()
-		end
-		local target = fitScale()
-		frame.Visible = true
-		fit.Scale = target * 0.82
-		frame.Position = UDim2.fromScale(0.5, 0.53)
-		openTween = TweenService:Create(fit, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = target })
-		openTween:Play()
-		TweenService:Create(frame, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
-	end
-	function win.close()
-		if not frame.Visible then
-			return
+		for _, other in windows do
+			if other ~= win and other.isOpen() then
+				other.leave()
+			end
 		end
 		token += 1
 		local my = token
 		if openTween then
 			openTween:Cancel()
 		end
-		local t = TweenService:Create(fit, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = fit.Scale * 0.85 })
-		t:Play()
-		t.Completed:Connect(function()
+		if not live then
+			Ui.sound("open")
+		end
+		live = true
+		local target = fitScale()
+		frame.Visible = true
+		fit.Scale = target * 0.72
+		frame.Position = UDim2.fromScale(0.5, 0.56)
+		scrim.Visible = true
+		veil.Visible = true
+		veil.BackgroundTransparency = 0
+		openTween = TweenService:Create(fit, TweenInfo.new(0.38, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = target })
+		openTween:Play()
+		TweenService:Create(frame, TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
+		TweenService:Create(scrim, TweenInfo.new(0.25), { BackgroundTransparency = 0.6 }):Play()
+		TweenService:Create(veil, TweenInfo.new(0.24, Enum.EasingStyle.Sine), { BackgroundTransparency = 1 }):Play()
+		task.delay(0.26, function()
+			if my == token then
+				veil.Visible = false
+				Ui.shine(header, 20, 0.55, 0.45)
+			end
+		end)
+	end
+	function win.close()
+		if not live then
+			return
+		end
+		live = false
+		token += 1
+		local my = token
+		if openTween then
+			openTween:Cancel()
+		end
+		Ui.sound("close")
+		veil.Visible = true
+		local out = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		TweenService:Create(veil, out, { BackgroundTransparency = 0.25 }):Play()
+		TweenService:Create(scrim, out, { BackgroundTransparency = 1 }):Play()
+		TweenService:Create(frame, out, { Position = UDim2.fromScale(0.5, 0.53) }):Play()
+		TweenService:Create(fit, out, { Scale = fit.Scale * 0.8 }):Play()
+		task.delay(0.15, function()
 			if my == token then
 				frame.Visible = false
+				scrim.Visible = false
+				veil.Visible = false
 			end
 		end)
 	end
 	function win.isOpen(): boolean
-		return frame.Visible
+		return live
 	end
+	-- another window is taking the screen
+	function win.leave()
+		if opts.onClose then
+			opts.onClose() -- lets the owner tidy its own state
+		end
+		win.close()
+	end
+	table.insert(windows, win)
 	return win
+end
+
+-- Key hints in a tip ("hold E ...") in the words of what the player is holding.
+function Ui.keyText(text: string): string
+	local input = UserInputService.PreferredInput
+	if input == Enum.PreferredInput.Touch then
+		text = text:gsub("([Hh])old E%f[%W]", "%1old the button"):gsub("press E%f[%W]", "tap the button")
+	elseif input == Enum.PreferredInput.Gamepad then
+		text = text:gsub("([Hh])old E%f[%W]", "%1old X"):gsub("press E%f[%W]", "press X")
+	end
+	return text
+end
+
+-- How far a full-screen gui (ScreenInsets None) reaches past the safe area on the left, right and
+-- bottom: phones with a notch or a home bar. Keep buttons that far from its edges.
+local safeProbe: ScreenGui? = nil
+function Ui.safeGap(full: GuiObject): (number, number, number)
+	local probe = safeProbe
+	if not probe then
+		probe = Ui.new("ScreenGui", { Name = "SafeProbe", ResetOnSpawn = false, ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets, Parent = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui") }) :: ScreenGui
+		safeProbe = probe
+	end
+	local a, b = full.AbsolutePosition, (probe :: ScreenGui).AbsolutePosition
+	local far, safeFar = a + full.AbsoluteSize, b + (probe :: ScreenGui).AbsoluteSize
+	return math.clamp(b.X - a.X, 0, 120), math.clamp(far.X - safeFar.X, 0, 120), math.clamp(far.Y - safeFar.Y, 0, 60)
+end
+
+-- Closes every open Ui.window (for screens with a gui of their own, like the Daily Spin).
+function Ui.closeWindows()
+	for _, w in windows do
+		if w.isOpen() then
+			w.leave()
+		end
+	end
 end
 
 -- A themed scrolling area for card grids / lists.
@@ -684,6 +871,9 @@ function Ui.section(props: { [string]: any }, glyph: string, text: string, color
 	Ui.corner(10).Parent = f
 	Ui.stroke(2).Parent = f
 	Ui.new("UIGradient", { Color = ColorSequence.new(color, color:Lerp(Ui.T.GLASS_DEEP, 0.75)), Parent = f })
+	if RICH then
+		Ui.shadow(f, { Name = "Gloss", Inset = true, Color = Color3.new(1, 1, 1), Transparency = 0.7, Offset = UDim2.fromOffset(0, 2) })
+	end
 	Ui.icon({ Position = UDim2.fromOffset(8, 4), Size = UDim2.fromOffset(28, 28), Parent = f }, glyph)
 	local l = Ui.label({ Position = UDim2.fromOffset(44, 5), Size = UDim2.new(1, -52, 1, -10), Text = text, TextXAlignment = Enum.TextXAlignment.Left, Parent = f })
 	return f, l
@@ -700,6 +890,9 @@ function Ui.progress(props: { [string]: any }, color: Color3): (Frame, (number) 
 	local fill = Ui.new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Parent = back })
 	Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = fill })
 	Ui.gradient(color:Lerp(Color3.new(1, 1, 1), 0.4), color).Parent = fill
+	if RICH then
+		Ui.shadow(fill, { Name = "Gloss", Inset = true, Color = Color3.new(1, 1, 1), Transparency = 0.45, Offset = UDim2.fromOffset(0, 2) })
+	end
 	return back, function(t: number)
 		t = math.clamp(t, 0, 1)
 		fill.Size = UDim2.fromScale(t, 1)
@@ -730,47 +923,46 @@ Ui.ICONS = {
 	sound = "rbxassetid://84020529846826",
 }
 
--- Turns a text menu button into an icon on top with a small caption underneath.
+-- Turns a text menu button into a big icon with a chunky caption over its bottom edge.
 -- art is an rbxassetid image or an emoji glyph (for buttons the pack has no icon for).
+-- Everything is sized by scale, so tiles can be any size.
 function Ui.menuIcon(b: TextButton, art: string, caption: string?)
 	caption = caption or b.Text
 	b.Text = ""
-	if string.sub(art, 1, 13) == "rbxassetid://" then
-		Ui.new("ImageLabel", {
-			Name = "MenuIcon",
-			BackgroundTransparency = 1,
-			Image = art,
-			ScaleType = Enum.ScaleType.Fit,
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, -2),
-			Size = UDim2.fromOffset(34, 34),
-			Parent = b,
-		})
-	else
-		Ui.new("TextLabel", {
-			Name = "MenuIcon",
-			BackgroundTransparency = 1,
-			Text = art,
-			TextScaled = true,
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, -2),
-			Size = UDim2.fromOffset(32, 32),
-			Parent = b,
-		})
+	local pad = b:FindFirstChildOfClass("UIPadding")
+	if pad then
+		pad:Destroy()
 	end
-	local t = Ui.new("TextLabel", {
-		Name = "Caption",
+	local place = {
+		Name = "MenuIcon",
 		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.42),
+		Parent = b,
+	}
+	if string.sub(art, 1, 13) == "rbxassetid://" then
+		place.Image = art
+		place.ScaleType = Enum.ScaleType.Fit
+		place.Size = UDim2.fromScale(0.68, 0.68)
+		Ui.new("ImageLabel", place)
+	else
+		place.Text = art
+		place.TextScaled = true
+		place.TextColor3 = Color3.new(1, 1, 1)
+		place.Size = UDim2.fromScale(0.62, 0.62)
+		Ui.new("TextLabel", place)
+	end
+	Ui.label({
+		Name = "Caption",
 		Text = caption,
-		Font = Ui.FONT,
 		TextColor3 = Color3.new(1, 1, 1),
-		TextSize = 15,
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, 4),
-		Size = UDim2.new(1, 8, 0, 18),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.86),
+		Size = UDim2.fromScale(1.08, 0.29),
+		StrokeThickness = 2.5,
+		ZIndex = 3,
 		Parent = b,
 	})
-	Ui.new("UIStroke", { Thickness = 2, Color = Color3.fromRGB(30, 20, 40), Parent = t })
 	return b
 end
 

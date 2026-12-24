@@ -7,6 +7,12 @@ local Config = require(ReplicatedStorage.Shared.Config)
 require(script.Map).build()
 require(script.Map.Plaza).ensure(workspace:WaitForChild("Map")) -- Shell Square at spawn (mini-games chat)
 require(script.Map.VipCabana).ensure(workspace.Map) -- VIP pass hangout by Shell Square (store chat)
+require(script.Map.SpinWheelProp).ensure(workspace.Map) -- the Daily Spin wheel on the sand by the arch
+require(script.SkyClock) -- the day cycle's clock (shared/Look, client/Sky)
+-- boardwalk, beach spots, sea set pieces, lighthouse: after the wheel (it is routed round it); it yields
+task.spawn(function()
+	require(script.Map.Dressing).ensure(workspace.Map)
+end)
 
 local DataService = require(script.DataService)
 local Net = require(script.Net)
@@ -26,6 +32,7 @@ local PerkService = require(script.PerkService) -- fish perks (perks chat)
 require(script.TankTierService) -- Big Tank look tiers + upgrade pad (tank tiers chat)
 local CaptainService = require(script.CaptainService) -- creature boat parts + captain outfits (shared/CaptainKit)
 local BuildService = require(script.BuildService) -- tycoon base: buy pads + pieces (shared/BuildPath)
+local SpinService = require(script.SpinService) -- Daily Spin wheel (shared/DailySpin)
 local RunService = game:GetService("RunService")
 
 local lastRequest: { [Player]: number } = {}
@@ -116,6 +123,23 @@ function handlers.Keybinds(player: Player, on: any)
 	end
 end
 
+-- sound and effects settings (client Settings): music / sfx = volume 0..1, calm = true / false
+function handlers.Setting(player: Player, name: any, value: any)
+	local profile = DataService.get(player)
+	if not profile then
+		return
+	end
+	profile.settings = profile.settings or {}
+	if (name == "music" or name == "sfx") and type(value) == "number" and value == value then
+		profile.settings[name] = math.clamp(value, 0, 1)
+	elseif name == "calm" and type(value) == "boolean" then
+		profile.settings.calm = value
+	else
+		return
+	end
+	Net.dirty(player)
+end
+
 function handlers.DropClam(player: Player)
 	ClamService.drop(player)
 end
@@ -125,9 +149,16 @@ function handlers.DailyChest(player: Player)
 	LobbyService.claimDaily(player)
 end
 
+-- the Daily Spin wheel: the server checks for a free or bonus spin, rolls and grants
+function handlers.Spin(player: Player)
+	SpinService.spin(player)
+end
+
 function handlers.MiniGames(player: Player)
-	BoatService.remove(player) -- step off your boat before teleporting
-	MiniGameService.goToIsland(player)
+	if not ClamService.getCarry(player) then
+		BoatService.remove(player) -- step off your boat before teleporting
+	end
+	MiniGameService.goToIsland(player) -- refuses, with a message, while you carry an egg
 end
 
 function handlers.Home(player: Player)
@@ -227,6 +258,8 @@ function handlers.Debug(player: Player, what: any, arg: any)
 		profile.escapes = tonumber(arg) or 50
 	elseif what == "kit" then
 		CaptainService.debugUnlockAll(player)
+	elseif what == "spin" then
+		SpinService.debugReset(player, arg) -- arg = slice 1-10 to land on, "gold", "miss" or "bonus"
 	elseif what == "speed" then
 		profile.speed += tonumber(arg) or 1000000
 		SpeedService.refresh(player)
@@ -262,9 +295,11 @@ function handlers.Debug(player: Player, what: any, arg: any)
 		StoreService.debugProduct(player, arg) -- arg = product key, e.g. "Gems150"
 	elseif what == "roll" then
 		-- arg = fish name: plays the hatch reveal for that fish (perks chat testing)
-		local spec = Config.FishByName[tostring(arg)]
+		-- (or arg = { fish name, quality } for a special quality, e.g. { "Clownfish", "Rainbow" })
+		local mut = if type(arg) == "table" and type(arg[2]) == "string" then arg[2] else "Normal"
+		local spec = Config.FishByName[tostring(if type(arg) == "table" then arg[1] else arg)]
 		if spec then
-			Net.Roll:FireClient(player, { fish = spec.name, rarity = spec.rarity, chance = Config.fishChance(spec.rarity, spec.name), mutation = "Normal", mutationOdds = 1, luck = 1, clam = spec.rarity, clamWorld = spec.world or 1, isNew = false, income = spec.income })
+			Net.Roll:FireClient(player, { fish = spec.name, rarity = spec.rarity, chance = Config.fishChance(spec.rarity, spec.name), mutation = mut, mutationOdds = Config.mutation(mut).odds or 1, luck = 1, clam = spec.rarity, clamWorld = spec.world or 1, isNew = false, income = spec.income })
 		end
 	elseif what == "steal" then
 		-- steals the egg nearest the player (or arg = world position table) and starts a real chase

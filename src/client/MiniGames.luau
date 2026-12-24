@@ -48,8 +48,9 @@ local gamesButton = Ui.button({
 end)
 Ui.label({ Position = UDim2.new(0, 0, 0, 2), Size = UDim2.new(1, 0, 0, 34), Text = "🎮", Parent = gamesButton })
 Ui.label({ Position = UDim2.new(0, 0, 0, 38), Size = UDim2.new(1, 0, 0, 18), Text = "Mini-Games", Parent = gamesButton })
-game:GetService("UserInputService").InputBegan:Connect(function(input, processed)
-	if not processed and input.KeyCode == Enum.KeyCode.G then
+local UserInputService = game:GetService("UserInputService")
+UserInputService.InputBegan:Connect(function(input, processed)
+	if not processed and input.KeyCode == Enum.KeyCode.G and not player:GetAttribute("InTitle") then
 		Ui.pop(gamesButton)
 		Store.request("MiniGames")
 	end
@@ -60,9 +61,16 @@ do
 		local s = if cam then math.clamp(cam.ViewportSize.Y / 760, 0.55, 1) else 1
 		local sc = gamesHolder:FindFirstChild("Fit") or Ui.new("UIScale", { Name = "Fit", Parent = gamesHolder })
 		sc.Scale = s
-		gamesHolder.Position = UDim2.new(1, -math.floor(16 * s), 1, -math.floor(20 * s))
+		-- on a touch screen the jump button lives in this corner: sit to the left of it
+		local side = 16 * s
+		if cam and UserInputService.PreferredInput == Enum.PreferredInput.Touch and not player:GetAttribute("Boating") then
+			side = if math.min(cam.ViewportSize.X, cam.ViewportSize.Y) <= 500 then 108 else 184
+		end
+		gamesHolder.Position = UDim2.new(1, -math.floor(side), 1, -math.floor(20 * s))
 	end
 	fit()
+	player:GetAttributeChangedSignal("Boating"):Connect(fit)
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(fit)
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
 end
 
@@ -73,13 +81,28 @@ end
 -- so it never covers that panel's buttons; the invite's own countdown keeps running
 local inviteHolder = Ui.new("Frame", { Name = "InviteHolder", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = gui })
 local invite = Ui.panel({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.55, 0), Size = UDim2.fromOffset(310, 160), Visible = false, Parent = inviteHolder }, Color3.fromRGB(40, 30, 90))
+-- small on small screens, and up above the boat's GRAB button while you sail
+do
+	local scale = Ui.new("UIScale", { Name = "Fit", Parent = invite })
+	local function place()
+		local cam = workspace.CurrentCamera
+		local h = if cam then cam.ViewportSize.Y else 760
+		scale.Scale = math.clamp(h / 760, 0.58, 1)
+		invite.Position = UDim2.new(1, -16, if player:GetAttribute("Boating") then 0.36 else 0.55, 0)
+	end
+	place()
+	player:GetAttributeChangedSignal("Boating"):Connect(place)
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(place)
+end
 task.spawn(function()
 	local panels = player:WaitForChild("PlayerGui"):WaitForChild("Panels", 30)
 	if not panels then
 		return
 	end
+	local decorating: GuiObject? = nil
 	local function update()
-		local open = false
+		local wheel = player.PlayerGui:FindFirstChild("SpinWheel")
+		local open = (wheel ~= nil and wheel:IsA("ScreenGui") and wheel.Enabled) or (decorating ~= nil and decorating.Visible)
 		for _, p in panels:GetChildren() do
 			if p:IsA("GuiObject") and p.Visible then
 				open = true
@@ -97,6 +120,17 @@ task.spawn(function()
 	panels.ChildAdded:Connect(watch)
 	for _, p in panels:GetChildren() do
 		watch(p)
+	end
+	local decorate = player.PlayerGui:WaitForChild("Decorate", 60) -- and so does Decorate mode
+	local list = decorate and decorate:FindFirstChildWhichIsA("Frame")
+	if list then
+		decorating = list
+		watch(list)
+	end
+	local wheel = player.PlayerGui:WaitForChild("SpinWheel", 60) -- the Daily Spin window has its own gui
+	if wheel then
+		wheel:GetPropertyChangedSignal("Enabled"):Connect(update)
+		update()
 	end
 end)
 local inviteTitle = Ui.label({ Position = UDim2.new(0, 12, 0, 8), Size = UDim2.new(1, -24, 0, 30), TextColor3 = Color3.fromRGB(255, 220, 90), Parent = invite })
@@ -333,7 +367,7 @@ local giftEggLabel = Ui.label({ AnchorPoint = Vector2.new(0, 1), Position = UDim
 local function updateGiftEggs()
 	local n = player:GetAttribute("GiftEggs") or 0
 	giftEggLabel.Visible = n > 0
-	giftEggLabel.Text = string.format("%d gift egg%s waiting: press E on an empty hatchery", n, if n == 1 then "" else "s")
+	giftEggLabel.Text = Ui.keyText(string.format("%d gift egg%s waiting: press E on an empty hatchery", n, if n == 1 then "" else "s"))
 end
 player:GetAttributeChangedSignal("GiftEggs"):Connect(updateGiftEggs)
 updateGiftEggs()

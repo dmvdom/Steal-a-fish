@@ -10,6 +10,7 @@ local UserSettings = UserSettings()
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local Look = require(game.ReplicatedStorage.Shared.Look)
+local Sky = require(script.Parent.Sky)
 
 local CREST_IMAGE = "rbxassetid://101539679900127" -- assets/models/WaveCrest.png
 local RIPPLE_IMAGE = "rbxassetid://138815559730167" -- assets/models/WaveRipple.png
@@ -130,6 +131,7 @@ RunService.RenderStepped:Connect(function()
 		return
 	end
 	local t = os.clock()
+	local foamNow = FOAM:Lerp(Color3.fromRGB(110, 255, 230), Sky.night() * 0.7) -- the foam glows at night
 
 	-- shimmer drifts in toward the beach
 	shimmer.OffsetStudsV = (t * 2.2) % 26
@@ -147,6 +149,7 @@ RunService.RenderStepped:Connect(function()
 		local fadeIn = smooth(p / 0.25)
 		local breakOut = 1 - smooth((p - 0.9) / 0.1)
 		local bright = 0.5 + 0.35 * smooth((p - 0.45) / 0.4)
+		c.tex.Color3 = foamNow
 		c.tex.Transparency = 1 - fadeIn * breakOut * bright
 		c.tex.OffsetStudsU = (c.tex.OffsetStudsU + c.drift * 0.02) % 70
 		table.insert(parts, c.part)
@@ -157,6 +160,7 @@ RunService.RenderStepped:Connect(function()
 	local s = (t / PERIOD * #crests) % 1 -- one swash per crest arrival
 	local run = if s < 0.35 then smooth(s / 0.35) else 1 - smooth((s - 0.35) / 0.55)
 	local swashFront = EDGE_Z - 2 + (SWASH_UP + 2) * run
+	swashTex.Color3 = foamNow
 	swashTex.Transparency = 1 - 0.75 * math.min(1, run * 1.6) * (1 - smooth((s - 0.7) / 0.3))
 	table.insert(parts, swashPart)
 	table.insert(cfs, CFrame.new(0, beachY + 0.06, swashFront - 4) * TURN)

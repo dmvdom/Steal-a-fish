@@ -389,6 +389,8 @@ end
 -- Lagoon Radio: plays near the owner's base; a mute switch for other people's radios
 ---------------------------------------------------------------------------
 PassShop.muteOthers = false
+local musicOk, Music = pcall(require, script.Parent:FindFirstChild("Music")) -- without it the radio just plays over the top
+local RADIO_CLOSE, RADIO_FAR = 35, 90 -- studs: the game music is out of the way / not touched
 local radios: { [Player]: Sound } = {}
 
 local function plotOf(p: Player): Model?
@@ -452,6 +454,25 @@ Players.PlayerRemoving:Connect(function(p)
 	if radios[p] then
 		radios[p]:Destroy()
 		radios[p] = nil
+	end
+end)
+
+-- The game music makes room for a radio you can hear, more the closer you are.
+task.spawn(function()
+	while musicOk do
+		task.wait(0.4)
+		local near = 0
+		local cam = workspace.CurrentCamera
+		if cam then
+			for _, sound in radios do
+				local floor = sound.Parent
+				if sound.IsPlaying and sound.TimeLength > 0 and sound.Volume > 0 and floor and floor:IsA("BasePart") then
+					local dist = (floor.Position - cam.CFrame.Position).Magnitude
+					near = math.max(near, math.clamp((RADIO_FAR - dist) / (RADIO_FAR - RADIO_CLOSE), 0, 1))
+				end
+			end
+		end
+		Music.setRadio(near)
 	end
 end)
 

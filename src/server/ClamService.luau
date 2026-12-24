@@ -543,6 +543,12 @@ RunService.Heartbeat:Connect(function(dt)
 		local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if not hrp or not g.part.Parent then
 			ClamService.clearCarry(player)
+			local profile = DataService.get(player)
+			if profile and profile.tutorial == 2 then
+				profile.tutorial = 1 -- the tutorial egg is gone, go steal another
+				Net.dirty(player)
+			end
+			Net.Chase:FireClient(player, "end", {})
 			continue
 		end
 		-- safe once you reach the beach of the world this guardian lives in
@@ -553,7 +559,7 @@ RunService.Heartbeat:Connect(function(dt)
 		local target = hrp.Position + Vector3.new(0, 1, 0)
 		local elapsed = os.clock() - chase.start
 		if elapsed > 120 then
-			endChase(player)
+			escaped(player) -- outran it for two minutes: the egg is yours, and the client is told
 			continue
 		end
 		if elapsed >= chase.delay then

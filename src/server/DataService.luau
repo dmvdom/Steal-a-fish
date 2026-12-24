@@ -68,6 +68,8 @@ local function defaultProfile()
 		trailsOwned = {}, -- [trailId] = true
 		kit = {}, -- [slot] = item worn: creature boat parts + outfit (shared/CaptainKit; CaptainService)
 		kitGot = {}, -- [itemId] = true: unlocked for good
+		settings = {}, -- { music = 0..1, sfx = 0..1, calm = true } (calm = fewer flashes and shakes); client Settings
+		spin = {}, -- Daily Spin: day, streak, bonus spins (shared/DailySpin; SpinService)
 		-- build = { [pieceId] = true }: tycoon base (shared/BuildPath); BuildService creates it, so it can
 		-- tell a base from before the build path from a new one
 	}

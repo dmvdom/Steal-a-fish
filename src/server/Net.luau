@@ -5,6 +5,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local FishPerks = require(ReplicatedStorage.Shared.FishPerks)
 local BuildPath = require(ReplicatedStorage.Shared.BuildPath)
 local CaptainKit = require(ReplicatedStorage.Shared.CaptainKit)
+local DailySpin = require(ReplicatedStorage.Shared.DailySpin)
 local DataService = require(script.Parent.DataService)
 
 local Net = {}
@@ -302,6 +303,8 @@ local function snapshot(player: Player, profile)
 		tankTheme = Net.tankTheme(profile),
 		discovered = profile.discovered,
 		potions = potions,
+		settings = profile.settings or {},
+		spin = DailySpin.view(profile, os.time()), -- Daily Spin: spins ready, streak, bonus goals
 		streak = profile.streak,
 		tutorial = profile.tutorial,
 		rebirths = profile.rebirths or 0,

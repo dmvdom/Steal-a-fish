@@ -30,7 +30,7 @@ local AfkCinematic = {}
 local gui = Instance.new("ScreenGui")
 gui.Name = "AfkCinematic"
 gui.ResetOnSpawn = false
-gui.IgnoreGuiInset = true
+gui.ScreenInsets = Enum.ScreenInsets.None
 gui.DisplayOrder = 50
 gui.Enabled = false
 gui.Parent = player:WaitForChild("PlayerGui")
@@ -127,6 +127,10 @@ local function canStart(): boolean
 	end
 	if not World.isOnTreadmill() then
 		return false -- only while auto-running on the treadmill
+	end
+	local wheel = player.PlayerGui:FindFirstChild("SpinWheel")
+	if wheel and wheel:IsA("ScreenGui") and wheel.Enabled then
+		return false -- the Daily Spin window is open
 	end
 	if camera.CameraType ~= Enum.CameraType.Custom then
 		return false -- another cinematic (hatch reveal, mini-game) owns the camera
