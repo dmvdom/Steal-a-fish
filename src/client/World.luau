@@ -174,7 +174,7 @@ local function setTitle(zone: number?)
 		if state then
 			local ok = state.speed >= b.recSpeed
 			-- shown once the zone title (a 3 s "big" notice in the same spot) has faded
-			local text = if ok then "You're fast enough to escape the guardians here" else "Recommended Speed: " .. Format.short(b.recSpeed) .. "  (you: " .. Format.short(state.speed) .. ") - careful!"
+			local text = if ok then "Fast enough to escape here - sail straight home!" else "Recommended Speed: " .. Format.short(b.recSpeed) .. "  (you: " .. Format.short(state.speed) .. ") - careful!"
 			task.delay(2.6, function()
 				Hud.notify(text, if ok then Color3.fromRGB(120, 255, 140) else Color3.fromRGB(255, 120, 90))
 			end)

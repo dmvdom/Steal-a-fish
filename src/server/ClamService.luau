@@ -51,7 +51,7 @@ type Guardian = {
 type Nest = { biome: number, home: CFrame, spots: { any }, guardian: Guardian?, boss: string? }
 type Spot = { part: BasePart, nest: Nest, biome: number, clam: Model?, rarity: string?, variant: string?, respawnAt: number }
 type Carry = { rarity: string, variant: string, chased: boolean, biome: number, nest: Nest?, world: number }
-type Chase = { guardian: Guardian, speed: number, start: number, delay: number, shield: number?, shieldUntil: number? }
+type Chase = { guardian: Guardian, mult: number, easy: boolean, start: number, delay: number, shield: number?, shieldUntil: number? }
 
 local nests: { Nest } = {}
 local spots: { Spot } = {}
@@ -323,8 +323,25 @@ end
 ---------------------------------------------------------------------------
 -- Stealing + chase
 ---------------------------------------------------------------------------
+-- how much faster than its Speed the player's boat goes (Swimming Gear, creature parts)
+local function boatGear(player: Player): number
+	return ((player:GetAttribute("BoatMult") or 1) :: number) * (1 + ((player:GetAttribute("PartsSpeed") or 0) :: number))
+end
+
+-- how fast the guardian swims right now (read every frame: gear can be swapped mid-chase)
+local function huntSpeed(player: Player, chase: Chase, dist: number): number
+	local gear = boatGear(player)
+	local rules = Config.chaseRules(chase.guardian.nest.biome, gear)
+	local speed = rules.speed
+	if not chase.easy then
+		-- far behind: sprint faster than the boat, easing off over the last 25 studs
+		local sprint = math.max(speed, ((player:GetAttribute("WalkSpeed") or 16) :: number) * gear * Config.CHASE_SPRINT)
+		speed += (sprint - speed) * math.clamp((dist - rules.keep) / 25, 0, 1)
+	end
+	return speed * chase.mult
+end
+
 local function startChase(player: Player, nest: Nest)
-	local biome = Config.Biomes[nest.biome]
 	local g = nest.guardian :: Guardian
 	if g.target ~= nil then
 		-- already chasing someone else: a second guardian of the same kind wakes up
@@ -332,27 +349,29 @@ local function startChase(player: Player, nest: Nest)
 	end
 	g.target = player
 	setState(g, "Alert")
-	local speed = biome.guardSpeed
+	local rules = Config.chaseRules(nest.biome, boatGear(player))
+	local mult, easy = 1, false
 	local boss = nest.boss and Mobs.Bosses[nest.biome]
 	if boss then
-		speed *= boss.speedMult or 1 -- bosses are huge: a bit slower so a fast player can still escape
+		mult *= boss.speedMult or 1 -- bosses are huge: a bit slower so a fast player can still escape
 		g.reach = boss.reach or g.reach
 	end
 	local profile = DataService.get(player)
 	if profile and Net.potionActive(profile, "Repel") then
-		speed *= Config.REPEL_MULT
+		mult *= Config.REPEL_MULT
 	end
-	local delay = Config.SHARK_DELAY
+	local delay = rules.delay
 	if profile and profile.tutorial <= 2 then
 		-- the very first steal stays easy: the guardian wakes later and swims slower
-		speed *= Config.Boats.TUTORIAL_GUARD
+		easy = true -- and never sprints
+		mult *= Config.Boats.TUTORIAL_GUARD
 		delay += Config.Boats.TUTORIAL_DELAY
 	end
 	-- Stealth perk: the guardian takes longer to wake up (followed fish, capped)
 	local perks = if profile then Net.perks(profile) else {}
 	delay *= 1 + (perks.stealth or 0)
-	chases[player] = { guardian = g, speed = speed, start = os.clock(), delay = delay, shield = perks.shield }
-	Net.Chase:FireClient(player, "start", { biome = nest.biome, speed = speed, guardian = g.part, species = g.species })
+	chases[player] = { guardian = g, mult = mult, easy = easy, start = os.clock(), delay = delay, shield = perks.shield }
+	Net.Chase:FireClient(player, "start", { biome = nest.biome, speed = rules.speed * mult, guardian = g.part, species = g.species })
 end
 
 function ClamService.trySteal(player: Player, spot: Spot)
@@ -631,7 +650,7 @@ RunService.Heartbeat:Connect(function(dt)
 			end
 			-- ramp up to full speed over the first second of the chase
 			local ramp = math.clamp((elapsed - chase.delay) / 1, 0.3, 1)
-			g.pos += delta.Unit * math.min(chase.speed * ramp * dt, dist)
+			g.pos += delta.Unit * math.min(huntSpeed(player, chase, dist) * ramp * dt, dist)
 		end
 		face(g, target)
 	end

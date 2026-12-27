@@ -8,6 +8,8 @@ Design and fairness notes: Brain → `20 Plans/Game passes.md`.
 `GameIcon.png` (uploaded as image 139165630132331, approved 2026-12-07, but not yet set as the icon: set it on the Creator Dashboard; `GameIcon_1024.png` is the same at double size): a close square crop of the Great White scene with the STEAL A FISH title, the glowing egg and the shark's open jaws. Made by `make_game_icon.py`. Roblox rounds the icon's corners, so nothing important sits in them.
 
 ## Game thumbnail (1920×1080)
+**Newest set (2026-12-27, real pixel fish; made by `render_actors.py` + `make_thumbs.py`, not uploaded yet):** `Thumbnail_6_Megalodon.png` first, then `Thumbnail_7_Hatch.png` and `Thumbnail_8_Kraken.png`. The ones below are older.
+
 Your order (slot 1 first): `Thumbnail_1_Shore_BlueLegs.png`, then Shark Chase, Shell Square and Loch Ness. All of them:
 - `Thumbnail_1_Shore.png` (or `Thumbnail_1_Shore_BlueLegs.png`, same shot with blue legs): the runner (a classic yellow, blue and green Roblox avatar) escapes under the coral arch with a glowing egg, with the Giant Sea Turtle right behind.
 - `Thumbnail_2_ShellSquare.png`: Shell Square with the fountain egg, the runner and the turtle charging in from the sea.

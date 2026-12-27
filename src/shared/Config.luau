@@ -63,7 +63,7 @@ end
 
 ---------------------------------------------------------------------------
 -- Ocean areas (in order from the beach outwards). Every area is open to everyone:
--- recSpeed is the Speed you need to comfortably outrun that area's guardians (guardSpeed)
+-- recSpeed is the Speed you need to just outrun that area's guardians (guardSpeed, see Config.chaseRules)
 -- while carrying an egg. Below it, the far eggs get risky.
 ---------------------------------------------------------------------------
 Config.Biomes = {
@@ -310,6 +310,25 @@ for i, b in Config.Biomes do
 end
 for wi, w in Config.Worlds do
 	w.zBottom = w.originZ - (perWorld[wi] or 0) * Config.BIOME_DEPTH
+end
+
+-- How a guardian hunts in this area. It sprints until it is `keep` studs behind the thief, then hunts at `speed`.
+-- `gear` = the thief's boat multiplier (Swimming Gear x creature parts): guardians match a share of it, almost all
+-- of it in the deepest areas, so a faster boat never makes the deep sea safe. `hard` runs 0 (first area of The
+-- Ocean) to 1 (the deepest area of any world). At recSpeed a clean straight run home just makes it.
+Config.CHASE_SPRINT = 1.25 -- x the thief's own top speed while it is catching up
+function Config.chaseRules(biome: number, gear: number): { speed: number, keep: number, delay: number }
+	local b = Config.Biomes[biome] :: any
+	local hard = (b.indexInWorld - 1) / math.max((perWorld[b.world] or 1) - 1, 1)
+	if b.world > 1 then
+		hard = 0.4 + 0.6 * hard
+	end
+	local speed = if biome == 1 then 20 else b.guardSpeed + 1.5 + 1.8 * hard
+	return {
+		speed = speed * (1 + (0.5 + 0.46 * hard) * (math.max(gear, 1) - 1)),
+		keep = 70 - 32 * hard,
+		delay = Config.SHARK_DELAY - 0.45 * hard, -- deeper guardians wake up sooner
+	}
 end
 
 -- Which eggs an area has: a world number, or 5 for the galactic eggs of The Lost Dimension's first and last
@@ -785,7 +804,7 @@ Config.CLAM_RESPAWN = 40
 Config.GLOBAL_RESET = 300
 Config.STEP_INTERVAL = 0.35
 Config.SHARK_CATCH_DIST = 7
-Config.SHARK_DELAY = 1.6 -- seconds a startled guardian takes to wake up
+Config.SHARK_DELAY = 1.6 -- seconds a startled guardian takes to wake up (less in deeper areas: Config.chaseRules)
 
 function Config.walkSpeed(speed: number): number
 	return math.min(16 + 10 * math.log10(1 + math.max(speed, 0)), Config.MAX_WALKSPEED)
@@ -1042,7 +1061,7 @@ Config.Boats = {
 	GRAB_HEIGHT = 14, -- the claw reaches eggs at most this far below (or above) the sub
 	EMBARK = 4, -- walk this far past the safe line into the sea and your boat appears
 	DOCK = 1, -- sail to within this of the safe line and you hop out onto the beach
-	TUTORIAL_GUARD = 0.8, -- the tutorial egg's guardian swims at this fraction of its speed
+	TUTORIAL_GUARD = 0.66, -- the tutorial egg's guardian swims at this fraction of its speed
 	TUTORIAL_DELAY = 1.5, -- ...and wakes up this much later
 }
 

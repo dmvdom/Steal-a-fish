@@ -127,9 +127,9 @@ Mobs.Specs = {
 -- clams = egg rarity weights for the lair (better than the area's), glow = lair light colour.
 Mobs.Bosses = {
 	-- speedMult: chase speed vs the area's guardSpeed; reach: catch distance (its big body would give 14)
-	[7] = { species = "Loch Ness Monster", eggs = 3, clams = { Mythic = 55, Secret = 45 }, glow = rgb(90, 255, 190), speedMult = 0.92, reach = 9 },
-	[20] = { species = "Elder Sea Dragon", eggs = 3, clams = { Mythic = 60, Secret = 40 }, glow = rgb(255, 140, 40), speedMult = 0.92, reach = 10 },
-	[21] = { species = "Star Eater", eggs = 3, clams = { Mythic = 45, Secret = 55 }, glow = rgb(200, 90, 255), speedMult = 0.92, reach = 11 },
+	[7] = { species = "Loch Ness Monster", eggs = 3, clams = { Mythic = 55, Secret = 45 }, glow = rgb(90, 255, 190), speedMult = 0.97, reach = 9 },
+	[20] = { species = "Elder Sea Dragon", eggs = 3, clams = { Mythic = 60, Secret = 40 }, glow = rgb(255, 140, 40), speedMult = 0.97, reach = 10 },
+	[21] = { species = "Star Eater", eggs = 3, clams = { Mythic = 45, Secret = 55 }, glow = rgb(200, 90, 255), speedMult = 0.97, reach = 11 },
 }
 
 -- Which guardians protect each area (index matches Config.Biomes).
