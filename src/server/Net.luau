@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local FishPerks = require(ReplicatedStorage.Shared.FishPerks)
 local FishSize = require(ReplicatedStorage.Shared.FishSize)
+local FishLook = require(ReplicatedStorage.Shared.FishLook)
 local BuildPath = require(ReplicatedStorage.Shared.BuildPath)
 local CaptainKit = require(ReplicatedStorage.Shared.CaptainKit)
 local DailySpin = require(ReplicatedStorage.Shared.DailySpin)
@@ -171,16 +172,19 @@ function Net.hasRoom(profile, where: string): boolean
 	return Net.fishCount(profile, where) < Net.capOf(profile, where)
 end
 
+local looks = Random.new()
+
 -- Adds a fish to the Big Tank, or to the inventory when the tank is full.
 -- `size` is its ratio (shared/FishSize); nil = normal. Returns (id, where), or nil when both are full.
-function Net.addFish(profile, name: string, mutation: string, size: number?): (string?, string?)
+-- `look` = what makes this one different from others of its kind (shared/FishLook); nil = a new one.
+function Net.addFish(profile, name: string, mutation: string, size: number?, look: number?): (string?, string?)
 	local where = if Net.hasRoom(profile, "tank") then "tank" elseif Net.hasRoom(profile, "inv") then "inv" else nil
 	if not where then
 		return nil, nil
 	end
 	local id = "f" .. profile.nextFish
 	profile.nextFish += 1
-	profile.fish[id] = { name = name, mutation = mutation, where = where, size = FishSize.clean(size) }
+	profile.fish[id] = { name = name, mutation = mutation, where = where, size = FishSize.clean(size), look = FishLook.clean(look) or FishLook.new(looks) }
 	return id, where
 end
 
@@ -274,6 +278,7 @@ local function snapshot(player: Player, profile)
 			income = income,
 			sell = income * Config.SELL_MULT,
 			size = f.size, -- nil on fish from before sizes
+			look = f.look,
 			kg = FishSize.kg(f.name, f.size),
 		}
 	end
@@ -310,6 +315,7 @@ local function snapshot(player: Player, profile)
 		gearOwned = profile.gearOwned,
 		trail = profile.trail,
 		trailsOwned = profile.trailsOwned,
+		effect = profile.effect,
 		boatTier = Config.boatTier(profile.speed),
 		bigTankLevel = tl,
 		bigTankCap = Config.bigTankCap(tl),

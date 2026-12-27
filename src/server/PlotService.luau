@@ -10,6 +10,7 @@ local Config = require(Shared.Config)
 local Format = require(Shared.Format)
 local FishBuilder = require(Shared.FishBuilder)
 local FishSize = require(Shared.FishSize)
+local FishLook = require(Shared.FishLook)
 local ClamBuilder = require(Shared.ClamBuilder)
 local DataService = require(script.Parent.DataService)
 local Net = require(script.Parent.Net)
@@ -360,7 +361,7 @@ function PlotService.refreshBigTank(plot: Model, profile)
 	if profile then
 		for id, f in profile.fish do
 			if f.where == "tank" then
-				table.insert(list, { id = id, n = f.name, m = f.mutation, s = f.size })
+				table.insert(list, { id = id, n = f.name, m = f.mutation, s = f.size, k = f.look })
 			end
 		end
 		table.sort(list, function(a, b)
@@ -402,7 +403,7 @@ function PlotService.refreshFollowers(player: Player)
 	for i, id in profile.equipped do
 		local entry = profile.fish[id]
 		if entry and FOLLOW_OFFSETS[i] then
-			local m = FishBuilder.build(entry.name, entry.mutation)
+			local m = FishBuilder.build(entry.name, entry.mutation, nil, { look = entry.look, size = entry.size, most = 10 })
 			fitModel(m, FishSize.followStuds(entry.name, entry.size))
 			CollectionService:AddTag(m, "FollowerFish")
 			local root = m.PrimaryPart :: BasePart
@@ -468,7 +469,7 @@ end
 
 -- What the client's reveal shows for one hatched fish. `clam` = the egg's rarity. Call it before the
 -- fish counts as discovered. The Debug "roll" uses it too, so test shows match real ones.
-function PlotService.rollInfo(profile, fishName: string, mutation: string, size: number, clam: string, clamWorld: number, luck: number)
+function PlotService.rollInfo(profile, fishName: string, mutation: string, size: number, clam: string, clamWorld: number, luck: number, look: number?)
 	local spec = Config.FishByName[fishName]
 	local sizeTier = FishSize.tier(size)
 	return {
@@ -483,6 +484,7 @@ function PlotService.rollInfo(profile, fishName: string, mutation: string, size:
 		isNew = not profile.discovered[fishName],
 		income = Net.fishIncome({ name = fishName, mutation = mutation, size = size }),
 		size = size,
+		look = look,
 		kg = FishSize.kg(fishName, size),
 		sizeMult = sizeTier.mult,
 		sizeOdds = if sizeTier.index > 0 then sizeTier.odds else nil, -- 1 in N
@@ -580,9 +582,10 @@ local function onTankPrompt(player: Player, plot: Model, n: number)
 		nextSize[player] = nil
 		local sizeTier = FishSize.tier(size)
 		local spec = Config.FishByName[fishName]
-		local _, where = Net.addFish(profile, fishName, mutation, size)
+		local look = FishLook.new(rng)
+		local _, where = Net.addFish(profile, fishName, mutation, size, look)
 		profile.tankContent[key] = nil -- the hatchery is free again
-		local info = PlotService.rollInfo(profile, fishName, mutation, size, entry.rarity, entry.world or 1, luck)
+		local info = PlotService.rollInfo(profile, fishName, mutation, size, entry.rarity, entry.world or 1, luck, look)
 		info.where = where
 		info.clamVariant = entry.variant -- Golden and Diamond eggs keep their colours while they hatch
 		Net.noteBiggest(profile, fishName, size)
@@ -590,7 +593,8 @@ local function onTankPrompt(player: Player, plot: Model, n: number)
 		Net.Roll:FireClient(player, info)
 		task.delay(4, function()
 			if where == "tank" then
-				Net.notify(player, fishName .. " swam into your Big Tank!", Color3.fromRGB(120, 220, 255))
+				local title = FishLook.title(look, size)
+				Net.notify(player, (if title then title .. " " else "") .. fishName .. " swam into your Big Tank!", Color3.fromRGB(120, 220, 255))
 			else
 				Net.notify(player, "Big Tank full - " .. fishName .. " went to your inventory", Color3.fromRGB(255, 200, 80))
 			end

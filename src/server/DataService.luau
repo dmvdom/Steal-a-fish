@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local FishSize = require(game.ReplicatedStorage.Shared.FishSize)
+local FishLook = require(game.ReplicatedStorage.Shared.FishLook)
 
 local DataService = {}
 
@@ -37,7 +38,7 @@ local function defaultProfile()
 		tanks = Config.START_TANKS,
 		treadmill = 1,
 		tankContent = {}, -- hatcheries: ["1"] = {kind="clam", rarity=, variant=, placedAt=, world=, biome=?, skip=?, tut=?}
-		fish = {}, -- ["f12"] = {name=, mutation=, where="tank"|"inv", locked=?, size=?} (size: shared/FishSize; none = 1)
+		fish = {}, -- ["f12"] = {name=, mutation=, where="tank"|"inv", locked=?, size=?, look=?} (size: shared/FishSize; none = 1; look: shared/FishLook)
 		nextFish = 1,
 		bigTankLevel = 1,
 		invLevel = 1,
@@ -71,6 +72,7 @@ local function defaultProfile()
 		gearOwned = {}, -- [gearId] = true
 		trail = nil, -- swim trail worn (shared/Trails; Trails.server)
 		trailsOwned = {}, -- [trailId] = true
+		effect = nil, -- effect set worn (shared/EffectSets; StoreService.effect)
 		kit = {}, -- [slot] = item worn: creature boat parts + outfit (shared/CaptainKit; CaptainService)
 		kitGot = {}, -- [itemId] = true: unlocked for good
 		settings = {}, -- { music = 0..1, sfx = 0..1, calm = true } (calm = fewer flashes and shakes); client Settings
@@ -126,8 +128,10 @@ end
 
 -- Saved sizes are multiplied into income: anything that isn't a sane number is taken off (= size 1).
 local function checkSizes(data)
-	for _, f in data.fish do
+	for id, f in data.fish do
 		f.size = FishSize.clean(f.size)
+		-- fish from before looks existed get theirs now
+		f.look = FishLook.clean(f.look) or FishLook.of(tostring(data.nextFish) .. id .. tostring(f.name))
 	end
 	if type(data.biggest) ~= "table" then
 		data.biggest = {}

@@ -23,6 +23,7 @@ require(script.DecorClient)
 require(script.MiniGames)
 require(script.Lobby) -- Shell Square: fountain egg spin + odds wall pictures (mini-games chat)
 require(script.BossMob) -- boss box-mobs over the greybox bodies, the dark trench (mini-games chat)
+require(script.EffectShow) -- effect sets worn by players: auras, wings, dragons, trails (game passes)
 require(script.PassShop) -- Lagoon Store: passes, gem packs, emotes, radio, fireworks (store chat)
 require(script.HatchPanel) -- Speed up / Hatch now with Seashells + hatchery tiers
 require(script.EggLife) -- hatchery eggs breathe, kick, leak light and hop when ready

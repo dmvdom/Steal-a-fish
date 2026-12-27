@@ -8,6 +8,7 @@ local TankTiers = require(Shared.TankTiers)
 local Format = require(Shared.Format)
 local FishBuilder = require(Shared.FishBuilder)
 local FishSize = require(Shared.FishSize)
+local FishLook = require(Shared.FishLook)
 local Decor = require(Shared.Decor)
 local TankSkins = require(Shared.TankSkins)
 local ClamBuilder = require(Shared.ClamBuilder)
@@ -61,14 +62,14 @@ function Panels.toggle(name: string)
 end
 
 -- A 3D thumbnail of a fish (Blender box-mob or voxel), turned to show its best side.
-local function fishModel(fishName: string, mutation: string?): (Model, number)
-	local m = FishBuilder.build(fishName, mutation or "Normal")
+local function fishModel(fishName: string, mutation: string?, own: FishBuilder.Own?): (Model, number)
+	local m = FishBuilder.build(fishName, mutation or "Normal", nil, own)
 	return m, if m:GetAttribute("TopView") then 20 else FishBuilder.cardYaw(m)
 end
 
 -- Small kinds are drawn smaller and big ones (`ratio`, shared/FishSize) bigger, as far as the frame has room.
-local function fishViewport(props: { [string]: any }, fishName: string, mutation: string?, silhouette: boolean?, ratio: number?): ViewportFrame
-	local m, yaw = fishModel(fishName, mutation)
+local function fishViewport(props: { [string]: any }, fishName: string, mutation: string?, silhouette: boolean?, ratio: number?, look: number?): ViewportFrame
+	local m, yaw = fishModel(fishName, mutation, { look = look, size = ratio })
 	local pitch = if m:GetAttribute("TopView") then -65 else 0
 	local _, size = m:GetBoundingBox()
 	local tall = size.Y >= math.max(size.X, size.Z)
@@ -276,7 +277,7 @@ do
 		local want = if best then best.name .. "|" .. tostring(best.mutation) else fishTab
 		if want ~= headerFish then
 			headerFish = want
-			win.setArt(if best then fishViewport({}, best.name, best.mutation) else nil)
+			win.setArt(if best then fishViewport({}, best.name, best.mutation, false, best.size, best.look) else nil)
 			win.medal:FindFirstChildWhichIsA("TextLabel").Text = if fishTab == "tank" then "🐠" else "🎒"
 		end
 
@@ -305,7 +306,7 @@ do
 				local card = Ui.card({ LayoutOrder = order, Parent = scroll }, if equipped then T.GREEN else color)
 				local thumb = Ui.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 120), Parent = card })
 				Ui.glow(thumb, color)
-				fishViewport({ Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = thumb }, entry.name, entry.mutation, false, entry.size)
+				fishViewport({ Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = thumb }, entry.name, entry.mutation, false, entry.size, entry.look)
 				Ui.tag({ Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(76, 22), Parent = card }, string.upper(spec.rarity), color)
 				if entry.mutation ~= "Normal" then
 					local mc = Color3.fromRGB(230, 230, 230)
@@ -326,7 +327,11 @@ do
 					Ui.stroke(2).Parent = star
 					Ui.icon({ Size = UDim2.fromScale(0.8, 0.8), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 5, Parent = star }, "⭐")
 				end
-				perkPills(card, spec, 94, UDim.new(1, -46))
+				perkPills(card, spec, 72, UDim.new(1, -46))
+				local own = FishLook.title(entry.look, entry.size)
+				if own then -- what makes this one different from others of its kind
+					Ui.label({ Name = "Own", Position = UDim2.fromOffset(6, 100), Size = UDim2.new(1, -12, 0, 18), Text = "✨ " .. own, TextColor3 = T.CREAM, StrokeThickness = 1.5, ZIndex = 6, Parent = card })
+				end
 				Ui.label({ Position = UDim2.fromOffset(8, 120), Size = UDim2.new(1, -16, 0, 24), Text = entry.name, TextColor3 = color:Lerp(T.CREAM, 0.25), Parent = card })
 				Ui.label({ Name = "Weight", Position = UDim2.fromOffset(8, 144), Size = UDim2.new(1, -16, 0, 17), Text = FishSize.lengthText(FishSize.metres(entry.name, entry.size)) .. "  •  " .. FishSize.text(entry.kg or FishSize.kg(entry.name, entry.size)), TextColor3 = if sizeTier.index > 0 then sizeTier.top else T.SAND, StrokeThickness = 1.5, Parent = card })
 				local inTank = fishTab == "tank"

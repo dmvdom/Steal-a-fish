@@ -1282,7 +1282,7 @@ local function drawFish(dt: number)
 	if S.rainbowFish and S.t >= S.hueAt then
 		S.hueAt = S.t + 0.1
 		for i, part in fish.parts do
-			if part.Name ~= "Eye" and part.Name ~= "Pupil" and part.Name ~= "Root" then
+			if part.Name ~= "Eye" and part.Name ~= "Pupil" and part.Name ~= "Root" and part.Name ~= "Mark" then
 				part.Color = Color3.fromHSV((S.t * 0.25 + fish.rels[i].Position.Z * 0.06) % 1, 0.65, 1)
 			end
 		end
@@ -1764,7 +1764,7 @@ local function sequence(my: number, data: any): boolean?
 	end
 	local stop, change = Impact.speedLines(lineLayer, { color = grade:Lerp(WHITE, 0.6), inner = 1.05, transparency = 1, density = if plain then 0.5 else 0.6 + level * 0.07, zIndex = 1 })
 	S.stopLines, S.moreLines = stop, change
-	local baby = newborn(FishBuilder.build(data.fish, "Normal"))
+	local baby = newborn(FishBuilder.build(data.fish, "Normal", nil, { look = data.look, size = data.size }))
 	if my ~= token then
 		baby.model:Destroy()
 		return
@@ -1975,7 +1975,7 @@ local function sequence(my: number, data: any): boolean?
 	local special = data.mutation ~= "Normal"
 	local m = Config.mutation(data.mutation)
 	if special then
-		local mutant = newborn(FishBuilder.build(data.fish, data.mutation))
+		local mutant = newborn(FishBuilder.build(data.fish, data.mutation, nil, { look = data.look, size = data.size }))
 		if my ~= token then
 			mutant.model:Destroy()
 			return

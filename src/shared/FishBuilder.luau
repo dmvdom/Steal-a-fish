@@ -3,6 +3,7 @@
 -- and all other parts are welded to Root (unanchored, massless, no collision).
 local Config = require(script.Parent.Config)
 local FishSkins = require(script.Parent.FishSkins)
+local FishLook = require(script.Parent.FishLook)
 local Voxel = require(script.Parent.Voxel)
 local Sprites = require(script.Parent.FishSprites)
 local MobSprites = require(script.Parent.MobSprites)
@@ -47,7 +48,7 @@ end
 local function bodyParts(model: Model)
 	local out = {}
 	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") and d.Name ~= "Root" and d.Name ~= "Eye" and d.Name ~= "Pupil" then
+		if d:IsA("BasePart") and d.Name ~= "Root" and d.Name ~= "Eye" and d.Name ~= "Pupil" and d.Name ~= "Mark" then
 			table.insert(out, d)
 		end
 	end
@@ -190,8 +191,11 @@ end
 ---------------------------------------------------------------------------
 -- Builds a fish model. `mutation` is optional ("Normal" by default).
 -- `extraScale` multiplies the species scale (use it to fit tanks/viewports).
-function FishBuilder.build(fishName: string, mutation: string?, extraScale: number?): Model
-	return FishBuilder.buildSpec(Config.FishByName[fishName] or Config.Fish[1], mutation, extraScale)
+-- `own` = what makes this one fish different from others of its kind (shared/FishLook): its look number, its
+-- size ratio and at most how many markings to draw. Without it you get the plain fish of the kind.
+export type Own = { look: number?, size: number?, most: number? }
+function FishBuilder.build(fishName: string, mutation: string?, extraScale: number?, own: Own?): Model
+	return FishBuilder.buildSpec(Config.FishByName[fishName] or Config.Fish[1], mutation, extraScale, own)
 end
 
 ---------------------------------------------------------------------------
@@ -210,6 +214,12 @@ end
 
 -- Fish swim toward -Z (CFrame.lookAt's forward) and the Animator bends toward +Z (the tail).
 -- Some templates were exported nose toward +Z; spot them by their eyes and turn them around.
+-- half the size of a piece in the directions of the fish
+local function halfOf(rel: CFrame, size: Vector3): Vector3
+	local x, y, z = rel.XVector * size.X, rel.YVector * size.Y, rel.ZVector * size.Z
+	return (Vector3.new(math.abs(x.X), math.abs(x.Y), math.abs(x.Z)) + Vector3.new(math.abs(y.X), math.abs(y.Y), math.abs(y.Z)) + Vector3.new(math.abs(z.X), math.abs(z.Y), math.abs(z.Z))) / 2
+end
+
 local headFlip: { [Model]: boolean } = {}
 local function needsFlip(template: Model, tcf: CFrame): boolean
 	local cached = headFlip[template]
@@ -228,7 +238,8 @@ local function needsFlip(template: Model, tcf: CFrame): boolean
 	return flip
 end
 
-local function buildMesh(template: Model, spec, mutation: string?, extraScale: number?): Model
+local NO_MARKS = { Rainbow = true } -- (its colours run over the whole fish; the markings stay as they are)
+local function buildMesh(template: Model, spec, mutation: string?, extraScale: number?, own: Own?): Model
 	local model = Instance.new("Model")
 	model.Name = spec.name
 	local root = Instance.new("Part")
@@ -248,6 +259,10 @@ local function buildMesh(template: Model, spec, mutation: string?, extraScale: n
 	local baseSize = template:GetAttribute("BaseSize") or 7
 	local scale = baseSize * (spec.scale or 1) * (extraScale or 1) / math.max(tsize.X, tsize.Y, tsize.Z)
 	local pixel = template:GetAttribute("Pixel") == true -- made by assets/voxel: coloured by the shared picture
+	local look = if pixel and own and own.look then FishLook.read(own.look, own.size) else nil
+	local build = if look then Vector3.new(look.wide, look.tall, 1) else Vector3.one
+	local tints = look ~= nil and (mutation == nil or mutation == "Normal" or mutation == "Shiny")
+	local hosts: { [string]: BasePart } = {}
 	local turn = CFrame.identity
 	if pixel then
 		-- the nose always points to -z in the template, but Roblox hands out the box in the frame of the parts, which
@@ -297,8 +312,33 @@ local function buildMesh(template: Model, spec, mutation: string?, extraScale: n
 			p:SetAttribute("Weight", tonumber(w) / 100)
 		end
 		local rel = turn * tcf:ToObjectSpace(src.CFrame)
-		p.Size = src.Size * scale
-		p.CFrame = root.CFrame * (rel - rel.Position + rel.Position * scale)
+		local stretch, at = build, rel.Position * build
+		if look then
+			if p.Name == "Fin" then
+				local k = look.fin
+				if base:match("^Fin") then
+					-- side fins grow away from the body
+					local h = halfOf(rel, src.Size)
+					at += Vector3.new(math.sign(at.X) * h.X * (k - 1) * (if math.abs(at.X) > h.X * 0.5 then 1 else 0), 0, h.Z * (k - 1) * 0.6)
+					stretch *= k
+				else
+					stretch *= Vector3.new(1, k, 1)
+				end
+				if tints then
+					FishLook.tinted(p, look.fins)
+				end
+			elseif tints and p.Name == "Body" then
+				FishLook.tinted(p, look.body)
+			end
+			if not raw:find("__n", 1, true) and not raw:find("__t", 1, true) then
+				hosts[base] = p
+			end
+		end
+		-- (the pieces are only ever turned by quarter turns, so the stretch can be turned along)
+		local along = rel:VectorToObjectSpace(stretch)
+		along = if look then Vector3.new(math.abs(along.X), math.abs(along.Y), math.abs(along.Z)) else Vector3.one
+		p.Size = src.Size * along * scale
+		p.CFrame = root.CFrame * (rel - rel.Position + at * scale)
 		p.Anchored = false
 		p.CanCollide = false
 		p.CanQuery = false
@@ -311,17 +351,40 @@ local function buildMesh(template: Model, spec, mutation: string?, extraScale: n
 		weld.Part1 = p
 		weld.Parent = p
 	end
+	if look then
+		local long = math.max(tsize.X, tsize.Y, tsize.Z) * scale
+		for _, mark in FishLook.marks(spec.name, look, own and own.most) do
+			local host = hosts[mark.piece]
+			if not host then
+				continue
+			end
+			local m = Instance.new("Part")
+			m.Name = "Mark"
+			m:SetAttribute("On", mark.piece) -- the piece it moves with (Animator)
+			m.Size = mark.size * build * long
+			m.CFrame = root.CFrame * CFrame.new(mark.pos * build * long)
+			m.Color = if mutation and not NO_MARKS[mutation] then FishSkins.tint(mark.color, mutation) else mark.color
+			m.Material = if mark.glow then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			m.TopSurface, m.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+			m.CanCollide, m.CanQuery, m.CanTouch, m.CastShadow, m.Massless = false, false, false, false, true
+			m.Parent = model
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = root
+			weld.Part1 = m
+			weld.Parent = m
+		end
+	end
 
 	local view = template:GetAttribute("View") or "side"
 	local maxX, maxY, maxZ = 0.01, 0.01, 0.01
 	for _, p in model:GetChildren() do
-		if p:IsA("BasePart") and p ~= root then
+		if p:IsA("BasePart") and p ~= root and p.Name ~= "Mark" then
 			local rel = p.Position
 			maxX, maxY, maxZ = math.max(maxX, math.abs(rel.X)), math.max(maxY, math.abs(rel.Y)), math.max(maxZ, math.abs(rel.Z))
 		end
 	end
 	for _, p in model:GetChildren() do
-		if p:IsA("BasePart") and p ~= root and not p:GetAttribute("Arm") then
+		if p:IsA("BasePart") and p ~= root and p.Name ~= "Mark" and not p:GetAttribute("Arm") then
 			local w = p:GetAttribute("Weight")
 			local rel = p.Position
 			if view == "top" then
@@ -348,10 +411,10 @@ local function buildMesh(template: Model, spec, mutation: string?, extraScale: n
 end
 
 -- Builds from a raw spec table (same fields as Config.Fish entries; `sprite` overrides the sprite name).
-function FishBuilder.buildSpec(spec, mutation: string?, extraScale: number?): Model
+function FishBuilder.buildSpec(spec, mutation: string?, extraScale: number?, own: Own?): Model
 	local template = meshTemplate(spec.name)
 	if template then
-		return buildMesh(template, spec, mutation, extraScale)
+		return buildMesh(template, spec, mutation, extraScale, own)
 	end
 	local model = Instance.new("Model")
 	model.Name = spec.name

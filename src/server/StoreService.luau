@@ -14,6 +14,7 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local EffectSets = require(ReplicatedStorage.Shared.EffectSets)
 local DataService = require(script.Parent.DataService)
 local Net = require(script.Parent.Net)
 
@@ -127,6 +128,31 @@ for _, plot in plotsFolder:GetChildren() do
 end
 
 ---------------------------------------------------------------------------
+-- Effect sets: every client draws the set named in the player's "Effect" attribute
+---------------------------------------------------------------------------
+local function showEffect(player: Player, profile)
+	local id = profile.effect
+	local ok = type(id) == "string" and EffectSets.Defs[id] ~= nil and EffectSets.owned(profile.passes, id)
+	player:SetAttribute("Effect", if ok then id else nil)
+end
+
+function StoreService.effect(player: Player, id: any)
+	local profile = DataService.get(player)
+	if not profile or type(id) ~= "string" then
+		return
+	end
+	if id == "none" then
+		profile.effect = nil
+	elseif EffectSets.Defs[id] and EffectSets.owned(profile.passes, id) then
+		profile.effect = id
+	else
+		return
+	end
+	showEffect(player, profile)
+	Net.dirty(player)
+end
+
+---------------------------------------------------------------------------
 -- Pass ownership
 ---------------------------------------------------------------------------
 local function applyPass(player: Player, profile, key: string)
@@ -160,6 +186,11 @@ local function grantPass(player: Player, key: string, announce: boolean)
 	local was = profile.passes[key] == true
 	profile.passes[key] = true
 	applyPass(player, profile, key)
+	local set = EffectSets.fromPass(key) or (if key == EffectSets.VAULT and not profile.effect then EffectSets.Order[1] else nil)
+	if set and not was then
+		profile.effect = set -- you see what you bought straight away
+	end
+	showEffect(player, profile)
 	refreshPlotPerks(player)
 	Net.dirty(player)
 	if announce and not was then
@@ -176,6 +207,7 @@ DataService.onLoaded(function(player, profile)
 			applyPass(player, profile, key)
 		end
 	end
+	showEffect(player, profile)
 	for key, p in S.Passes do
 		if p.id ~= 0 and not profile.passes[key] then
 			local ok, owns = pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, player.UserId, p.id)
@@ -184,6 +216,9 @@ DataService.onLoaded(function(player, profile)
 				applyPass(player, profile, key)
 			end
 		end
+	end
+	if player.Parent then
+		showEffect(player, profile) -- again: a pass bought on the website is only known now
 	end
 	-- prune old receipts
 	local now = os.time()
@@ -386,6 +421,7 @@ function StoreService.debugPass(player: Player, key: any, on: any)
 	if on == false then
 		profile.passes[key] = nil
 		player:SetAttribute("Pass_" .. key, nil)
+		showEffect(player, profile)
 		refreshPlotPerks(player)
 		Net.dirty(player)
 	else

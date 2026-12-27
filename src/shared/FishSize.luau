@@ -147,7 +147,7 @@ local function growth(ratio: number): number
 	return (tier.index + INSIDE * share) / STEPS
 end
 
-local GROW = 4 -- the biggest one is up to this many times as long as a normal one
+local GROW = 6.5 -- the biggest one is up to this many times as long as a normal one
 
 -- In the Big Tank: longest side in studs. `most` = the longest that fits (FishSize.roomFor). A small kind
 -- grows up to GROW times; a big one has less room, so its tiers share what there is and still all differ.
@@ -161,16 +161,20 @@ function FishSize.tankStuds(fishName: string, ratio: number?, most: number?): nu
 	return normal * math.min(limit / normal, GROW) ^ growth(r)
 end
 
--- The longest a fish with this box can be in this water and still turn all the way round. `wide` = its
--- limbs or wings reach out to the sides (rays, turtles, crabs, jellies).
-function FishSize.roomFor(box: Vector3, water: Vector3, wide: boolean?): number
+-- The longest a fish with this box can be in this water. `wide` = its limbs or wings reach out to the sides
+-- (rays, turtles); `face` = it always looks out through the glass (jellies, octopuses, crabs). A long fish may be
+-- longer than the tank is deep: it is folded a little while it turns round (BigTankView).
+function FishSize.roomFor(box: Vector3, water: Vector3, wide: boolean?, face: boolean?): number
 	local long = math.max(box.X, box.Y, box.Z, 0.01)
-	local side = math.max(box.X / long / 2, if wide then 0.52 else 0.29)
-	local nose = box.Z / long / 2 * 1.08 -- (the tail swings)
-	local tall = math.max(box.Y / long / 2, if wide then 0.4 else 0)
-	-- corners of the box are never full: 0.92
-	local round = math.max(side, nose, 0.92 * math.sqrt(side * side + nose * nose))
-	return math.min((water.Z / 2 - 0.45) / round, water.Y * 0.4 / tall)
+	local deep = water.Z / 2 - 0.45
+	local tall = math.max(box.Y / long / 2, if wide or face then 0.4 else 0)
+	local most = math.min(water.X * 0.46, water.Y * 0.4 / math.max(tall, 0.01))
+	if face then
+		return math.min(most, deep / math.max(box.Z / long / 2 + 0.17 * box.X / long, 0.1))
+	elseif wide then
+		return math.min(most, deep * 1.15 / math.max(box.X / long / 2, 0.52))
+	end
+	return math.min(most, deep / math.max(box.X / long / 2, 0.29))
 end
 
 -- Beside its owner: longest side in studs, never so long that it swims into them.

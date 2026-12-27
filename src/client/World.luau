@@ -639,7 +639,7 @@ local function watchRainbow(m: Instance)
 		task.defer(function()
 			local parts = {}
 			for _, d in m:GetDescendants() do
-				if d:IsA("BasePart") and d.Name ~= "Root" and d.Name ~= "Eye" and d.Name ~= "Pupil" then
+				if d:IsA("BasePart") and d.Name ~= "Root" and d.Name ~= "Eye" and d.Name ~= "Pupil" and d.Name ~= "Mark" then
 					table.insert(parts, d)
 				end
 			end

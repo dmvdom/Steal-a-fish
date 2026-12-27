@@ -30,7 +30,7 @@ task.spawn(function()
 	local models = ReplicatedStorage:WaitForChild("FishModels", 30)
 	if models then
 		pcall(function()
-			game:GetService("ContentProvider"):PreloadAsync({ models })
+			game:GetService("ContentProvider"):PreloadAsync({ models, ReplicatedStorage:FindFirstChild("FishSkins") })
 		end)
 	end
 end)
@@ -108,6 +108,7 @@ type Swimmer = {
 	seenAim: number,
 	half: Vector3, -- half size with room for the tail swing
 	len: number, -- longest side
+	chunk: number, -- how far the longest piece reaches from its own middle
 	rest: number, -- height of its middle above the sand when it stands there
 	pos: Vector3, -- position in the water's local space
 	vel: Vector3, -- drifters and crawlers
@@ -163,21 +164,29 @@ local function randomPoint(room: Vector3, s: Swimmer): Vector3
 	return best
 end
 
-local function makeSwimmer(water: BasePart, name: string, mutation: string, ratio: number?): Swimmer?
+local function makeSwimmer(water: BasePart, name: string, mutation: string, ratio: number?, look: number?, most: number): Swimmer?
 	local spec = Config.FishByName[name]
 	if not spec then
 		return nil
 	end
-	local model = FishBuilder.build(name, mutation)
+	local model = FishBuilder.build(name, mutation, nil, { look = look, size = ratio, most = most })
 	local _, size = model:GetBoundingBox()
-	-- its kind and its hatched size, and never longer than it can turn around in
-	local wide = model:GetAttribute("FaceOn") or model:GetAttribute("TopView")
-	local want = FishSize.tankStuds(name, ratio, FishSize.roomFor(size, water.Size, wide == true))
+	-- its kind and its hatched size: the biggest ones fill nearly half the tank
+	local want = FishSize.tankStuds(name, ratio, FishSize.roomFor(size, water.Size, model:GetAttribute("TopView") == true, model:GetAttribute("FaceOn") == true))
 	local biggest = math.max(size.X, size.Y, size.Z)
 	if biggest > 0 then
 		model:ScaleTo(model:GetScale() * (want / biggest))
 	end
 	local _, fitted = model:GetBoundingBox()
+	local chunk = 0
+	for _, p in model:GetChildren() do
+		if p:IsA("BasePart") and p.Name ~= "Mark" and p.Name ~= "Root" then
+			local cf, h = p.CFrame, p.Size / 2
+			local x = math.abs(cf.XVector.X) * h.X + math.abs(cf.YVector.X) * h.Y + math.abs(cf.ZVector.X) * h.Z
+			local z = math.abs(cf.XVector.Z) * h.X + math.abs(cf.YVector.Z) * h.Y + math.abs(cf.ZVector.Z) * h.Z
+			chunk = math.max(chunk, math.sqrt(x * x + z * z))
+		end
+	end
 	CollectionService:AddTag(model, "SwimFish")
 	model.Parent = folder
 	local rig = Animator.rig(model)
@@ -214,6 +223,7 @@ local function makeSwimmer(water: BasePart, name: string, mutation: string, rati
 		seenAim = 0,
 		half = half,
 		len = want,
+		chunk = chunk,
 		rest = fitted.Y / 2 + 0.23,
 		pos = Vector3.zero,
 		vel = Vector3.zero,
@@ -287,10 +297,10 @@ local function sync(t: Tank)
 		if i > MAX_SHOWN then
 			break
 		end
-		local key = tostring(f.id) .. ":" .. tostring(f.n) .. ":" .. tostring(f.m) .. ":" .. tostring(f.s)
+		local key = tostring(f.id) .. ":" .. tostring(f.n) .. ":" .. tostring(f.m) .. ":" .. tostring(f.s) .. ":" .. tostring(f.k)
 		keep[key] = true
 		if not t.fish[key] then
-			local s = makeSwimmer(water, f.n, f.m, tonumber(f.s))
+			local s = makeSwimmer(water, f.n, f.m, tonumber(f.s), tonumber(f.k), if LOW then 5 elseif i <= 20 then 15 else 8)
 			if s then
 				t.fish[key] = s
 			end
@@ -529,7 +539,7 @@ local function swim(room: Vector3, s: Swimmer, dt: number): (CFrame, number, num
 	local goal = cruise * (if mode == "dash" then 2.5 elseif mode == "chase" then 1.9 elseif mode == "hover" then 0.05 elseif gliding then 0.5 else 1.15)
 	goal *= 1 - 0.55 * math.min(abs(off) / 2.2, 1)
 	local hx = abs(fz) * s.half.X + abs(fx) * s.half.Z + 0.25
-	local hz = abs(fx) * s.half.X + abs(fz) * s.half.Z + 0.25
+	local hz = math.min(abs(fx) * s.half.X + abs(fz) * s.half.Z + 0.25, room.Z * 0.85) -- (a giant is folded)
 	local clear = math.huge
 	if abs(fx) > 0.05 then
 		clear = (room.X - hx - s.pos.X * math.sign(fx)) / abs(fx)
@@ -698,7 +708,15 @@ RunService.RenderStepped:Connect(function(dt)
 			end
 			if seen then
 				s.drawn = cf.Position
-				Animator.pose(s.rig, step, cf, rate, amp, s.yawRate)
+				-- longer than the tank is deep and turning round: its pieces move closer together, so it stays
+				-- inside the glass (from the front you only see a huge head coming at you)
+				local h = s.half
+				local reachZ = abs(base.ZVector:Dot(cf.XVector)) * h.X + abs(base.ZVector:Dot(cf.YVector)) * h.Y + abs(base.ZVector:Dot(cf.ZVector)) * h.Z
+				local fold = 1
+				if reachZ > room.Z - 0.6 then
+					fold = clamp((room.Z - 0.6 - s.chunk) / math.max(reachZ - s.chunk, 0.1), 0.15, 1)
+				end
+				Animator.pose(s.rig, step, cf, rate, amp, s.yawRate, base.ZVector, fold)
 				s.skip = (if dist < 55 then 1 elseif dist < 90 then 2 elseif dist < 130 then 3 else 4) + (if LOW and (dist > 35 or (crowded and s.len < 3)) then 1 else 0)
 			else
 				s.skip = 4

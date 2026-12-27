@@ -15,6 +15,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local FishSize = require(Shared.FishSize)
+local FishLook = require(Shared.FishLook)
 local Format = require(Shared.Format)
 local Impact = require(script.Parent.Impact)
 local Music = require(script.Parent.Music)
@@ -224,6 +225,10 @@ local function newCard(parent: Instance, data: any, plan: Plan): any
 		table.insert(info, string.upper(plan.tier.name))
 	end
 	table.insert(info, string.upper(data.rarity))
+	local own = FishLook.title(data.look, plan.ratio)
+	if own then -- what makes this one different from others of its kind
+		table.insert(info, 1, "✨ " .. own)
+	end
 	table.insert(info, FishSize.lengthText(FishSize.metres(data.fish, plan.ratio)))
 	table.insert(info, FishSize.text(plan.kg))
 	table.insert(rows, Ui.label({ Name = "Info", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(350, 107), Size = UDim2.fromOffset(690, 30), Text = table.concat(info, "  •  "), TextColor3 = rarityColor:Lerp(WHITE, 0.5), StrokeThickness = 3, ZIndex = 2, Parent = box }))

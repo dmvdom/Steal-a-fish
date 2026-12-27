@@ -29,6 +29,22 @@ Your order (slot 1 first): `Thumbnail_1_Shore_BlueLegs.png`, then Shark Chase, S
 | `icons/TideSkins.png` | Tide Glass Skins | R$299 | Three Big Tank skins you can only get here: Moonlit Pearl, Aurora Jelly and Sunset Koi. |
 | `icons/SunsetDecor.png` | Sunset Decor Pack | R$199 | Six glowing decor pieces for your base that you can only get here: Lantern Arch, Koi Pond, Pearl Lamp, Sunset Gate, Jelly Lamp and Glow Shell Bench. |
 
+### Effect sets (icons are shots of the real effects)
+
+| Icon | Name | Price | Description |
+|---|---|---|---|
+| `icons/FxVault.png` | Effects Vault | R$999 | All ten effect sets in one pass, plus the freedom to swap whenever you like. Looks only: no speed, no luck. |
+| `icons/FxDragon.png` | Sea Dragon | R$449 | A glowing dragon swims round you. Follows you on foot and on your boat, with its own trail and burst. Looks only. |
+| `icons/FxWings.png` | Manta Wings | R$349 | Huge ray wings that really beat. Follows you on foot and on your boat, with its own trail and burst. Looks only. |
+| `icons/FxKraken.png` | Kraken's Grasp | R$299 | Tentacles rise from a dark pool. Follows you on foot and on your boat, with its own trail and burst. Looks only. |
+| `icons/FxGalaxy.png` | Galaxy Drift | R$249 | Stars, planets and a comet orbit you. Follows you on foot and on your boat, with its own trail and burst. Looks only. |
+| `icons/FxTreasure.png` | Treasure King | R$199 | A floating crown and flying gold. Follows you on foot and on your boat, with its own trail and burst. Looks only. |
+| `icons/FxStorm.png` | Storm Caller | R$149 | Your own thundercloud and lightning. Follows you on foot and on your boat, with its own trail and burst. Looks only. |
+| `icons/FxJelly.png` | Jelly Rave | R$149 | Dancing jellies that change colour. Follows you on foot and on your boat, with its own trail and burst. Looks only. |
+| `icons/FxMagma.png` | Magma Core | R$129 | A ring of fire and lava rocks. Follows you on foot and on your boat, with its own trail and burst. Looks only. |
+| `icons/FxFrost.png` | Frost Tide | R$99 | A giant snowflake, ice and snow. Follows you on foot and on your boat, with its own trail and burst. Looks only. |
+| `icons/FxBloom.png` | Coral Bloom | R$79 | Flowers open and petals swirl. Follows you on foot and on your boat, with its own trail and burst. Looks only. |
+
 ## Developer products (Monetization → Developer Products)
 
 | Icon | Name | Price | Description |

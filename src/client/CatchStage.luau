@@ -602,7 +602,7 @@ local SPOTS: { [string]: { eye: Vector3?, side: Vector3? } } = {
 ---------------------------------------------------------------------------
 local function makeFish(data: any, breathe: () -> ()): Fish
 	local mutation = data.mutation or "Normal"
-	local model = FishBuilder.build(data.fish, mutation)
+	local model = FishBuilder.build(data.fish, mutation, nil, { look = data.look, size = data.size })
 	model.Name = "CatchFish"
 	breathe()
 	local twin = model:Clone()
@@ -751,7 +751,7 @@ local function makeFish(data: any, breathe: () -> ()): Fish
 		if mutation == "Rainbow" and t >= hueAt then
 			hueAt = t + 0.1
 			for i, p in parts do
-				if p ~= root and p.Name ~= "Eye" and p.Name ~= "Pupil" then
+				if p ~= root and p.Name ~= "Eye" and p.Name ~= "Pupil" and p.Name ~= "Mark" then
 					FishSkins.hue(p, Color3.fromHSV((t * 0.25 + rests[i].Position.Z * 0.06) % 1, 0.65, 1))
 				end
 			end

@@ -70,7 +70,7 @@ end
 -- one flat colour over the whole piece (white hot, a silhouette). Returns a function that puts everything back.
 function FishSkins.flat(part: BasePart, color: Color3): () -> ()
 	local old = part.Color
-	local tinted = part:FindFirstChild("Rainbow")
+	local tinted = part:FindFirstChild("Rainbow") or part:FindFirstChild("Shade")
 	local picture = if FishSkins.isPixel(part) then (part :: MeshPart).TextureContent else nil
 	if tinted then
 		tinted.Parent = nil

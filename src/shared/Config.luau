@@ -1107,7 +1107,20 @@ Config.Store = {
 		TideSkins = { id = 2108323288, price = 299, name = "Tide Glass Skins", desc = "3 Big Tank skins you can only get here" },
 		SunsetDecor = { id = 2107945238, price = 199, name = "Sunset Decor Pack", desc = "6 glowing decor pieces you can only get here" },
 		BoatSkins = { id = 0, price = 199, name = "Boat Skin Pack", desc = "2 glowing boat skins you can only get here: Neon Lagoon and Golden Galleon" }, -- boats chat: create on the Dashboard, then set the id
+		-- effect sets (shared/EffectSets): aura + trail + burst, looks only. Key = "Fx" .. set id
+		FxVault = { id = 0, price = 999, name = "Effects Vault", desc = "Every effect set, all 10. Swap any time" },
+		FxDragon = { id = 0, price = 449, name = "Sea Dragon", desc = "A glowing dragon swims round you" },
+		FxWings = { id = 0, price = 349, name = "Manta Wings", desc = "Huge ray wings that really beat" },
+		FxKraken = { id = 0, price = 299, name = "Kraken's Grasp", desc = "Tentacles rise from a dark pool" },
+		FxGalaxy = { id = 0, price = 249, name = "Galaxy Drift", desc = "Stars, planets and a comet orbit you" },
+		FxTreasure = { id = 0, price = 199, name = "Treasure King", desc = "A floating crown and flying gold" },
+		FxStorm = { id = 0, price = 149, name = "Storm Caller", desc = "Your own thundercloud and lightning" },
+		FxJelly = { id = 0, price = 149, name = "Jelly Rave", desc = "Dancing jellies that change colour" },
+		FxMagma = { id = 0, price = 129, name = "Magma Core", desc = "A ring of fire and lava rocks" },
+		FxFrost = { id = 0, price = 99, name = "Frost Tide", desc = "A giant snowflake, ice and snow" },
+		FxBloom = { id = 0, price = 79, name = "Coral Bloom", desc = "Flowers open and petals swirl" },
 	},
+	EffectOrder = { "FxVault", "FxDragon", "FxWings", "FxKraken", "FxGalaxy", "FxTreasure", "FxStorm", "FxJelly", "FxMagma", "FxFrost", "FxBloom" }, -- the store's Effects tab
 	ProductOrder = { "Gems150", "Gems650", "Gems1400", "Gems3600", "Fireworks" },
 	Products = {
 		Gems150 = { id = 3739693584, price = 49, name = "150 Seashells", gems = 150 },

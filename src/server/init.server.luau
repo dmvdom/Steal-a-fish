@@ -380,7 +380,7 @@ function handlers.Debug(player: Player, what: any, arg: any)
 		local mut = Config.mutation(tostring(a.quality or a[2] or "Normal")).name
 		local size = FishSize.clean(tonumber(a.size or a[3])) or 1
 		if spec then
-			local info = PlotService.rollInfo(profile, spec.name, mut, size, spec.rarity, spec.world or 1, 1)
+			local info = PlotService.rollInfo(profile, spec.name, mut, size, spec.rarity, spec.world or 1, 1, tonumber(a.look) or math.random(1, 1e9))
 			info.isNew = a.isNew == true -- a test show isn't a first find, unless asked
 			info.clamVariant = a.egg -- "Golden" / "Diamond" egg shell
 			Net.Roll:FireClient(player, info)
@@ -456,6 +456,11 @@ end
 
 function handlers.Emote(player: Player, name: any)
 	StoreService.emote(player, name)
+end
+
+-- Effect sets: id = wear it, "none" = take it off
+function handlers.Effect(player: Player, id: any)
+	StoreService.effect(player, id)
 end
 
 function handlers.Radio(player: Player, index: any)

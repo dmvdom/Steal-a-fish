@@ -8,14 +8,17 @@ local TextChatService = game:GetService("TextChatService")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 local MarketplaceService = game:GetService("MarketplaceService")
+local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local EffectSets = require(ReplicatedStorage.Shared.EffectSets)
 local Anims = require(ReplicatedStorage.Shared.BlenderAnims)
 local Ui = require(script.Parent.Ui)
 local Store = require(script.Parent.Store)
 local Hud = require(script.Parent.Hud)
 local Panels = require(script.Parent.Panels)
 local CharAnims = require(script.Parent.CharAnims)
+local EffectShow = require(script.Parent.EffectShow)
 
 local S = Config.Store
 local player = Players.LocalPlayer
@@ -43,6 +46,11 @@ local LOOK = {
 	Fireworks = { glyph = "🎆", color = rgb(255, 120, 90) },
 }
 
+for id, def in EffectSets.Defs do
+	LOOK[EffectSets.passKey(id)] = { glyph = def.glyph, color = def.color }
+end
+LOOK.FxVault = { glyph = "✨", color = rgb(255, 205, 90) }
+
 local function owns(key: string): boolean
 	local st = Store.state
 	return st ~= nil and st.passes ~= nil and st.passes[key] == true
@@ -59,11 +67,11 @@ local gui = Ui.new("ScreenGui", {
 })
 
 local ROBUX = "\u{E002}" -- Roblox's Robux glyph (renders in every Roblox font)
-local win = Ui.window(gui, { name = "Store", title = "Lagoon Store", subtitle = "Passes, Seashells and extras", glyph = "🛍️", accent = rgb(255, 186, 70), size = Vector2.new(880, 568) })
+local win = Ui.window(gui, { name = "Store", title = "Lagoon Store", subtitle = "Effects, passes, Seashells and extras", glyph = "🛍️", accent = rgb(255, 186, 70), size = Vector2.new(880, 568) })
 local frame = win.frame
 local body = win.body
 
-local tab = "passes"
+local tab = "effects"
 local tabs
 local well = Ui.well({ Position = UDim2.fromOffset(0, 60), Size = UDim2.new(1, 0, 1, -88), Parent = body })
 Ui.label({
@@ -76,8 +84,10 @@ Ui.label({
 	Parent = body,
 })
 local scroll = Ui.scroll({ Size = UDim2.fromScale(1, 1), Parent = well })
-Ui.new("UIGridLayout", { CellSize = UDim2.fromOffset(196, 262), CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = scroll })
+local grid = Ui.new("UIGridLayout", { CellSize = UDim2.fromOffset(196, 262), CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = scroll })
 
+type Preview = { arts: { any }, now: number, vp: ViewportFrame, card: Frame }
+local previews: { Preview } = {}
 local cards: { [string]: { button: TextButton, kind: string, card: Frame } } = {}
 
 -- product icons come from the Creator Dashboard (looked up once); passes use rbxthumb
@@ -116,6 +126,7 @@ local function clearCards()
 		end
 	end
 	table.clear(cards)
+	table.clear(previews)
 end
 
 local function card(order: number, kind: string, key: string, item: any)
@@ -166,8 +177,158 @@ local function card(order: number, kind: string, key: string, item: any)
 	cards[key] = { button = b, kind = kind, card = f }
 end
 
+---------------------------------------------------------------------------
+-- Effects tab: every card shows the real effect moving round a little diver
+---------------------------------------------------------------------------
+
+local DUMMY = {
+	{ Vector3.new(2, 2, 1), Vector3.new(0, 0, 0), rgb(40, 150, 200) },
+	{ Vector3.new(1.1, 1.1, 1.1), Vector3.new(0, 1.6, 0), rgb(255, 214, 120) },
+	{ Vector3.new(0.9, 2, 0.9), Vector3.new(-1.48, 0, 0), rgb(255, 214, 120) },
+	{ Vector3.new(0.9, 2, 0.9), Vector3.new(1.48, 0, 0), rgb(255, 214, 120) },
+	{ Vector3.new(0.95, 2, 0.95), Vector3.new(-0.5, -2, 0), rgb(38, 66, 130) },
+	{ Vector3.new(0.95, 2, 0.95), Vector3.new(0.5, -2, 0), rgb(38, 66, 130) },
+}
+
+local function preview(f: Frame, thumb: Frame, sets: { string })
+	local vp = Ui.new("ViewportFrame", { Name = "Preview", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 2, Ambient = rgb(200, 205, 215), LightColor = rgb(255, 246, 230), LightDirection = Vector3.new(-0.5, -1, 0.7), Parent = thumb })
+	local cam = Ui.new("Camera", { FieldOfView = 32, CFrame = CFrame.lookAt(Vector3.new(5, 5, -24), Vector3.new(0, 1.1, 0)), Parent = vp })
+	vp.CurrentCamera = cam
+	for _, d in DUMMY do
+		Ui.new("Part", { Anchored = true, Size = d[1], Position = d[2], Color = d[3], Material = Enum.Material.SmoothPlastic, Parent = vp })
+	end
+	local arts = {}
+	for i, id in sets do
+		arts[i] = EffectShow.build(id, vp, true)
+	end
+	table.insert(previews, { arts = arts, now = 0, vp = vp, card = f })
+end
+
+local nextFrame = 0
+RunService.PreRender:Connect(function()
+	local t = os.clock()
+	if #previews == 0 or not frame.Visible or t < nextFrame then
+		return
+	end
+	nextFrame = t + 1 / 30
+	local top, bottom = scroll.AbsolutePosition.Y, scroll.AbsolutePosition.Y + scroll.AbsoluteSize.Y
+	for _, p in previews do
+		local y = p.vp.AbsolutePosition.Y
+		if y < bottom and y + p.vp.AbsoluteSize.Y > top then -- only the cards on screen move
+			local now = math.floor(t / 2.4) % #p.arts + 1
+			if now ~= p.now then
+				if p.arts[p.now] then
+					p.arts[p.now].hide()
+				end
+				p.now = now
+			end
+			-- the wings are on the back, so the diver turns slowly
+			p.arts[now].step(t, CFrame.Angles(0, t * 0.5, 0), 1)
+			for i, d in DUMMY do
+				local part = p.vp:GetChildren()[i + 1]
+				if part and part:IsA("BasePart") then
+					part.CFrame = CFrame.Angles(0, t * 0.5, 0) * CFrame.new(d[2])
+				end
+			end
+		end
+	end
+end)
+
+-- the strip shown while you try one on
+local tryBar = Ui.panel({ Name = "TryBar", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -110), Size = UDim2.fromOffset(430, 62), Visible = false, Parent = gui }, rgb(255, 186, 70))
+local tryText = Ui.label({ Position = UDim2.fromOffset(16, 12), Size = UDim2.new(1, -214, 1, -24), Text = "", TextXAlignment = Enum.TextXAlignment.Left, Parent = tryBar })
+local trySet: string? = nil
+local tryEnds = 0
+local tryGet = Ui.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -62, 0.5, 0), Size = UDim2.fromOffset(130, 42), Text = "Get it", Parent = tryBar }, T.CASH, function()
+	if trySet then
+		Store.request("StorePrompt", "pass", EffectSets.passKey(trySet))
+	end
+end)
+Ui.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(44, 42), Text = "X", Parent = tryBar }, T.RED, function()
+	EffectShow.stopTry()
+end)
+
+local function tryOn(id: string)
+	win.close()
+	EffectShow.try(id, EffectSets.TRY_SECONDS, function()
+		if trySet == id then
+			trySet = nil
+			tryBar.Visible = false
+		end
+	end)
+	trySet = id
+	tryEnds = os.clock() + EffectSets.TRY_SECONDS
+	local item = S.Passes[EffectSets.passKey(id)]
+	tryGet.Text = if item.id == 0 then "SOON" else ROBUX .. " " .. item.price
+	tryBar.Visible = true
+	Ui.pop(tryBar)
+end
+task.spawn(function()
+	while true do
+		if trySet then
+			tryText.Text = EffectSets.Defs[trySet].name .. "  " .. math.max(0, math.ceil(tryEnds - os.clock())) .. "s"
+		end
+		task.wait(0.25)
+	end
+end)
+
+local function effectCard(order: number, key: string)
+	local item = S.Passes[key]
+	local id = EffectSets.fromPass(key) -- nil = the vault with every set
+	local color = LOOK[key].color
+	local f = Ui.card({ LayoutOrder = order, Parent = scroll }, color)
+	local thumb = Ui.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 178), Parent = f })
+	Ui.glow(thumb, color)
+	preview(f, thumb, if id then { id } else EffectSets.Order)
+	if not id then
+		Ui.tag({ Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(76, 24), Parent = f }, "ALL 10", T.RED)
+	end
+	Ui.label({ Position = UDim2.fromOffset(8, 178), Size = UDim2.new(1, -16, 0, 28), Text = item.name, Parent = f })
+	local desc = Ui.label({ Position = UDim2.fromOffset(10, 207), Size = UDim2.new(1, -20, 0, 22), Text = item.desc, TextColor3 = T.SAND, StrokeThickness = 1.5, Parent = f })
+	Ui.new("UITextSizeConstraint", { MaxTextSize = 17, Parent = desc })
+	local wide = if id then 0.58 else 1
+	local b = Ui.button({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -10), Size = UDim2.new(wide, if id then -14 else -20, 0, 44), Text = "", Parent = f }, T.CASH, function()
+		local st = Store.state
+		if id and st and EffectSets.owned(st.passes, id) then
+			EffectShow.stopTry()
+			Store.request("Effect", if st.effect == id then "none" else id)
+		elseif not owns(key) then
+			Store.request("StorePrompt", "pass", key)
+		end
+	end)
+	if id then
+		Ui.button({ AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -10, 1, -10), Size = UDim2.new(0.42, -14, 0, 44), Text = "Try it", Parent = f }, T.SKY, function()
+			tryOn(id)
+		end)
+	end
+	cards[key] = { button = b, kind = "effect", card = f }
+end
+
+local function refreshEffect(key: string, c)
+	local id = EffectSets.fromPass(key)
+	local item = S.Passes[key]
+	local st = Store.state
+	local owned = if id then st ~= nil and EffectSets.owned(st.passes, id) else owns(key)
+	if owned and id then
+		local worn = st.effect == id
+		c.button.Text = if worn then "Take off" else "Wear"
+		Ui.tint(c.button, if worn then T.CORAL else T.GREEN)
+	elseif owned then
+		c.button.Text = "OWNED"
+		Ui.tint(c.button, T.GREEN:Lerp(T.GREY, 0.35))
+	else
+		c.button.Text = (if item.id == 0 then "SOON  " else "") .. ROBUX .. " " .. item.price
+		Ui.tint(c.button, if item.id == 0 then T.GREY else T.CASH)
+	end
+	c.card.Border.Color = if owned then T.GREEN else LOOK[key].color
+end
+
 local function refreshCards()
 	for key, c in cards do
+		if c.kind == "effect" then
+			refreshEffect(key, c)
+			continue
+		end
 		local item = if c.kind == "pass" then S.Passes[key] else S.Products[key]
 		local owned = c.kind == "pass" and owns(key)
 		if owned then
@@ -187,7 +348,13 @@ end
 local function build()
 	clearCards()
 	tabs.set(tab)
-	if tab == "passes" then
+	grid.CellSize = if tab == "effects" then UDim2.fromOffset(252, 294) else UDim2.fromOffset(196, 262)
+	scroll.CanvasPosition = Vector2.zero
+	if tab == "effects" then
+		for i, key in S.EffectOrder do
+			effectCard(i, key)
+		end
+	elseif tab == "passes" then
 		for i, key in S.PassOrder do
 			card(i, "pass", key, S.Passes[key])
 		end
@@ -204,8 +371,9 @@ local function build()
 end
 
 tabs = Ui.tabs(body, { Size = UDim2.new(1, 0, 0, 50) }, {
-	{ "passes", "⭐", "Game Passes", rgb(255, 186, 70) },
-	{ "extras", Ui.SHELL, "Seashells & Extras", T.SHELL },
+	{ "effects", "✨", "Effects", rgb(190, 120, 255) },
+	{ "passes", "⭐", "Passes", rgb(255, 186, 70) },
+	{ "extras", Ui.SHELL, "Seashells", T.SHELL },
 }, function(id)
 	tab = id
 	build()
@@ -216,7 +384,7 @@ function PassShop.open(focusKey: string?)
 	if PassShop.closeEmotes then
 		PassShop.closeEmotes()
 	end
-	tab = if focusKey and S.Products[focusKey] then "extras" else "passes"
+	tab = if not focusKey or table.find(S.EffectOrder, focusKey) then "effects" elseif S.Products[focusKey] then "extras" else "passes"
 	build()
 	win.open()
 	if focusKey and cards[focusKey] then
@@ -234,7 +402,7 @@ Store.onChanged(function(state)
 	for _, key in S.PassOrder do
 		sig ..= if state.passes and state.passes[key] then "1" else "0"
 	end
-	if frame.Visible and sig ~= ownedSig then
+	if frame.Visible and sig ~= ownedSig and tab ~= "effects" then
 		build() -- a pass was just bought: rebuild (the Radio card gains its controls)
 	elseif frame.Visible then
 		refreshCards()

@@ -724,9 +724,14 @@ local function build(model: Model): Rig
 	local limbs: { [string]: { [number]: { Info } } } = {}
 	local loose: { Info } = {}
 	local lo, hi = vec(math.huge, math.huge, math.huge), vec(-math.huge, -math.huge, -math.huge)
+	local marks: { Info } = {} -- a fish's own markings (FishLook): no say in the rig, they ride on their piece
 	for _, p in model:GetDescendants() do
 		if p:IsA("BasePart") and p ~= root then
 			local rel = at:ToObjectSpace(p.CFrame)
+			if p.Name == "Mark" and p:GetAttribute("On") then
+				table.insert(marks, { part = p, rel = rel, name = p:GetAttribute("On") } :: any)
+				continue
+			end
 			local f: Info = {
 				part = p,
 				rel = rel,
@@ -1377,6 +1382,19 @@ local function build(model: Model): Rig
 			end
 		end
 	end
+	if #marks > 0 then
+		local on: { [string]: number } = {}
+		for i, p in r.parts do
+			on[p:GetAttribute("Piece") or p.Name] = i
+		end
+		for _, f in marks do
+			local i = on[f.name]
+			put(f, if i then r.bone[i] else 1)
+			if r.sway then
+				r.sway[#r.parts] = if i then r.sway[i] else 0
+			end
+		end
+	end
 	for b = 1, nb do
 		r.B[b] = CFrame.identity
 	end
@@ -1998,7 +2016,8 @@ function Animator.rig(model: Model): Rig
 end
 
 -- speed in SwimSpeed units; amp 0..1.2 = how wide it swings (worked out from the speed if left out)
-function Animator.pose(r: Rig, dt: number, base: CFrame, speed: number, amp: number?, turn: number?)
+-- fold < 1 draws its pieces closer together along `axis`: a giant that turns round in a tank it is too long for
+function Animator.pose(r: Rig, dt: number, base: CFrame, speed: number, amp: number?, turn: number?, axis: Vector3?, fold: number?)
 	advance(r, dt, speed, amp, turn or 0)
 	solve(r, base)
 	if r.root then
@@ -2010,6 +2029,13 @@ function Animator.pose(r: Rig, dt: number, base: CFrame, speed: number, amp: num
 	queue(r)
 	if r.puff > 0 or r.puffAt > 0 then
 		blowUp(r, base, first)
+	end
+	if axis and fold and fold < 1 then
+		local p0, k = base.Position, fold - 1
+		for i = first, moves do
+			local cf = moveCfs[i]
+			moveCfs[i] = cf + axis * ((cf.Position - p0):Dot(axis) * k)
+		end
 	end
 end
 
