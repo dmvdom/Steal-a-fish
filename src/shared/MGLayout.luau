@@ -293,7 +293,15 @@ do
 	race.checkpoints = { [0] = { 12, 0, 0 }, { 160, 0, 0 }, { 246, 0, 18 }, { 388, 0, 18 } }
 	race.finishD = 458
 	race.finishY = 26
-	race.fallY = -30
+	-- the floating sea under the course: { d0, d1, half width }, its surface and its sandy bed
+	race.sea = { -14, 508, 66 }
+	race.seaY = -12
+	race.bedY = -25
+	race.fallY = race.seaY - 1 -- (a body's middle, so you are in the water up to your chest)
+	function race.inSea(pos: Vector3): boolean
+		local rel = origin:PointToObjectSpace(pos)
+		return rel.Y < race.fallY and rel.Y > race.bedY - 6 and -rel.Z > race.sea[1] and -rel.Z < race.sea[2] and math.abs(rel.X) < race.sea[3]
+	end
 	race.par = 75 -- finish faster than this for a gold gift
 	Layout.race = race
 end

@@ -920,7 +920,7 @@ task.spawn(function()
 			if hrp and not MiniGameService.inGame(p) then
 				local pos = hrp.Position
 				local flat = Vector2.new(pos.X - c.X, pos.Z - c.Z).Magnitude
-				if pos.Y < Layout.killY and pos.Y > 150 and flat < 1200 then
+				if (pos.Y < Layout.killY and pos.Y > 150 and flat < 1200) or Layout.race.inSea(pos) then
 					teleport(p, Layout.spawn)
 				end
 			end

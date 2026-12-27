@@ -8,6 +8,7 @@ local Util = require(script.Parent.Util)
 local Layout = require(ReplicatedStorage.Shared.MGLayout)
 local PropKit = require(ReplicatedStorage.Shared.PropKit)
 local SeaPlants = require(script.Parent.SeaPlants)
+local Models = require(script.Parent.Models)
 
 local P, D = Util.P, Util.D
 local rgb = Color3.fromRGB
@@ -581,6 +582,64 @@ end
 ---------------------------------------------------------------------------
 -- Current Run: Kelp Current Course
 ---------------------------------------------------------------------------
+-- The floating sea under the race: fall off and you splash into it (Games/Race puts you back).
+local function raceSea(f: Folder)
+	local race = Layout.race
+	local d0, d1, half = race.sea[1], race.sea[2], race.sea[3]
+	local mid, len, top, bed = (d0 + d1) / 2, d1 - d0, race.seaY, race.bedY
+	local BLUE, FOAM = rgb(40, 165, 225), rgb(235, 250, 255)
+	local function see(name: string, size: Vector3, cf: CFrame, color: Color3, transparency: number): BasePart
+		return D({ Name = name, Size = size, CFrame = cf, Color = color, Transparency = transparency, Material = Enum.Material.SmoothPlastic, CastShadow = false, Parent = f })
+	end
+	-- the bed is solid: nobody falls through before they are put back
+	slab(f, race.cf(mid, 0, bed), Vector3.new(half * 2, 4, len), SAND, Enum.Material.Sand, "SeaBed")
+	see("SeaDeep", Vector3.new(half * 2 - 0.4, top - bed - 0.6, len - 0.4), race.cf(mid, 0, (top + bed) / 2 - 0.3), BLUE, 0.6)
+	if not Models.tiles("WaterTile", race.cf(mid, 0, top), half * 2, len, f, {
+		Water = { Color = BLUE, Transparency = 0.4, Material = Enum.Material.SmoothPlastic, CanCollide = false, CanQuery = false, CanTouch = false },
+		Foam = { Color = FOAM, Transparency = 0.5, CanCollide = false, CanQuery = false, CanTouch = false },
+	}) then
+		see("SeaTop", Vector3.new(half * 2, 0.4, len), race.cf(mid, 0, top), BLUE, 0.4)
+	end
+	-- it pours over the rim on all four sides
+	local function rim(cf: CFrame, long: number)
+		see("SeaFoam", Vector3.new(long, 0.7, 2), cf * CFrame.new(0, 0.1, 0), FOAM, 0.15)
+		local n = math.floor(long / 13)
+		for k = 1, n do
+			local fall = rng:NextNumber(26, 58)
+			see("Waterfall", Vector3.new(long / n * 0.96, fall, 1.2), cf * CFrame.new((k - 0.5) / n * long - long / 2, -fall / 2, -1), if k % 2 == 0 then rgb(90, 200, 250) else rgb(140, 222, 255), 0.25)
+		end
+	end
+	for _, side in { -1, 1 } do
+		rim(race.cf(mid, side * half, top) * CFrame.Angles(0, -side * math.pi / 2, 0), len)
+	end
+	rim(race.cf(d1, 0, top), half * 2)
+	rim(race.cf(d0, 0, top) * CFrame.Angles(0, math.pi, 0), half * 2)
+	-- rock under the bed
+	for d = d0 + 20, d1 - 20, 34 do
+		for _, x in { -36, 0, 36 } do
+			local h = rng:NextNumber(14, 30) + (if x == 0 then 14 else 0)
+			D({ Name = "Rock", Size = Vector3.new(rng:NextNumber(30, 40), h, rng:NextNumber(30, 40)), CFrame = race.cf(d, x, bed - 4 - h / 2) * CFrame.Angles(0, rng:NextNumber(-0.3, 0.3), 0), Color = if rng:NextNumber() < 0.4 then ROCK_D else ROCK, Material = Enum.Material.Slate, Parent = f })
+		end
+	end
+	-- foam round the rocks that stand in the water
+	for _, p in race.platforms do
+		if p[4] == 0 then
+			local ring = disc(f, race.at((p[1] + p[2]) / 2, 0, top + 0.35), math.min(p[3], p[2] - p[1]) * 0.62, 0.3, FOAM, Enum.Material.SmoothPlastic, "SeaFoam")
+			ring.CanCollide, ring.CanQuery, ring.CastShadow, ring.Transparency = false, false, false, 0.35
+		end
+	end
+	-- plants on the bed, off to the sides
+	for k = 1, 26 do
+		local d = d0 + 18 + (k - 1) * (len - 36) / 25
+		local cf = race.cf(d, (if k % 2 == 0 then 1 else -1) * rng:NextNumber(24, half - 8), bed) * CFrame.Angles(0, rng:NextNumber(0, 6), 0)
+		if k % 3 == 0 then
+			SeaPlants.place("SeaGrass", cf, Vector3.new(7, 5, 7), k, f)
+		else
+			SeaPlants.place("KelpTall", cf, Vector3.new(4.6, rng:NextNumber(10, 18), 4.4), k, f)
+		end
+	end
+end
+
 local function raceCourse(root: Folder)
 	local f = Util.folder("RaceCourse", root)
 	local race = Layout.race
@@ -622,7 +681,7 @@ local function raceCourse(root: Folder)
 	for k, s in race.stones do
 		local cf = race.cf(s[1], s[2], 0)
 		slab(f, cf, Vector3.new(s[3], 3, s[3]), if k % 2 == 0 then rgb(255, 140, 170) else rgb(255, 180, 110), Enum.Material.SmoothPlastic, "Stone")
-		D({ Name = "StoneRock", Size = Vector3.new(s[3] * 0.6, 6, s[3] * 0.6), CFrame = cf * CFrame.new(0, -6, 0), Color = ROCK, Material = Enum.Material.Slate, Parent = f })
+		D({ Name = "StoneRock", Size = Vector3.new(s[3] * 0.6, -race.bedY - 3, s[3] * 0.6), CFrame = cf * CFrame.new(0, (race.bedY - 3) / 2, 0), Color = ROCK, Material = Enum.Material.Slate, Parent = f })
 	end
 	-- bubble elevator (the client lifts anyone inside its column)
 	do
@@ -749,7 +808,8 @@ local function raceCourse(root: Folder)
 	prop("Trophy", race.cf(472, -4, 30), f, { scale = 2.5, collide = true })
 	local startSign = D({ Name = "StartSign", Size = Vector3.new(24, 5, 1), CFrame = race.cf(1, 0, 14) * CFrame.Angles(0, math.pi, 0), Transparency = 1, Parent = f })
 	Util.surfaceText(startSign, Enum.NormalId.Front, "KELP CURRENT COURSE >>>", rgb(255, 255, 255), 25)
-	clouds(f, race.at(240, 0, 0), 160, 16)
+	raceSea(f)
+	clouds(f, race.at(240, 0, race.bedY - 30), 160, 16) -- under the sea
 end
 
 ---------------------------------------------------------------------------

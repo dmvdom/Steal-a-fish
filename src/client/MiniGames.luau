@@ -20,6 +20,7 @@ local Store = require(script.Parent.Store)
 local Hud = require(script.Parent.Hud)
 local Effects = require(script.Parent.Effects)
 local PropAnim = require(script.Parent.PropAnim)
+local MiniRide = require(script.Parent.MiniRide)
 local CharAnims = require(script.Parent.CharAnims)
 local MiniShow = require(script.Parent.MiniShow)
 local Sfx = require(script.Parent.Sfx)
@@ -417,14 +418,25 @@ local function attach(host: Instance)
 	if not name then
 		return
 	end
-	local ok, model = pcall(PropAnim.spawn, name, host.CFrame, { scale = host:GetAttribute("FollowScale") or 1, clip = host:GetAttribute("FollowClip"), shadow = false, parent = PropAnim.localFolder() })
+	-- the pixel model when there is one (it moves and animates itself), else the block prop
+	local rode, pixel = pcall(MiniRide.new, host)
+	if not rode then
+		warn("[MiniGames] pixel", name, pixel)
+	end
+	local rides = rode and pixel ~= nil
+	local ok, model = true, pixel :: any
+	if not rides then
+		ok, model = pcall(PropAnim.spawn, name, host.CFrame, { scale = host:GetAttribute("FollowScale") or 1, clip = host:GetAttribute("FollowClip"), shadow = false, parent = PropAnim.localFolder() })
+	end
 	if not ok then
 		warn("[MiniGames] prop", name, model)
 		return
 	end
-	PropAnim.follow(model, host, nil, host:GetAttribute("FollowSmooth") or 0)
+	if not rides then
+		PropAnim.follow(model, host, nil, host:GetAttribute("FollowSmooth") or 0)
+	end
 	local clip = host:GetAttribute("FollowClip")
-	if clip then
+	if clip and not rides then
 		PropAnim.play(model, clip)
 	end
 	local ring
@@ -448,7 +460,7 @@ local function attach(host: Instance)
 	followers[host] = { model = model, ring = ring }
 	host:GetAttributeChangedSignal("FollowClip"):Connect(function()
 		local c = host:GetAttribute("FollowClip")
-		if c and model.Parent then
+		if c and model.Parent and not rides then
 			PropAnim.play(model, c)
 		end
 	end)

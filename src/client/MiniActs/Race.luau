@@ -210,7 +210,8 @@ function Act.intro(s: any)
 		end)
 		return false
 	end)
-	s.cam(2.55, { from = race.at(34, -6, 3), to = race.at(24, 5, 4), look = race.at(-12, 0, 6), lookTo = race.at(-16, 0, 17), fov = 72, fovTo = 60, roll = 4, rollTo = -5, ease = "out" })
+	-- (in front of the first kelp stalk, that is at 30)
+	s.cam(2.55, { from = race.at(26, 10, 3), to = race.at(20, 6, 4), look = race.at(-12, 0, 6), lookTo = race.at(-16, 0, 17), fov = 78, fovTo = 66, roll = 4, rollTo = -5, ease = "out" })
 	if not s.beat(0.85) then
 		return
 	end
@@ -367,10 +368,37 @@ Act.events = {
 	chomp = function(fx: any, info: any)
 		back(fx, info.pos or fx.at(0, 0, 0), "CHOMP! The clam got you", PURPLE, "chomp")
 	end,
-	racefall = function(fx: any)
+	-- into the sea under the course: a crown of water, then you sink until you are put back
+	racefall = function(fx: any, info: any)
+		local pos: Vector3 = info.pos
+		local top = pos + V(0, 0.4, 0)
+		fx.impact(top, { size = 1.1, color = CYAN, sound = "splash" })
+		fx.burst(top, WHITE, 18)
+		fx.column(pos, CYAN, 16, 0.6)
+		fx.after(0.16, function()
+			fx.ring(top, 15, WHITE, 0.7)
+		end)
+		if not isMe(fx, info.id) then
+			return
+		end
 		fx.banner("SPLASH! Back to the checkpoint", SEA)
-		fx.vignette(SEA, 0.8, 0.9)
-		fx.sound("splash", 0.6)
+		fx.vignette(SEA, 0.85, 1)
+		fx.shake(0.4, 0.3)
+		-- the water slows you down
+		local char = Players.LocalPlayer.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root then
+			root.AssemblyLinearVelocity = V(root.AssemblyLinearVelocity.X * 0.25, -9, root.AssemblyLinearVelocity.Z * 0.25)
+		end
+	end,
+	raceback = function(fx: any, info: any)
+		local cp = race.checkpoints[info.index]
+		if cp then
+			local at = race.at(cp[1], cp[2], cp[3])
+			fx.ring(at, 9, CYAN, 0.5)
+			fx.burst(at + V(0, 2, 0), CYAN, 12)
+		end
+		fx.sound("whoosh", 0.5, 1.2)
 	end,
 	serpent = function(fx: any, info: any)
 		if fx.playing then

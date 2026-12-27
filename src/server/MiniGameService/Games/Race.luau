@@ -32,6 +32,7 @@ local SERPENT_NEAR = 55 -- "close"
 local SERPENT_GAP = 50 -- it drops back this far behind you after a catch, a fall or a sting
 local SERPENT_REACH = 7 -- it catches you this far ahead of its nose
 local SERPENT_SAFE = 14 -- nobody is caught this close to their checkpoint
+local SINK_TIME = 0.75 -- seconds in the water before you are back at your checkpoint
 local SERPENT_REST = 8 -- seconds it stays harmless after a catch
 local best: { [number]: number } = {} -- best time by user id, this server
 
@@ -105,6 +106,7 @@ function Race.run(round)
 	local progress: { [Player]: number } = {}
 	local checkpoint: { [Player]: number } = {}
 	local finished: { [Player]: number } = {}
+	local sinking: { [Player]: number } = {} -- in the water: when they go back
 	local order: { Player } = {}
 	for _, p in round.players do
 		progress[p] = 0
@@ -156,10 +158,21 @@ function Race.run(round)
 		local racing = 0
 		for _, p in round.players do
 			local hrp = round.active[p] and Powerups.hrp(p)
+			if hrp and finished[p] and race.inSea(hrp.Position) then
+				round:respawn(p, race.cf(race.finishD + 6, 0, race.finishY + 7)) -- jumped off the finish
+			end
 			if not hrp or finished[p] then
 				continue
 			end
 			racing += 1
+			if sinking[p] then
+				if now >= sinking[p] then
+					sinking[p] = nil
+					round:respawn(p, cpCFrame(checkpoint[p], 3))
+					Net.MiniGame:FireClient(p, "raceback", { g = round.id, index = checkpoint[p] })
+				end
+				continue
+			end
 			local rel = race.origin:PointToObjectSpace(hrp.Position)
 			local d, x, y = -rel.Z, rel.X, rel.Y
 			-- checkpoints
@@ -200,10 +213,11 @@ function Race.run(round)
 				continue
 			end
 			if y < race.fallY then
-				Net.MiniGame:FireClient(p, "racefall", { g = round.id, pos = hrp.Position })
-				Powerups.emote(p, "Flail", 0.6)
+				-- into the sea: everyone sees the splash
+				round:fireNear("racefall", { id = p.UserId, pos = race.at(d, x, race.seaY) })
+				Powerups.emote(p, "Flail", SINK_TIME)
 				dropBack(cpD)
-				round:respawn(p, cpCFrame(checkpoint[p], 3))
+				sinking[p] = now + SINK_TIME
 				continue
 			end
 			-- the serpent's jaws

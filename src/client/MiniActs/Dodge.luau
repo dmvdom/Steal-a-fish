@@ -141,7 +141,7 @@ local Dodge = {}
 function Dodge.intro(s: any, info: any)
 	-- the ring from above
 	s.cam(1.7, { path = { s.at(70, 74, 60), s.at(40, 46, 58), s.at(10, 20, 52) }, look = s.at(0, 4, 0), fov = 66, fovTo = 58, roll = 6, rollTo = 0, ease = "out" })
-	s.title("SHARK DODGE", if info.featured then "2X GIFTS!" else "Survive the shark rain!")
+	s.title("SHARK DODGE", if info.featured then "2X GIFTS!" else "Survive the shark rain!", nil, 1.5)
 	s.sound("whoosh", 0.6)
 	if not s.beat(1.35) then
 		return
