@@ -1,6 +1,8 @@
 -- Mini-game client: featured-game invite, queue hint, round panel (timer, goal, leaderboard),
 -- countdown, power-up timers, results, the gift chest reveal, jump pads, and the Blender props
 -- that ride on server parts tagged "MGFollow" (pickups, coins, the pearl, crab thieves).
+-- The show side (cutscenes, big effects) is client/MiniShow; what each game does with it is in
+-- client/MiniActs/<Game>. This file routes the server's events to them (see "routing" at the end).
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
@@ -19,6 +21,9 @@ local Hud = require(script.Parent.Hud)
 local Effects = require(script.Parent.Effects)
 local PropAnim = require(script.Parent.PropAnim)
 local CharAnims = require(script.Parent.CharAnims)
+local MiniShow = require(script.Parent.MiniShow)
+local Sfx = require(script.Parent.Sfx)
+local Layout = require(Shared.MGLayout)
 
 local MG = Config.MiniGames
 local player = Players.LocalPlayer
@@ -148,6 +153,7 @@ Ui.button({ Position = UDim2.new(0.5, 6, 1, -58), Size = UDim2.new(0.5, -18, 0, 
 end).Parent = invite
 local inviteToken = 0
 local frenzyShown = false -- Shark Dodge frenzy banner shown this round
+local startToken = 0
 
 ---------------------------------------------------------------------------
 -- queue hint, round panel, countdown
@@ -156,6 +162,15 @@ local queueLabel = Ui.label({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim
 local queueToken = 0
 
 local panel = Ui.panel({ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 16, 0.62, 0), Size = UDim2.fromOffset(250, 290), Visible = false, Parent = gui }, Color3.fromRGB(25, 35, 70))
+do
+	local scale = Ui.new("UIScale", { Name = "Fit", Parent = panel }) -- smaller on phones
+	local function fit()
+		local cam = workspace.CurrentCamera
+		scale.Scale = math.clamp((if cam then cam.ViewportSize.Y else 760) / 760, 0.62, 1)
+	end
+	fit()
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+end
 local gameTitle = Ui.label({ Position = UDim2.new(0, 10, 0, 6), Size = UDim2.new(1, -20, 0, 28), TextColor3 = Color3.fromRGB(255, 220, 90), Parent = panel })
 local timer = Ui.label({ Position = UDim2.new(0, 10, 0, 34), Size = UDim2.new(1, -20, 0, 24), Parent = panel })
 local statLabel = Ui.label({ Position = UDim2.new(0, 10, 0, 58), Size = UDim2.new(1, -20, 0, 24), TextColor3 = Color3.fromRGB(255, 120, 140), Parent = panel })
@@ -163,7 +178,7 @@ local mineLabel = Ui.label({ Position = UDim2.new(0, 10, 0, 82), Size = UDim2.ne
 local board = Ui.new("Frame", { BackgroundTransparency = 1, Position = UDim2.new(0, 10, 0, 108), Size = UDim2.new(1, -20, 1, -116), Parent = panel })
 Ui.new("UIListLayout", { Padding = UDim.new(0, 2), Parent = board })
 
-local goalLabel = Ui.label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 150), Size = UDim2.fromOffset(640, 34), TextColor3 = Color3.fromRGB(255, 255, 255), Visible = false, Parent = gui })
+local goalLabel = Ui.label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 76), Size = UDim2.fromOffset(640, 34), TextColor3 = Color3.fromRGB(255, 255, 255), Visible = false, Parent = gui })
 local big = Ui.label({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.fromOffset(420, 130), TextColor3 = Color3.fromRGB(255, 230, 90), StrokeThickness = 4, Visible = false, Parent = gui })
 
 -- boss progress bar (Boss Lagoon): pinned to the top of the screen, fills left to right as the
@@ -348,6 +363,8 @@ local function setBoard(rows)
 		end
 		Ui.label({ Size = UDim2.new(1, 0, 0, 22), TextXAlignment = Enum.TextXAlignment.Left, Text = string.format("%d. %s  %s", i, r.name, tostring(r.value)), TextColor3 = if r.name == player.DisplayName then Color3.fromRGB(255, 240, 140) else Color3.new(1, 1, 1), Parent = board })
 	end
+	-- the panel is only as tall as its list
+	panel.Size = UDim2.fromOffset(250, 114 + math.min(#rows, 7) * 24)
 end
 
 ---------------------------------------------------------------------------
@@ -654,29 +671,56 @@ end
 ---------------------------------------------------------------------------
 -- results + gift chest
 ---------------------------------------------------------------------------
-local resultsPanel = Ui.panel({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromOffset(420, 330), Visible = false, Parent = gui }, Color3.fromRGB(30, 40, 85))
-local resultsTitle = Ui.label({ Position = UDim2.new(0, 12, 0, 8), Size = UDim2.new(1, -24, 0, 34), TextColor3 = Color3.fromRGB(255, 220, 90), Parent = resultsPanel })
-local resultsList = Ui.new("Frame", { BackgroundTransparency = 1, Position = UDim2.new(0, 16, 0, 50), Size = UDim2.new(1, -32, 1, -60), Parent = resultsPanel })
-Ui.new("UIListLayout", { Padding = UDim.new(0, 3), Parent = resultsList })
+local MEDALS = { "🥇", "🥈", "🥉" }
+local function nth(n: number): string
+	local two = n % 100
+	return n .. (if two >= 11 and two <= 13 then "th" else ({ "st", "nd", "rd" })[n % 10] or "th")
+end
 
-local function showResults(info)
-	resultsTitle.Text = string.upper(info.name) .. " RESULTS"
-	for _, c in resultsList:GetChildren() do
-		if c:IsA("TextLabel") then
-			c:Destroy()
+-- The board: a row for everyone, best first, yours lit up. `at` = its top right corner in `parent`.
+local function resultsCard(parent: Instance, info: any, at: UDim2, height: number): Frame
+	local rows = {}
+	local mine: any = nil
+	for _, r in info.rows or {} do
+		if r.userId == player.UserId then
+			mine = r
 		end
 	end
-	for i, r in info.rows do
-		if i > 9 then
-			break
+	for i, r in info.rows or {} do
+		if i <= 6 or (i == 7 and (not mine or mine.rank <= 7)) then
+			table.insert(rows, r)
 		end
+	end
+	if mine and not table.find(rows, mine) then
+		table.insert(rows, mine)
+	end
+	local card = Ui.panel({ Name = "Results", AnchorPoint = Vector2.new(1, 0), Position = at, Size = UDim2.fromOffset(392, math.min(height, 58 + #rows * 41)), Parent = parent }, Color3.fromRGB(30, 40, 85))
+	Ui.label({ Position = UDim2.fromOffset(12, 7), Size = UDim2.new(1, -24, 0, 34), Text = string.upper(info.name or "") .. " RESULTS", TextColor3 = Color3.fromRGB(255, 220, 90), Parent = card })
+	for i, r in rows do
 		local tier = MG.gifts[r.tier]
-		Ui.label({ Size = UDim2.new(1, 0, 0, 26), TextXAlignment = Enum.TextXAlignment.Left, Text = string.format("%d. %s - %s   [%s gift]", r.rank, r.name, r.value, string.upper(r.tier)), TextColor3 = if tier then tier.color else Color3.new(1, 1, 1), Parent = resultsList })
+		local own = r == mine
+		local row = Ui.new("Frame", { Name = "Row" .. i, BackgroundColor3 = if own then Color3.fromRGB(255, 220, 90) else Color3.new(1, 1, 1), BackgroundTransparency = if own then 0.55 else 0.9, BorderSizePixel = 0, Position = UDim2.fromOffset(10, 48 + (i - 1) * 41), Size = UDim2.new(1, -20, 0, 37), Visible = false, Parent = card })
+		Ui.corner(10).Parent = row
+		Ui.label({ Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(36, 29), Text = MEDALS[r.rank] or tostring(r.rank), Parent = row })
+		Ui.label({ Position = UDim2.fromOffset(44, 5), Size = UDim2.fromOffset(140, 27), TextXAlignment = Enum.TextXAlignment.Left, Text = r.name, Parent = row })
+		Ui.label({ Position = UDim2.fromOffset(188, 7), Size = UDim2.fromOffset(104, 23), Text = tostring(r.value), TextColor3 = Color3.fromRGB(190, 235, 255), Parent = row })
+		Ui.label({ Position = UDim2.fromOffset(296, 7), Size = UDim2.fromOffset(72, 23), Text = string.upper(r.tier or ""), TextColor3 = if tier then tier.color else Color3.new(1, 1, 1), Parent = row })
+		task.delay(0.12 * i, function()
+			if row.Parent then
+				row.Visible = true
+				Ui.pop(row)
+			end
+		end)
 	end
-	resultsPanel.Visible = true
-	Ui.pop(resultsPanel)
+	Ui.pop(card)
+	return card
+end
+
+-- only when the podium scene cannot play (you are away or just respawned)
+local function showResults(info)
+	local card = resultsCard(gui, info, UDim2.new(1, -20, 0.2, 0), 400)
 	task.delay(5, function()
-		resultsPanel.Visible = false
+		card:Destroy()
 	end)
 end
 
@@ -744,9 +788,10 @@ local function playReveal(gift)
 	local style = CHEST_STYLE[tier]
 	local tierColor = (MG.gifts[tier] or MG.gifts.Bronze).color
 
-	local overlay = Ui.new("TextButton", { Name = "ChestReveal", Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(8, 18, 40), BackgroundTransparency = 1, ZIndex = 40, Parent = gui })
+	player:SetAttribute("ChestOpen", true) -- (the goal bar stands where the chest's name goes)
+	local overlay = Ui.new("TextButton", { Name = "ChestReveal", Text = "", AutoButtonColor = false, Position = UDim2.fromOffset(0, -80), Size = UDim2.new(1, 0, 1, 80), BackgroundColor3 = Color3.fromRGB(8, 18, 40), BackgroundTransparency = 1, ZIndex = 40, Parent = gui }) -- 80: also behind the top bar
 	TweenService:Create(overlay, TweenInfo.new(0.25), { BackgroundTransparency = 0.35 }):Play()
-	local stage = Ui.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.47), Size = UDim2.fromScale(0.6, 0.6), SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundTransparency = 1, ZIndex = 41, Parent = overlay })
+	local stage = Ui.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.47, 42), Size = UDim2.fromScale(0.54, 0.54), SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundTransparency = 1, ZIndex = 41, Parent = overlay })
 	local title = Ui.label({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -6), Size = UDim2.new(1.4, 0, 0, 44), Text = style.label, TextColor3 = tierColor, ZIndex = 45, Parent = stage })
 	Ui.pop(title)
 
@@ -808,13 +853,15 @@ local function playReveal(gift)
 
 	-- the prize: an egg rises out of the chest, or a big label for cash / seashells
 	if gift.kind == "egg" then
-		local okE, egg = pcall(ClamBuilder.build, gift.rarity, gift.variant, 0.8)
+		local okE, egg = pcall(ClamBuilder.build, gift.rarity, gift.variant, 0.8, false, gift.world)
 		if okE and egg then
 			for _, d in egg:GetDescendants() do
 				if d:IsA("BasePart") then
 					d.Anchored = true
 				end
 			end
+			local _, box = egg:GetBoundingBox()
+			egg:ScaleTo(egg:GetScale() * math.min(1, 2.8 / box.Y)) -- all of it has to fit in the picture above the chest
 			egg:PivotTo(CFrame.new(0, 1.6, -0.8))
 			egg.Parent = vp
 			local rise = Instance.new("NumberValue")
@@ -874,6 +921,7 @@ local function giftChest(gift, _index: number)
 		while #revealQueue > 0 do
 			local g = table.remove(revealQueue, 1)
 			local ok, err = pcall(playReveal, g)
+				player:SetAttribute("ChestOpen", nil)
 			if not ok then
 				warn("[ChestReveal]", err)
 				Hud.notify(g.text, Color3.fromRGB(255, 220, 90), "big")
@@ -886,8 +934,7 @@ end
 ---------------------------------------------------------------------------
 -- server events
 ---------------------------------------------------------------------------
-remote.OnClientEvent:Connect(function(kind, info)
-	info = info or {}
+local function basic(kind: string, info: any)
 	if kind == "invite" then
 		inviteToken += 1
 		local my = inviteToken
@@ -944,9 +991,16 @@ remote.OnClientEvent:Connect(function(kind, info)
 		end)
 		task.spawn(function()
 			big.Visible = true
-			for _, t in { "3", "2", "1", "GO!" } do
+			startToken += 1
+			local my = startToken
+			for i, t in { "3", "2", "1", "GO!" } do
+				if my ~= startToken then
+					return
+				end
 				big.Text = t
+				big.TextColor3 = if i == 4 then Color3.fromRGB(130, 255, 140) else Color3.fromRGB(255, 230, 90)
 				Ui.pop(big)
+				Sfx.play(if i == 4 then "levelUp" else "thud", { volume = 0.7, pitch = 0.9 + i * 0.1 })
 				task.wait(0.75)
 			end
 			big.Visible = false
@@ -1320,9 +1374,9 @@ remote.OnClientEvent:Connect(function(kind, info)
 		Hud.notify(string.format("%s finished #%d (%.1fs)", info.name, info.place, info.time), Color3.fromRGB(255, 230, 90))
 	elseif kind == "out" then
 		statLabel.Text = "You're out - watch the rest!"
-	elseif kind == "results" then
-		showResults(info)
 	elseif kind == "ended" then
+		startToken += 1
+		big.Visible = false
 		panel.Visible = false
 		bossBar.Visible = false
 		heartBar.Visible = false
@@ -1332,6 +1386,424 @@ remote.OnClientEvent:Connect(function(kind, info)
 			task.delay((i - 1) * 0.6, giftChest, g, i)
 		end
 	end
+end
+
+---------------------------------------------------------------------------
+-- routing: cutscenes, the acts of each game, the last ten seconds
+---------------------------------------------------------------------------
+type Act = { intro: any, short: any, finale: any, events: { [string]: any }?, start: any, update: any, stop: any }
+local acts: { [string]: Act } = {}
+do
+	local folder = script.Parent:FindFirstChild("MiniActs")
+	for _, m in if folder then folder:GetChildren() else {} do
+		if m:IsA("ModuleScript") then
+			local ok, act = pcall(require, m)
+			if ok and type(act) == "table" then
+				acts[m.Name] = act
+			else
+				warn("[MiniGames] act " .. m.Name .. " did not load: " .. tostring(act))
+			end
+		end
+	end
+end
+
+local myGame: string? = nil -- the round I am in ("intro" or "start" until "ended")
+local introRun = 0
+local endsAt: number? = nil -- when the clock of my round runs out
+local lastTick = 99
+type Kit = { fx: any, last: number }
+local kits: { [string]: Kit } = {}
+
+local function run(where: string, fn: any, ...: any)
+	if type(fn) ~= "function" then
+		return
+	end
+	task.spawn(function(...)
+		local ok, err = pcall(fn, ...)
+		if not ok then
+			warn("[MiniGames] " .. where .. ": " .. tostring(err))
+		end
+	end, ...)
+end
+
+local function closeKit(id: string)
+	local k = kits[id]
+	if k then
+		kits[id] = nil
+		local act = acts[id]
+		if act and act.stop then
+			local ok, err = pcall(act.stop, k.fx)
+			if not ok then
+				warn("[MiniGames] stop " .. id .. ": " .. tostring(err))
+			end
+		end
+		MiniShow.clean(k.fx)
+	end
+end
+local function closeKits()
+	for id in table.clone(kits) do
+		closeKit(id)
+	end
+end
+local function kitFor(id: string, playing: boolean): any
+	local k = kits[id]
+	if not k then
+		k = { fx = MiniShow.fx(id, playing), last = 0 }
+		kits[id] = k
+	end
+	k.last = os.clock()
+	return k.fx
+end
+-- somebody watching never gets "ended": tidy up when nothing has happened there for a while
+task.spawn(function()
+	while true do
+		task.wait(5)
+		for id, k in table.clone(kits) do
+			if id ~= myGame and os.clock() - k.last > 20 then
+				closeKit(id)
+			end
+		end
+	end
 end)
+
+-- the plain scenes, for a game without its own (or when its own breaks)
+local function lineUp(s: any, seconds: number)
+	local me = s.me or s.players[1]
+	if me then
+		s.orbit(seconds, { at = me.root, radius = 15, radiusTo = 11, height = 5, a = -35, b = 25, lift = 1.5 })
+	end
+end
+local function plainIntro(s: any, info: any)
+	s.orbit(math.max(s.left() * 0.6, 1.2), { radius = 78, radiusTo = 52, height = 40, heightTo = 18, a = -30, b = 45 })
+	s.title(string.upper(info.name or "MINI-GAME"), if info.featured then "2X GIFTS!" else nil)
+	if not s.beat(math.max(s.left() * 0.55, 1)) then
+		return
+	end
+	s.words(info.goal or "", 6)
+	lineUp(s, s.left())
+end
+local function plainShort(s: any, info: any)
+	s.orbit(s.left(), { radius = 60, radiusTo = 42, height = 26, heightTo = 14, a = 10, b = 50 })
+	s.title(string.upper(info.name or "MINI-GAME"), if info.featured then "2X GIFTS!" else nil)
+	s.words(info.goal or "", 6)
+end
+local function plainFinale(s: any, info: any)
+	local winner: any = nil
+	for _, one in s.players do
+		if one.player.UserId == info.winner then
+			winner = one
+		end
+	end
+	local at = if winner then winner.root else info.pos
+	s.orbit(s.left(), { at = at, radius = 17, radiusTo = 10, height = 7, heightTo = 4, a = -30, b = 40, lift = 1.5 })
+	if info.won then
+		s.mood("gold", 0.4)
+		s.title(info.reason or "FINISH!", if winner and #s.players > 1 then winner.name .. " takes it!" else nil)
+		s.sound("fanfare", 0.6)
+		s.fireworks(s.zone.arena.Position + Vector3.new(0, 8, 0), nil, 3)
+	else
+		s.title(info.reason or "TIME'S UP!", nil, Color3.fromRGB(150, 205, 255))
+	end
+end
+
+-- everyone on the podium: along the three steps, then the winner with the cup
+local PARTY = { Color3.fromRGB(255, 220, 90), Color3.fromRGB(255, 120, 150), Color3.fromRGB(110, 230, 255), Color3.fromRGB(150, 245, 150) }
+local function podiumScene(s: any, info: any)
+	local pf = s.zone.podium
+	local function p(x: number, y: number, z: number): Vector3
+		return pf:PointToWorldSpace(Vector3.new(x, y, z)) -- the front of the podium is -z
+	end
+	local rows = info.rows or {}
+	local spots = Layout.podiumSpots
+	local mine: any = nil
+	for _, r in rows do
+		if r.userId == player.UserId then
+			mine = r
+		end
+	end
+	local team = info.game == Layout.bossId
+	local won = info.won ~= false and rows[1] ~= nil
+	for _, side in { -1, 1 } do
+		local statue = s.model("Podium Statue", pf * CFrame.new(side * 12.6, 0, 0), 1)
+		statue.scale(0.05)
+		s.over(0.5, function(k)
+			statue.scale(math.max(0.05, 1 + 2.7 * (k - 1) ^ 3 + 1.7 * (k - 1) ^ 2))
+		end)
+	end
+	if #rows >= 2 and not team then
+		-- third, second...
+		s.sound("whoosh", 0.5)
+		s.cam(1.7, { from = p(-8, 6.5, -10), to = p(7, 8, -10), look = p(spots[3].X, spots[3].Y + 3, 0), lookTo = p(spots[2].X, spots[2].Y + 3, 0), fov = 52 })
+		if not s.beat(1.7) then
+			return
+		end
+	end
+	-- ...first!  (the picture leaves room on the right for the board)
+	s.cam(0.55, { from = p(3, 7, -9), to = p(-1.5, 9.5, -17), look = p(0, 8, 0), lookTo = p(-4.5, 7.5, 0), fov = 50, fovTo = 58, ease = "out" })
+	local crown = spots[1] + Vector3.new(0, 9.5, 0)
+	if won then
+		local cup = s.model("Champion Cup", pf * CFrame.new(crown + Vector3.new(0, 16, 0)), 1)
+		s.over(0.4, function(k)
+			cup.place(pf * CFrame.new(crown + Vector3.new(0, 16 * (1 - k * k), 0)))
+		end, function()
+			cup.spin(80)
+			s.ring(p(0, crown.Y, 0), 9, Color3.fromRGB(255, 225, 110), 0.6)
+			s.burst(p(0, crown.Y + 2, 0), Color3.fromRGB(255, 225, 110), 20)
+			s.flash(Color3.fromRGB(255, 240, 190), 0.4, 0.4)
+			s.shake(0.4, 0.35)
+			s.sound("impact", 0.6)
+		end)
+		s.column(p(0, 0, 0), Color3.fromRGB(255, 225, 110), 60, 1.6)
+	end
+	if not s.beat(0.45) then
+		return
+	end
+	local first = rows[1]
+	if team then
+		s.title(if won then "TEAM WIN!" else "NEXT TIME!", if won then "You beat the boss together" else "The boss got away", if won then nil else Color3.fromRGB(150, 205, 255))
+	elseif first and won then
+		s.title(if first.userId == player.UserId then "YOU WIN!" else string.upper(first.name) .. " WINS!", if info.featured then "2X GIFTS!" else nil)
+	else
+		s.title("GOOD TRY!", "Every round earns a gift", Color3.fromRGB(150, 205, 255))
+	end
+	if won then
+		s.mood("gold", 0.5)
+		s.sound(if first.userId == player.UserId or team then "jackpot" else "fanfare", 0.6)
+		s.confetti(PARTY, if s.low then 25 else 55)
+		s.fireworks(p(0, 4, 13), PARTY, 5)
+	end
+	-- under the title and its line; a long list shrinks to stay above the words at the bottom
+	local card = resultsCard(s.screen, info, UDim2.fromOffset(1034, 262), 350)
+	Ui.new("UIScale", { Name = "Fit", Scale = math.min(1, 256 / card.Size.Y.Offset), Parent = card })
+	table.insert(s.trash, function()
+		card:Destroy()
+	end)
+	s.cam(math.max(s.left(), 0.5), { from = p(-1.5, 9.5, -17), to = p(-7, 7.5, -15), look = p(-4.5, 7.5, 0), fov = 58, fovTo = 54, ease = "linear" })
+	if not s.beat(0.9) then
+		return
+	end
+	if mine and #rows >= 2 and not team and mine.rank > 1 then
+		s.words("YOU CAME " .. string.upper(nth(mine.rank)) .. "!", 6, Color3.fromRGB(255, 240, 150))
+		s.sound("reward", 0.5)
+	elseif mine then
+		s.words(string.upper(mine.tier or "Bronze") .. " GIFT COMING UP!", 6, (MG.gifts[mine.tier] or MG.gifts.Bronze).color)
+	end
+	if won and s.beat(1.6) then
+		s.confetti(PARTY, if s.low then 15 else 35)
+	end
+end
+
+local function onIntro(info: any)
+	introRun += 1
+	local my = introRun
+	closeKits()
+	myGame = info.game
+	endsAt = nil
+	invite.Visible = false
+	queueLabel.Visible = false
+	local act = acts[info.game]
+	local gone = os.clock() + (info.seconds or 6)
+	task.spawn(function()
+		local tryUntil = os.clock() + 0.8 -- something else (an egg show) may still be letting go of the camera
+		while my == introRun and myGame do
+			local left = gone - os.clock()
+			if left < 0.8 then
+				return
+			end
+			local plays = MiniShow.scene(info.game, info, {
+				act = act and (if info.short then act.short else act.intro),
+				default = if info.short then plainShort else plainIntro,
+				seconds = left,
+				swoop = 0.5,
+				onSkip = function()
+					remote:FireServer("skipIntro")
+					if #(info.players or {}) > 1 then
+						goalLabel.Text = "Waiting for the others..."
+						goalLabel.Visible = true
+					end
+				end,
+			})
+			if plays or os.clock() > tryUntil then
+				return
+			end
+			task.wait(0.1)
+		end
+	end)
+end
+
+local function onStart(info: any)
+	introRun += 1
+	if MiniShow.active() then
+		MiniShow.stop(0.5)
+	end
+	closeKits()
+	myGame = info.game
+	lastTick = 99
+	endsAt = os.clock() + 3 + (info.duration or 60)
+	basic("start", info)
+	local fx = kitFor(info.game, true)
+	run("start " .. info.game, acts[info.game] and acts[info.game].start, fx, info)
+	fx.after(2.25, function() -- GO!
+		fx.kick(9, 0.6)
+		fx.speedLines(0.5, 0.5)
+	end)
+end
+
+local function onFinale(info: any)
+	introRun += 1
+	endsAt = nil
+	local k = kits[info.game]
+	if k then
+		k.fx.vignette(Color3.fromRGB(255, 60, 70), 0, 0.2)
+		k.fx.combo(0)
+		k.fx.clearWords()
+	end
+	panel.Visible, bossBar.Visible, goalLabel.Visible = false, false, false
+	MiniShow.scene(info.game, info, {
+		act = acts[info.game] and acts[info.game].finale,
+		default = plainFinale,
+		seconds = info.seconds or 2.4,
+		keep = 1.5,
+	})
+end
+
+local function onResults(info: any)
+	introRun += 1
+	endsAt = nil
+	closeKits()
+	info.players = info.userIds
+	local plays = MiniShow.scene(info.game, info, {
+		act = podiumScene,
+		seconds = math.max((info.seconds or 7) - 0.6, 2),
+		swoop = 0.5,
+		onSkip = function()
+			remote:FireServer("skipIntro") -- (the server lets you walk again)
+		end,
+	})
+	if not plays then
+		MiniShow.stop(0)
+		showResults(info)
+	end
+end
+
+local function onEnded(info: any)
+	introRun += 1
+	myGame = nil
+	endsAt = nil
+	MiniShow.stop(0)
+	closeKits()
+	basic("ended", info)
+end
+
+-- the last ten seconds: a big number, a tick that climbs, a red pulse at the edges
+task.spawn(function()
+	while true do
+		task.wait(0.05)
+		local id, stop = myGame, endsAt
+		local k = id and kits[id]
+		if not k or not stop or MiniShow.active() then
+			continue
+		end
+		local left = math.ceil(stop - os.clock())
+		if left <= 0 or left > 10 then
+			timer.TextColor3 = Ui.T.CREAM
+			lastTick = 99
+		elseif left < lastTick then
+			lastTick = left
+			local hot = left <= 5
+			local red = if hot then Color3.fromRGB(255, 80, 80) else Color3.fromRGB(255, 190, 90)
+			timer.TextColor3 = red
+			Ui.pop(timer)
+			k.fx.score(left, red)
+			Sfx.play("tick", { volume = if hot then 1.2 else 0.8, pitch = 0.85 + (10 - left) * 0.07 })
+			if k.fx.playing then
+				k.fx.vignette(Color3.fromRGB(255, 50, 60), if hot then 0.55 else 0.3, 0.8)
+				if hot then
+					Sfx.play("heartbeat", { volume = 0.8, pitch = 1 + (5 - left) * 0.06 })
+				end
+			end
+		end
+	end
+end)
+
+-- is this round close enough to watch?
+local function near(id: string): boolean
+	local zone = Layout.zones[id]
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	return zone ~= nil and root ~= nil and (root.Position - zone.arena.Position).Magnitude < 260
+end
+
+remote.OnClientEvent:Connect(function(kind: any, info: any)
+	if type(kind) ~= "string" then
+		return
+	end
+	info = if type(info) == "table" then info else {}
+	if kind == "intro" then
+		onIntro(info)
+	elseif kind == "start" then
+		onStart(info)
+	elseif kind == "finale" then
+		onFinale(info)
+	elseif kind == "results" then
+		onResults(info)
+	elseif kind == "ended" then
+		onEnded(info)
+	elseif kind == "roundover" then
+		if info.g and info.g ~= myGame then
+			closeKit(info.g)
+		end
+	elseif kind == "invite" or kind == "queue" or kind == "gift" then
+		basic(kind, info)
+	else
+		-- something happened in a round: mine, or one I am watching
+		local id = info.g or myGame
+		if id and id ~= myGame and (myGame or not near(id)) then
+			return
+		end
+		if not id or not Layout.zones[id] then
+			if kind ~= "state" then -- (a last one can still arrive after you left)
+				basic(kind, info)
+			end
+			return
+		end
+		if kind ~= "state" and id == myGame and endsAt == nil and MiniShow.active() then
+			return -- the finale is on the screen
+		end
+		local fx = kitFor(id, id == myGame)
+		local act = acts[id]
+		local handler = act and act.events and act.events[kind]
+		if kind == "state" then
+			if endsAt and type(info.timeLeft) == "number" then
+				endsAt = os.clock() + info.timeLeft
+			end
+			basic(kind, info)
+			run("update " .. id, act and act.update, fx, info)
+		elseif handler then
+			run(kind .. " " .. id, handler, fx, info)
+		else
+			basic(kind, info)
+		end
+		if kind == "out" then
+			fx.playing = false -- watching from now on
+		elseif kind == "hit" and id == myGame then
+			fx.freeze(0.08)
+			fx.vignette(Color3.fromRGB(255, 40, 60), 0.75, 0.9)
+		end
+	end
+end)
+
+-- the "stand here to play" signs of the other games only get in the picture during a round
+local function padSigns()
+	local shown = player:GetAttribute("InMiniGame") == nil
+	gamesHolder.Visible = shown
+	local map = workspace:FindFirstChild("Map")
+	local island = map and map:FindFirstChild("MiniGameIsland")
+	for _, d in if island then island:GetDescendants() else {} do
+		if d:IsA("BillboardGui") and d.Name == "Status" then
+			d.Enabled = shown
+		end
+	end
+end
+player:GetAttributeChangedSignal("InMiniGame"):Connect(padSigns)
 
 return {}

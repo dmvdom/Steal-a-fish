@@ -44,6 +44,7 @@ HubLayout.spots = {
 	DecorHut = rim(122),
 	RebirthStatue = rim(-24, 29),
 	FishermanStall = rim(-130, 21), -- Old Barnacle's shop (Map/FishermanStall), between the spawn and the west boards
+	RivetStand = rim(-50, 21), -- Rivet's Boat Garage (Map/RivetStand), the mirror of Old Barnacle's shop
 	VipCabana = rim(180, 72), -- on the open sand west of the deck, between the base paths (store chat, Map/VipCabana.luau)
 }
 

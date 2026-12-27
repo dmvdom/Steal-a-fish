@@ -3,6 +3,10 @@
 -- ramp) up to a whirlpool spinner, giant clams that snap shut, jellies in the kelp, a crosscurrent
 -- beam and a ramp jump to the finish. Falling, a jelly sting or a shut clam sends you back to your
 -- last checkpoint. Finish under par for gold.
+--   * CURRENT SERPENT: swims up the course behind the last racer. It only catches people who stop
+--     between checkpoints: a catch sends you to your checkpoint (never out), then it drops well back again.
+--   * Boost Rings: run through one for a burst of speed.
+--   * Your best time on this server is remembered: beat it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -14,6 +18,22 @@ local Race = {} -- (Kelp Current Course)
 
 local race = Layout.race
 local rng = Random.new()
+
+local PAR = race.par - 3 -- the Boost Rings save about that much
+local BOOST_TIME = 1.2 -- seconds of Turbo from a ring
+local BOOST_AGAIN = 5 -- seconds until the same ring works for you again
+-- rings you run through: d, x, floor height. None right before a hop: the burst is over by then.
+local BOOST_RINGS = { { 34, 0, 0 }, { 154, -2, 0 }, { 181, 0, 18 }, { 322, 0, 18 }, { 441, 0, 21 } }
+local RING_RADIUS = 5
+local SERPENT_WAIT = 14 -- seconds before it shows up
+local SERPENT_START = -55 -- where (d) it starts
+local SERPENT_FAST, SERPENT_SLOW = 9, 3.6 -- studs/s: far behind / close behind the last racer
+local SERPENT_NEAR = 55 -- "close"
+local SERPENT_GAP = 50 -- it drops back this far behind you after a catch, a fall or a sting
+local SERPENT_REACH = 7 -- it catches you this far ahead of its nose
+local SERPENT_SAFE = 14 -- nobody is caught this close to their checkpoint
+local SERPENT_REST = 8 -- seconds it stays harmless after a catch
+local best: { [number]: number } = {} -- best time by user id, this server
 
 local function cpCFrame(idx: number, spread: number?): CFrame
 	local cp = race.checkpoints[idx]
@@ -66,6 +86,14 @@ local OPENNESS = { open = 1, warn = 0.35, shut = 0 }
 local MOVE_TIME = { open = 0.4, warn = race.clamWarn, shut = 0.1 }
 
 function Race.prepare(round)
+	-- the opening flight and the photo finish look at the far end: have it there in time
+	for _, p in round.players do
+		task.spawn(function()
+			pcall(function()
+				p:RequestStreamAroundAsync(Layout.race.cf(Layout.race.finishD, 0, 30).Position, 3)
+			end)
+		end)
+	end
 	for i, top in clamTops() do
 		top.CFrame = race.clamTopCF(race.clams[i], 1)
 	end
@@ -88,10 +116,32 @@ function Race.run(round)
 		return spots[rng:NextInteger(1, #spots)]
 	end, 7, 4)
 
+	-- the serpent
+	local snake = { d = SERPENT_START, x = 0, goal = nil :: number?, rest = round.t0 + SERPENT_WAIT, seen = false }
+	local function dropBack(d: number)
+		local behind = d - SERPENT_GAP
+		if snake.d > behind then
+			snake.goal = math.min(snake.goal or math.huge, behind)
+		end
+	end
+	local ringList = {}
+	for i, ring in BOOST_RINGS do
+		ringList[i] = race.at(ring[1], ring[2], ring[3] + 4.5)
+	end
+	round:fireNear("boostrings", { list = ringList })
+	local ringAt: { [Player]: { [number]: number } } = {}
+	local leader: Player? = nil
+	local leadAt = 0
+	local lastTick = os.clock()
+
 	local endAt = math.huge
 	while round:timeLeft() > 0 and os.clock() < endAt do
 		task.wait(0.08)
 		local now = os.clock()
+		local dt = math.min(now - lastTick, 0.3)
+		lastTick = now
+		local lastD, lastX = math.huge, 0 -- the racer furthest behind
+		local lastSafe = false -- ... who is still at a checkpoint
 		-- clams open, warn (start closing), snap shut
 		local clamNow = {}
 		for i, c in race.clams do
@@ -116,7 +166,7 @@ function Race.run(round)
 			local nextCp = race.checkpoints[checkpoint[p] + 1]
 			if nextCp and d >= nextCp[1] - 4 and math.abs(y - nextCp[3]) < 8 then
 				checkpoint[p] += 1
-				Net.MiniGame:FireClient(p, "checkpoint", { index = checkpoint[p] })
+				Net.MiniGame:FireClient(p, "checkpoint", { g = round.id, index = checkpoint[p] })
 			end
 			-- jellyfish
 			local zapped = false
@@ -134,29 +184,70 @@ function Race.run(round)
 					break
 				end
 			end
+			local cpD = race.checkpoints[checkpoint[p]][1]
 			if chomped then
-				Net.MiniGame:FireClient(p, "chomp", {})
+				Net.MiniGame:FireClient(p, "chomp", { g = round.id, pos = hrp.Position })
 				Powerups.emote(p, "Dizzy", 0.9)
+				dropBack(cpD)
 				round:respawn(p, cpCFrame(checkpoint[p], 3))
 				continue
 			end
 			if zapped then
-				Net.MiniGame:FireClient(p, "zap", {})
+				Net.MiniGame:FireClient(p, "zap", { g = round.id, pos = hrp.Position })
 				Powerups.emote(p, "Dizzy", 0.9)
+				dropBack(cpD)
 				round:respawn(p, cpCFrame(checkpoint[p], 3))
 				continue
 			end
 			if y < race.fallY then
+				Net.MiniGame:FireClient(p, "racefall", { g = round.id, pos = hrp.Position })
 				Powerups.emote(p, "Flail", 0.6)
+				dropBack(cpD)
 				round:respawn(p, cpCFrame(checkpoint[p], 3))
 				continue
+			end
+			-- the serpent's jaws
+			if now >= snake.rest and not snake.goal and d > cpD + SERPENT_SAFE and snake.d + SERPENT_REACH >= d then
+				if Powerups.has(p, "Shield") then
+					Powerups.consume(p, "Shield")
+					Net.notify(p, "Your Bubble Shield popped - the serpent let go!", Color3.fromRGB(140, 225, 255))
+					dropBack(d)
+				else
+					round:fireNear("serpentbite", { id = p.UserId, name = p.DisplayName, pos = hrp.Position })
+					Powerups.emote(p, "Dizzy", 0.9)
+					round:respawn(p, cpCFrame(checkpoint[p], 3))
+					dropBack(cpD)
+				end
+				snake.rest = now + SERPENT_REST
+				continue
+			end
+			if d < lastD then
+				lastD, lastX = d, x
+				lastSafe = d <= cpD + SERPENT_SAFE
+			end
+			-- boost rings
+			for i, ring in BOOST_RINGS do
+				if math.abs(d - ring[1]) < 3.5 and math.abs(x - ring[2]) < RING_RADIUS and y > ring[3] - 1 and y < ring[3] + 11 then
+					local mine = ringAt[p] or {}
+					ringAt[p] = mine
+					if now >= (mine[i] or 0) then
+						mine[i] = now + BOOST_AGAIN
+						p:SetAttribute("PU_Turbo", math.max(p:GetAttribute("PU_Turbo") or 0, workspace:GetServerTimeNow() + BOOST_TIME))
+						Net.MiniGame:FireClient(p, "boostring", { g = round.id, index = i, pos = ringList[i] })
+					end
+				end
 			end
 			progress[p] = math.max(progress[p], checkpoint[p] * 1000 + d)
 			if d >= race.finishD and y >= race.finishY then
 				finished[p] = now - round.t0
 				table.insert(order, p)
 				Powerups.emote(p, "Victory")
-				round:fireNear("finish", { name = p.DisplayName, place = #order, time = finished[p] })
+				local before = best[p.UserId]
+				local record = before ~= nil and finished[p] < before
+				if not before or record then
+					best[p.UserId] = finished[p]
+				end
+				round:fireNear("finish", { id = p.UserId, name = p.DisplayName, place = #order, time = finished[p], record = record, before = before, gold = finished[p] <= PAR, pos = hrp.Position })
 				Net.notify(p, string.format("FINISHED #%d in %.1fs!", #order, finished[p]), Color3.fromRGB(255, 230, 90), "banner")
 				if #round.players >= 2 and #order == 1 then
 					endAt = now + 30 -- everyone else gets 30 more seconds
@@ -165,6 +256,37 @@ function Race.run(round)
 		end
 		if racing == 0 then
 			break
+		end
+		-- the serpent swims (or drops back)
+		if snake.goal then
+			snake.d = math.max(snake.goal, snake.d - 70 * dt)
+			if snake.d <= snake.goal then
+				snake.goal = nil
+			end
+		elseif lastD < math.huge and now >= round.t0 + SERPENT_WAIT then
+			if not snake.seen then
+				snake.seen = true
+				round:fireNear("serpent", { pos = race.at(snake.d, 0, 0) })
+			end
+			local gap = lastD - snake.d
+			-- never on top of somebody while it is harmless
+			local stop = if now < snake.rest or lastSafe then 25 else 0
+			snake.d += math.clamp(gap - stop, 0, (if gap > SERPENT_NEAR then SERPENT_FAST else SERPENT_SLOW) * dt)
+			snake.x += math.clamp(lastX - snake.x, -10 * dt, 10 * dt)
+		end
+		-- who leads
+		if #round.players >= 2 and #order == 0 and now - leadAt > 5 then
+			local top, far = nil, 60
+			for _, p in round.players do
+				if round.active[p] and progress[p] > far then
+					top, far = p, progress[p]
+				end
+			end
+			if top and top ~= leader then
+				leader = top
+				leadAt = now
+				round:fire("lead", { id = top.UserId, name = top.DisplayName })
+			end
 		end
 		local board = {}
 		for i, p in order do
@@ -179,19 +301,37 @@ function Race.run(round)
 			return a.sort > b.sort
 		end)
 		for _, p in round.players do
-			if p.Parent then
+			if p.Parent and not round.left[p] then
+				local hrp = if finished[p] or not round.active[p] then nil else Powerups.hrp(p)
+				local rel = if hrp then race.origin:PointToObjectSpace(hrp.Position) else nil
 				local stat = if finished[p] then string.format("Finished in %.1fs!", finished[p]) else string.format("Checkpoint %d / %d", checkpoint[p], #race.checkpoints)
-				Net.MiniGame:FireClient(p, "state", { timeLeft = math.min(round:timeLeft(), endAt - now), board = board, stat = stat, mine = string.format("Par for GOLD: %ds", race.par) })
+				Net.MiniGame:FireClient(p, "state", {
+					g = round.id,
+					timeLeft = math.min(round:timeLeft(), endAt - now),
+					board = board,
+					stat = stat,
+					mine = string.format("Par for GOLD: %ds", PAR) .. (if best[p.UserId] then string.format("  Best: %.1fs", best[p.UserId]) else ""),
+					sd = if snake.seen then snake.d else nil,
+					sx = snake.x,
+					sdive = snake.goal ~= nil or now < snake.rest,
+					gap = if rel and snake.seen then -rel.Z - snake.d else nil,
+				})
 			end
 		end
 	end
 	for i, top in tops do
 		top.CFrame = race.clamTopCF(race.clams[i], 1)
 	end
+	local close = #order >= 2 and finished[order[2]] - finished[order[1]] < 1.5
+	round.finale = {
+		won = #order > 0,
+		reason = if close then string.format("PHOTO FINISH! %.2fs apart", finished[order[2]] - finished[order[1]]) elseif #order > 0 then string.format("Home in %.1fs!", finished[order[1]]) else "The current wins this time!",
+		pos = race.at(race.finishD, 0, 31),
+	}
 	local results = {}
 	for i, p in order do
 		local t = finished[p]
-		local tier = if t <= race.par or (i == 1 and #round.players >= 2) then "Gold" else "Silver"
+		local tier = if t <= PAR or (i == 1 and #round.players >= 2) then "Gold" else "Silver"
 		table.insert(results, { player = p, value = 1e7 - i, text = string.format("%.1fs", t), tier = tier })
 	end
 	local rest = {}

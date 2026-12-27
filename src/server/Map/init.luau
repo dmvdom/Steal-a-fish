@@ -34,8 +34,11 @@ function Map.build(yield: boolean?): Folder
 		f.Name = n
 		f.Parent = map
 	end
-	map.Parent = workspace
 
+	-- short breaks while building, and the map goes in whole at the end: players never see (or fall
+	-- through) half a map, and clients that wait for workspace.Map find everything in it
+	local Util = require(script.Util)
+	Util.startPacing()
 	local steps = {
 		function()
 			require(script.Terrain)(map)
@@ -58,6 +61,7 @@ function Map.build(yield: boolean?): Folder
 		function()
 			require(script.HubDecor)(map:FindFirstChild("Hub") :: Folder)
 		end,
+		function() require(script.LostSea).build(map) end, -- The Lost Dimension's beach and scenery; before the reefs, which grow round it
 		function() require(script.Reefs).ensure(map) end, -- Blender coral reefs + reef floor (Living reefs chat)
 	}
 	for _, step in steps do
@@ -66,6 +70,8 @@ function Map.build(yield: boolean?): Folder
 			task.wait()
 		end
 	end
+	Util.stopPacing()
+	map.Parent = workspace
 	return map
 end
 

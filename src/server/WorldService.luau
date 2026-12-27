@@ -1,5 +1,6 @@
--- World portals: portals on the home beach lead to the Cosmic Depths and Dream Rift (locked
--- behind rebirths); a portal on each world's beach leads back home.
+-- World portals: portals on the home beach lead to the Cosmic Depths, Dream Rift (locked behind
+-- rebirths) and The Lost Dimension (a rebirth, plus an egg brought home from every zone of The Ocean:
+-- Config.worldUnlocked); a portal on each world's beach leads back home.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -7,6 +8,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local DataService = require(script.Parent.DataService)
 local Net = require(script.Parent.Net)
 local PlotService = require(script.Parent.PlotService)
+local DimensionService = require(script.Parent.DimensionService)
 local ClamService = require(script.Parent.ClamService)
 
 local WorldService = {}
@@ -15,7 +17,9 @@ local cooldown: { [Player]: number } = {}
 
 function WorldService.spawnFor(world: number): CFrame
 	local w = Config.Worlds[world]
-	return CFrame.lookAt(Vector3.new(0, 4, w.safeZ + 30), Vector3.new(0, 4, w.safeZ - 100))
+	-- on Dragonbone Beach you arrive at the back, looking out to sea through the dragon's ribs
+	local back = if w.beach then 146 else 30
+	return CFrame.lookAt(Vector3.new(0, 4, w.safeZ + back), Vector3.new(0, 4, w.safeZ - 100))
 end
 
 function WorldService.travel(player: Player, world: number)
@@ -34,11 +38,19 @@ function WorldService.travel(player: Player, world: number)
 		return
 	end
 	local w = Config.Worlds[world]
-	if (profile.rebirths or 0) < w.rebirths then
-		Net.notify(player, w.name .. " needs " .. w.rebirths .. " rebirth" .. (if w.rebirths == 1 then "" else "s"), Color3.fromRGB(255, 90, 90))
+	if not w then
+		return
+	end
+	local open, why = Config.worldUnlocked(profile, world)
+	if not open then
+		Net.notify(player, why :: string, Color3.fromRGB(255, 90, 90))
 		return
 	end
 	character:PivotTo(WorldService.spawnFor(world))
+	if w.needs and DimensionService.firstVisit(profile) then
+		DimensionService.arriving(player) -- the big arrival scene shows the name
+		return
+	end
 	Net.notify(player, w.name, w.color, "banner")
 end
 
@@ -79,7 +91,7 @@ task.spawn(function()
 			local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if profile and hrp and hrp.Position.Y > -200 and hrp.Position.Y < 300 then
 				local w = Config.worldAtZ(hrp.Position.Z)
-				if (profile.rebirths or 0) < Config.Worlds[w].rebirths then
+				if not Config.worldUnlocked(profile, w) then
 					PlotService.teleportHome(player)
 				end
 			end

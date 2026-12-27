@@ -1,0 +1,1663 @@
+{
+ "version": 1,
+ "models": {
+  "DragonRibs": {
+   "bboxMin": [
+    -23.7394,
+    -1.5041,
+    -37.488
+   ],
+   "bboxMax": [
+    23.7437,
+    37.0435,
+    35.7444
+   ],
+   "parts": {
+    "RibsLeft": {
+     "color": [
+      234,
+      220,
+      186
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 808
+    },
+    "RibsRight": {
+     "color": [
+      234,
+      220,
+      186
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 812
+    },
+    "Spine": {
+     "color": [
+      234,
+      220,
+      186
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 870
+    },
+    "BoneDark": {
+     "color": [
+      150,
+      126,
+      96
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 210
+    },
+    "Moss": {
+     "color": [
+      112,
+      156,
+      54
+     ],
+     "material": "Grass",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 726
+    },
+    "Vines": {
+     "color": [
+      58,
+      116,
+      52
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 510
+    },
+    "Blooms": {
+     "color": [
+      255,
+      104,
+      72
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 180
+    }
+   }
+  },
+  "DragonSkull": {
+   "bboxMin": [
+    -18.2035,
+    -1.9794,
+    -23.6421
+   ],
+   "bboxMax": [
+    18.2035,
+    30.8,
+    25.0
+   ],
+   "parts": {
+    "Bone": {
+     "color": [
+      234,
+      220,
+      186
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 818
+    },
+    "Jaw": {
+     "color": [
+      234,
+      220,
+      186
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 360
+    },
+    "Horns": {
+     "color": [
+      112,
+      84,
+      66
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 998
+    },
+    "Teeth": {
+     "color": [
+      255,
+      247,
+      222
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1156
+    },
+    "GlowEyes": {
+     "color": [
+      255,
+      140,
+      16
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 160
+    },
+    "Moss": {
+     "color": [
+      112,
+      156,
+      54
+     ],
+     "material": "Grass",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 501
+    },
+    "Vines": {
+     "color": [
+      58,
+      116,
+      52
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 376
+    }
+   }
+  },
+  "TikiHead": {
+   "bboxMin": [
+    -5.7127,
+    -0.9405,
+    -5.0959
+   ],
+   "bboxMax": [
+    5.7127,
+    18.3,
+    5.1972
+   ],
+   "parts": {
+    "Stone": {
+     "color": [
+      128,
+      130,
+      122
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 772
+    },
+    "StoneDark": {
+     "color": [
+      78,
+      80,
+      80
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 164
+    },
+    "StoneLight": {
+     "color": [
+      176,
+      174,
+      156
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 732
+    },
+    "GlowEyes": {
+     "color": [
+      255,
+      140,
+      16
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 40
+    },
+    "Moss": {
+     "color": [
+      112,
+      156,
+      54
+     ],
+     "material": "Grass",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 296
+    },
+    "Vines": {
+     "color": [
+      58,
+      116,
+      52
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 128
+    }
+   }
+  },
+  "RuinGate": {
+   "bboxMin": [
+    -12.5353,
+    -1.2466,
+    -3.856
+   ],
+   "bboxMax": [
+    12.5353,
+    23.8,
+    4.0757
+   ],
+   "parts": {
+    "Stone": {
+     "color": [
+      128,
+      130,
+      122
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 528
+    },
+    "StoneDark": {
+     "color": [
+      78,
+      80,
+      80
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 180
+    },
+    "StoneLight": {
+     "color": [
+      176,
+      174,
+      156
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 416
+    },
+    "GlowRunes": {
+     "color": [
+      255,
+      140,
+      16
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 572
+    },
+    "Moss": {
+     "color": [
+      112,
+      156,
+      54
+     ],
+     "material": "Grass",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 188
+    },
+    "Vines": {
+     "color": [
+      58,
+      116,
+      52
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 222
+    }
+   }
+  },
+  "JungleFall": {
+   "bboxMin": [
+    -32.2143,
+    -1.1333,
+    -9.3522
+   ],
+   "bboxMax": [
+    32.2593,
+    37.0,
+    9.0921
+   ],
+   "parts": {
+    "Cliff": {
+     "color": [
+      66,
+      58,
+      66
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 842
+    },
+    "Carving": {
+     "color": [
+      128,
+      130,
+      122
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 564
+    },
+    "GlowEyes": {
+     "color": [
+      255,
+      140,
+      16
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 32
+    },
+    "Water": {
+     "color": [
+      70,
+      196,
+      214
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.18,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 294
+    },
+    "Foam": {
+     "color": [
+      238,
+      252,
+      250
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 646
+    },
+    "Moss": {
+     "color": [
+      112,
+      156,
+      54
+     ],
+     "material": "Grass",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 460
+    },
+    "Ferns": {
+     "color": [
+      74,
+      150,
+      62
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1516
+    }
+   }
+  },
+  "TreeFern": {
+   "bboxMin": [
+    -7.5029,
+    -1.1265,
+    -7.3431
+   ],
+   "bboxMax": [
+    7.82,
+    24.1079,
+    7.8281
+   ],
+   "parts": {
+    "Trunk": {
+     "color": [
+      104,
+      72,
+      50
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Hull",
+     "smooth": false,
+     "tris": 292
+    },
+    "Fronds": {
+     "color": [
+      74,
+      150,
+      62
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1062
+    },
+    "FrondsYoung": {
+     "color": [
+      150,
+      204,
+      76
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 552
+    },
+    "DeadFronds": {
+     "color": [
+      166,
+      118,
+      62
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 240
+    }
+   }
+  },
+  "FernBush": {
+   "bboxMin": [
+    -4.983,
+    -0.6694,
+    -5.3107
+   ],
+   "bboxMax": [
+    5.2783,
+    5.6402,
+    4.9974
+   ],
+   "parts": {
+    "Fronds": {
+     "color": [
+      74,
+      150,
+      62
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 528
+    },
+    "FrondsYoung": {
+     "color": [
+      150,
+      204,
+      76
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 332
+    },
+    "Base": {
+     "color": [
+      104,
+      72,
+      50
+     ],
+     "material": "Grass",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 16
+    }
+   }
+  },
+  "AmberCluster": {
+   "bboxMin": [
+    -4.3405,
+    -1.2057,
+    -3.8961
+   ],
+   "bboxMax": [
+    4.1697,
+    8.1971,
+    3.9033
+   ],
+   "parts": {
+    "Rock": {
+     "color": [
+      66,
+      58,
+      66
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 160
+    },
+    "Amber": {
+     "color": [
+      255,
+      158,
+      36
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.28,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 176
+    },
+    "GlowAmber": {
+     "color": [
+      255,
+      140,
+      16
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 144
+    }
+   }
+  },
+  "StoneTorch": {
+   "bboxMin": [
+    -1.5844,
+    -0.8828,
+    -1.5327
+   ],
+   "bboxMax": [
+    1.4883,
+    8.9,
+    1.5631
+   ],
+   "parts": {
+    "Stone": {
+     "color": [
+      128,
+      130,
+      122
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 132
+    },
+    "StoneLight": {
+     "color": [
+      176,
+      174,
+      156
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 212
+    },
+    "GlowFlame": {
+     "color": [
+      255,
+      96,
+      12
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 186
+    },
+    "GlowFlameCore": {
+     "color": [
+      255,
+      176,
+      24
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 112
+    },
+    "Moss": {
+     "color": [
+      112,
+      156,
+      54
+     ],
+     "material": "Grass",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 14
+    }
+   }
+  },
+  "ExplorerCamp": {
+   "bboxMin": [
+    -11.4838,
+    -0.8067,
+    -6.9442
+   ],
+   "bboxMax": [
+    12.2492,
+    11.2038,
+    8.9
+   ],
+   "parts": {
+    "Canvas": {
+     "color": [
+      236,
+      214,
+      164
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 176
+    },
+    "Red": {
+     "color": [
+      206,
+      62,
+      52
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 144
+    },
+    "Wood": {
+     "color": [
+      158,
+      108,
+      66
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 288
+    },
+    "WoodDark": {
+     "color": [
+      98,
+      64,
+      42
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 582
+    },
+    "Brass": {
+     "color": [
+      255,
+      190,
+      60
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 284
+    },
+    "Map": {
+     "color": [
+      255,
+      236,
+      188
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 90
+    },
+    "GlowLantern": {
+     "color": [
+      255,
+      140,
+      16
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 64
+    }
+   }
+  },
+  "AmmoniteFossil": {
+   "bboxMin": [
+    -7.2088,
+    -1.0939,
+    -3.3009
+   ],
+   "bboxMax": [
+    7.1809,
+    14.0692,
+    2.5404
+   ],
+   "parts": {
+    "Slab": {
+     "color": [
+      182,
+      146,
+      100
+     ],
+     "material": "Sandstone",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Hull",
+     "smooth": false,
+     "tris": 140
+    },
+    "SlabDark": {
+     "color": [
+      128,
+      98,
+      70
+     ],
+     "material": "Sandstone",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 127
+    },
+    "Shell": {
+     "color": [
+      222,
+      112,
+      44
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 332
+    },
+    "ShellInner": {
+     "color": [
+      38,
+      142,
+      128
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 310
+    },
+    "Ribs": {
+     "color": [
+      255,
+      186,
+      98
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1036
+    },
+    "Moss": {
+     "color": [
+      112,
+      156,
+      54
+     ],
+     "material": "Grass",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 73
+    }
+   }
+  },
+  "SeaDinoSkeleton": {
+   "bboxMin": [
+    -21.1325,
+    -0.86,
+    -9.5687
+   ],
+   "bboxMax": [
+    21.4265,
+    14.3025,
+    10.0261
+   ],
+   "parts": {
+    "Bone": {
+     "color": [
+      234,
+      220,
+      186
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 3284
+    },
+    "BoneDark": {
+     "color": [
+      150,
+      126,
+      96
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 226
+    },
+    "Teeth": {
+     "color": [
+      255,
+      247,
+      222
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 144
+    },
+    "Sand": {
+     "color": [
+      196,
+      160,
+      104
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 288
+    },
+    "Ferns": {
+     "color": [
+      74,
+      150,
+      62
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 480
+    },
+    "GlowAmber": {
+     "color": [
+      255,
+      140,
+      16
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 40
+    }
+   }
+  },
+  "AmberPillar": {
+   "bboxMin": [
+    -4.2857,
+    -1.3586,
+    -4.3441
+   ],
+   "bboxMax": [
+    4.2383,
+    15.95,
+    4.2512
+   ],
+   "parts": {
+    "Rock": {
+     "color": [
+      128,
+      98,
+      70
+     ],
+     "material": "Sandstone",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Hull",
+     "smooth": false,
+     "tris": 180
+    },
+    "Amber": {
+     "color": [
+      255,
+      158,
+      36
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.5,
+     "collide": true,
+     "fidelity": "Hull",
+     "smooth": false,
+     "tris": 370
+    },
+    "GlowCore": {
+     "color": [
+      255,
+      140,
+      16
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 174
+    },
+    "Bug": {
+     "color": [
+      58,
+      34,
+      26
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 272
+    },
+    "Wings": {
+     "color": [
+      120,
+      58,
+      22
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 136
+    },
+    "Moss": {
+     "color": [
+      112,
+      156,
+      54
+     ],
+     "material": "Grass",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 115
+    }
+   }
+  },
+  "Horsetail": {
+   "bboxMin": [
+    -4.337,
+    -0.8189,
+    -4.0654
+   ],
+   "bboxMax": [
+    4.1467,
+    17.9,
+    3.5701
+   ],
+   "parts": {
+    "Stems": {
+     "color": [
+      86,
+      150,
+      74
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 636
+    },
+    "Bands": {
+     "color": [
+      70,
+      52,
+      44
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 446
+    },
+    "Needles": {
+     "color": [
+      148,
+      206,
+      84
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 560
+    },
+    "Cones": {
+     "color": [
+      226,
+      132,
+      56
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 264
+    }
+   }
+  },
+  "DinoNest": {
+   "bboxMin": [
+    -7.5534,
+    -0.8,
+    -7.394
+   ],
+   "bboxMax": [
+    7.0831,
+    5.9932,
+    7.2432
+   ],
+   "parts": {
+    "Nest": {
+     "color": [
+      120,
+      86,
+      56
+     ],
+     "material": "Mud",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 188
+    },
+    "Twigs": {
+     "color": [
+      176,
+      128,
+      78
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 360
+    },
+    "Eggs": {
+     "color": [
+      252,
+      240,
+      212
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 722
+    },
+    "Spots": {
+     "color": [
+      40,
+      158,
+      150
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 203
+    },
+    "Ferns": {
+     "color": [
+      74,
+      150,
+      62
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 336
+    },
+    "Baby": {
+     "color": [
+      126,
+      200,
+      74
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 222
+    },
+    "Dark": {
+     "color": [
+      44,
+      34,
+      34
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 146
+    }
+   }
+  },
+  "Iceberg": {
+   "bboxMin": [
+    -22.3759,
+    -1.0,
+    -15.0189
+   ],
+   "bboxMax": [
+    22.1324,
+    47.2972,
+    17.8238
+   ],
+   "parts": {
+    "Ice": {
+     "color": [
+      138,
+      208,
+      242
+     ],
+     "material": "Ice",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 1289
+    },
+    "IceDeep": {
+     "color": [
+      44,
+      128,
+      200
+     ],
+     "material": "Ice",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 477
+    },
+    "Snow": {
+     "color": [
+      246,
+      251,
+      255
+     ],
+     "material": "Snow",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 771
+    },
+    "GlowIce": {
+     "color": [
+      30,
+      200,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 90
+    }
+   }
+  },
+  "IceArch": {
+   "bboxMin": [
+    -21.1885,
+    -1.8067,
+    -6.8906
+   ],
+   "bboxMax": [
+    21.2572,
+    26.8007,
+    6.1738
+   ],
+   "parts": {
+    "IceLeft": {
+     "color": [
+      138,
+      208,
+      242
+     ],
+     "material": "Ice",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 554
+    },
+    "IceRight": {
+     "color": [
+      138,
+      208,
+      242
+     ],
+     "material": "Ice",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 734
+    },
+    "IceDeep": {
+     "color": [
+      44,
+      128,
+      200
+     ],
+     "material": "Ice",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 370
+    },
+    "Snow": {
+     "color": [
+      246,
+      251,
+      255
+     ],
+     "material": "Snow",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 535
+    }
+   }
+  },
+  "IceSpikes": {
+   "bboxMin": [
+    -7.5868,
+    -1.5241,
+    -6.057
+   ],
+   "bboxMax": [
+    7.1575,
+    13.6847,
+    6.5342
+   ],
+   "parts": {
+    "Ice": {
+     "color": [
+      138,
+      208,
+      242
+     ],
+     "material": "Ice",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 132
+    },
+    "IceDeep": {
+     "color": [
+      44,
+      128,
+      200
+     ],
+     "material": "Ice",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 88
+    },
+    "GlowIce": {
+     "color": [
+      30,
+      200,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 352
+    },
+    "Snow": {
+     "color": [
+      246,
+      251,
+      255
+     ],
+     "material": "Snow",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 226
+    }
+   }
+  },
+  "FrozenShip": {
+   "bboxMin": [
+    -17.9,
+    -1.0,
+    -10.3102
+   ],
+   "bboxMax": [
+    21.8573,
+    26.6021,
+    9.9465
+   ],
+   "parts": {
+    "Hull": {
+     "color": [
+      112,
+      70,
+      48
+     ],
+     "material": "WoodPlanks",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 283
+    },
+    "Trim": {
+     "color": [
+      196,
+      66,
+      56
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 448
+    },
+    "Gold": {
+     "color": [
+      255,
+      190,
+      60
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 518
+    },
+    "Sail": {
+     "color": [
+      232,
+      226,
+      208
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 60
+    },
+    "Ice": {
+     "color": [
+      138,
+      208,
+      242
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.22,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 622
+    },
+    "Snow": {
+     "color": [
+      246,
+      251,
+      255
+     ],
+     "material": "Snow",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 510
+    },
+    "GlowLantern": {
+     "color": [
+      255,
+      140,
+      16
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 72
+    }
+   }
+  },
+  "SnowMound": {
+   "bboxMin": [
+    -9.9144,
+    -0.7674,
+    -9.455
+   ],
+   "bboxMax": [
+    10.6482,
+    4.6747,
+    9.1176
+   ],
+   "parts": {
+    "Snow": {
+     "color": [
+      246,
+      251,
+      255
+     ],
+     "material": "Snow",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 414
+    },
+    "SnowBlue": {
+     "color": [
+      190,
+      224,
+      246
+     ],
+     "material": "Snow",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 96
+    },
+    "Ice": {
+     "color": [
+      138,
+      208,
+      242
+     ],
+     "material": "Ice",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 88
+    }
+   }
+  }
+ }
+}

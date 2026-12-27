@@ -7,7 +7,8 @@
 -- Sleep -> "Sleep", Alert -> "Wake" then "Idle", Chase -> "Chase", Return -> "Swim", and "Attack"
 -- when the server bumps the guardian's "Attacks" counter (it caught someone). Others use the voxel sprite.
 -- Box-mob eyes are baked into their pixel textures, so they get thin eyelid blocks (LIDS) laid over
--- the eye pixels: skin-coloured with a dark line when shut, neon red while chasing, hidden when open.
+-- the eye pixels: skin-coloured with a dark line when shut, neon red with a slit pupil and a brow while chasing, hidden when open.
+-- When a guardian catches YOU, client/MobAttack borrows its model for a second with Guardians.hold.
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -27,6 +28,10 @@ folder.Parent = workspace
 local rgb = Color3.fromRGB
 local FX_RANGE = 140 -- zzz and bubbles only animate this close to the camera
 local GLOW = rgb(255, 40, 40)
+local PUPIL = rgb(28, 6, 12) -- the slit in a chasing guardian's red eye
+
+-- sleep dug into the sand on purpose: not lifted onto it
+local BURIED: { [string]: boolean } = { ["Stargazer Fish"] = true }
 
 -- Where each box-mob's eyes are painted, read from its Blender script's paint() (3 pixels a stud).
 -- z = from..to as fractions of the box's depth counted from the front (-Z), y = from..to as fractions
@@ -49,7 +54,7 @@ local LIDS: { [string]: LidSpec } = {
 	["Sprinkle Crab"] = { box = "Eyes", z = { 0, 1 }, y = { 0, 2 / 3 }, skin = rgb(255, 160, 220) },
 }
 
-type Lid = { lid: BasePart, line: BasePart, skin: Color3, offLid: CFrame, offLine: CFrame }
+type Lid = { lid: BasePart, line: BasePart, pupil: BasePart, skin: Color3, box: BasePart, offLid: CFrame, offLine: CFrame, offPupil: CFrame, offBrow: CFrame? }
 
 type Visual = {
 	model: Model,
@@ -74,7 +79,16 @@ type Visual = {
 	lidCfs: { CFrame },
 	eyeMode: string,
 	attacks: number,
+	puff: ParticleEmitter,
+	trail: ParticleEmitter,
+	lean: number, -- roll into turns and speed while moving (smoothed)
+	pace: number,
+	owed: number, -- asleep: time since it was last posed, frames left to skip, and its size for the on-screen test
+	skip: number,
+	reach: number,
 	parked: CFrame?, -- the root pose a far, sleeping model was last snapped to
+	size: Vector3,
+	held: boolean, -- borrowed by client/MobAttack: the loop below leaves it alone
 }
 local visuals: { [BasePart]: Visual } = {}
 
@@ -107,6 +121,80 @@ local function flatPart(name: string, size: Vector3, color: Color3, parent: Inst
 	return p
 end
 
+-- Eyelids for the MobKit models, which list every eye as a rectangle on any face of any box.
+local function buildKitLids(model: Model, eyes: { any }, k: number): (BasePart?, { Lid }?)
+	local head: BasePart? = nil
+	local lids = {}
+	-- an eye that wraps round the front corner of a box is listed twice: on the side and on the front
+	local function twin(e: any): any
+		local side = e.face == "left" or e.face == "right"
+		if side or e.face == "front" then
+			for _, o in eyes do
+				local other = if side then o.face == "front" else o.face == "left" or o.face == "right"
+				if other and o.box == e.box and o.at[1] * e.at[1] > 0 then
+					return o
+				end
+			end
+		end
+		return nil
+	end
+	for _, e in eyes do
+		local box = model:FindFirstChild(e.box)
+		if not (box and box:IsA("BasePart")) then
+			continue
+		end
+		head = head or box
+		local at = Vector3.new(e.at[1], e.at[2], e.at[3]) * k
+		local size = Vector3.new(e.size[1], e.size[2], e.size[3]) * k
+		local out = if e.face == "left"
+			then -Vector3.xAxis
+			elseif e.face == "right" then Vector3.xAxis
+			elseif e.face == "top" then Vector3.yAxis
+			elseif e.face == "bottom" then -Vector3.yAxis
+			elseif e.face == "back" then Vector3.zAxis
+			else -Vector3.zAxis
+		local thin = Vector3.new(math.abs(out.X), math.abs(out.Y), math.abs(out.Z))
+		local skin = rgb(e.skin[1], e.skin[2], e.skin[3])
+		local lid = flatPart("Eyelid", size * 1.06 + thin * 0.09, skin, model)
+		-- the closed-eye line runs across the eye, a little below its middle (across the front edge on top faces)
+		local down = if thin.Y > 0.5 then Vector3.zAxis else Vector3.yAxis
+		local tall = math.max(0.09, size:Dot(down) * 0.24)
+		local line = flatPart("EyelidLine", size * (Vector3.one - down) * 1.16 + down * tall + thin * 0.13, skin:Lerp(Color3.new(0, 0, 0), 0.72), model)
+		local lower = if thin.Y > 0.5 then Vector3.zero else -Vector3.yAxis * size.Y * 0.16
+		-- chasing: a dark slit looking ahead, and (not on top faces) the line becomes a brow slanting to the nose
+		local across, ahead = Vector3.new(0, 0, 1), -Vector3.zAxis
+		if thin.X < 0.5 then
+			across, ahead = Vector3.xAxis, Vector3.new(-math.sign(at.X), 0, 0)
+		end
+		local pupil = flatPart("EyelidPupil", down * size:Dot(down) * 0.8 + across * size:Dot(across) * 0.3 + thin * 0.13, PUPIL, model)
+		local tilt = if thin.X > 0.5 then CFrame.Angles(-0.3, 0, 0) else CFrame.Angles(0, 0, 0.3 * math.sign(at.X))
+		local up, slit = size.Y * 0.5, ahead * size:Dot(across) * 0.12
+		local other = twin(e)
+		if other then
+			-- both halves share one slit at the corner, and the side brow carries on level from the front one
+			slit = (if thin.X > 0.5 then ahead else -ahead) * (size:Dot(across) * 0.35 + 0.115)
+			if thin.X > 0.5 then
+				tilt = CFrame.identity
+				up += other.size[1] * k * 0.58 * math.sin(0.3)
+			end
+		end
+		local brow = if thin.Y > 0.5 then nil else CFrame.new(at + out * 0.07 + Vector3.yAxis * up) * tilt
+		-- the model still sits at rest at the origin here
+		table.insert(lids, {
+			lid = lid,
+			line = line,
+			pupil = pupil,
+			skin = skin,
+			box = box,
+			offPupil = box.CFrame:ToObjectSpace(CFrame.new(at + out * 0.05 + slit)),
+			offBrow = if brow then box.CFrame:ToObjectSpace(brow) else nil,
+			offLid = box.CFrame:ToObjectSpace(CFrame.new(at + out * 0.03)),
+			offLine = box.CFrame:ToObjectSpace(CFrame.new(at + out * 0.05 + lower)),
+		})
+	end
+	return head, if #lids > 0 then lids else nil
+end
+
 -- Two eyelids (a skin block plus a dark closed-eye line) laid over the eye pixels on the head's sides.
 local function buildLids(model: Model, spec: LidSpec): (BasePart?, { Lid }?)
 	local head = model:FindFirstChild(spec.box)
@@ -131,7 +219,11 @@ local function buildLids(model: Model, spec: LidSpec): (BasePart?, { Lid }?)
 		table.insert(lids, {
 			lid = lid,
 			line = line,
+			pupil = flatPart("EyelidPupil", Vector3.new(0.12, hy * 0.8, hz * 0.3), PUPIL, model),
 			skin = skin,
+			box = head,
+			offPupil = CFrame.new(sx * (size.X / 2 + 0.05), cy, cz + front * hz * 0.12),
+			offBrow = CFrame.new(sx * (size.X / 2 + 0.07), cy + hy * 0.5, cz) * CFrame.Angles(front * 0.3, 0, 0),
 			offLid = CFrame.new(sx * (size.X / 2 + 0.03), cy, cz),
 			-- the closed-eye line sits a little below the middle, like a sleepy smile
 			offLine = CFrame.new(sx * (size.X / 2 + 0.07), cy - hy * 0.15, cz),
@@ -151,7 +243,8 @@ local function setEyeMode(v: Visual, mode: string)
 			l.lid.Transparency = if mode == "open" then 1 else 0
 			l.lid.Material = if mode == "glow" then Enum.Material.Neon else Enum.Material.SmoothPlastic
 			l.lid.Color = if mode == "glow" then GLOW else l.skin
-			l.line.Transparency = if mode == "shut" then 0 else 1
+			l.line.Transparency = if mode == "shut" or (mode == "glow" and l.offBrow) then 0 else 1
+			l.pupil.Transparency = if mode == "glow" then 0 else 1
 		end
 		return
 	end
@@ -183,19 +276,23 @@ local function eyeModeFor(state: string, age: number): string
 end
 
 local function placeLids(v: Visual)
-	local lids, head = v.lids, v.head
-	if not (lids and head) or v.eyeMode == "open" then
+	local lids = v.lids
+	if not lids or v.eyeMode == "open" then
 		return
 	end
-	local hcf = head.CFrame
+	local glow = v.eyeMode == "glow"
 	local n = 0
 	for _, l in lids do
+		local hcf = l.box.CFrame
 		n += 1
 		v.lidParts[n] = l.lid
 		v.lidCfs[n] = hcf * l.offLid
 		n += 1
 		v.lidParts[n] = l.line
-		v.lidCfs[n] = hcf * l.offLine
+		v.lidCfs[n] = hcf * (if glow and l.offBrow then l.offBrow else l.offLine)
+		n += 1
+		v.lidParts[n] = l.pupil
+		v.lidCfs[n] = hcf * l.offPupil
 	end
 	workspace:BulkMoveTo(v.lidParts, v.lidCfs, Enum.BulkMoveMode.FireCFrameChanged)
 end
@@ -241,7 +338,10 @@ local function build(part: BasePart)
 		end
 	end
 	local head, lids = nil, nil
-	if mob and LIDS[species] then
+	local kit = if mob then BoxMob.kit(species) else nil
+	if mob and kit then
+		head, lids = buildKitLids(model, kit.eyes or {}, mob.scale)
+	elseif mob and LIDS[species] then
 		head, lids = buildLids(model, LIDS[species])
 	end
 
@@ -317,21 +417,28 @@ local function build(part: BasePart)
 	if mob then
 		half = part:GetAttribute("Half") or half
 		mob:play("Sleep")
-		mob:step(0, CFrame.identity)
 		local low = 0
-		for _, d in model:GetChildren() do
-			if d:IsA("BasePart") and d ~= root and d.Name ~= "Eyelid" and d.Name ~= "EyelidLine" then
-				local c, h = d.CFrame, d.Size / 2
-				for _, sx in { -1, 1 } do
-					for _, sy in { -1, 1 } do
-						for _, sz in { -1, 1 } do
-							low = math.min(low, c:PointToWorldSpace(Vector3.new(sx * h.X, sy * h.Y, sz * h.Z)).Y)
+		-- a second at a time: the first step finishes the blend out of Idle, the rest cover a whole breath
+		for _ = 1, 4 do
+			mob:step(1, CFrame.identity)
+			for _, d in model:GetChildren() do
+				if d:IsA("BasePart") and d ~= root and not d.Name:find("^Eyelid") then
+					local c, h = d.CFrame, d.Size / 2
+					for _, sx in { -1, 1 } do
+						for _, sy in { -1, 1 } do
+							for _, sz in { -1, 1 } do
+								low = math.min(low, c:PointToWorldSpace(Vector3.new(sx * h.X, sy * h.Y, sz * h.Z)).Y)
+							end
 						end
 					end
 				end
 			end
 		end
-		half += low
+		-- not all the way: with fin tips and jaw a touch into the sand it lies on it instead of hovering
+		if not BURIED[species] then
+			half += low * 0.6
+		end
+		half += 0.25
 	end
 
 	-- deep zones (5th area of a world and down) are dark: a soft light hangs over the guardian so
@@ -342,13 +449,50 @@ local function build(part: BasePart)
 		at.Name = "DeepGlow"
 		local light = Instance.new("PointLight")
 		light.Color = rgb(170, 220, 255)
-		light.Brightness = 4
+		light.Brightness = 0.8 -- stronger bleaches the pale ones (squid, isopod) to white
 		light.Range = math.clamp(math.max(size.X, size.Z) + 12, 16, 40)
 		light.Shadows = false
 		light.Parent = at
 		at.Parent = root
 		at.WorldPosition = root.Position + Vector3.new(0, size.Y / 2 + 4, 0)
 	end
+
+	-- waking kicks up the sand; a chase leaves a trail of bubbles
+	local puffAt = Instance.new("Attachment")
+	puffAt.Name = "SandPuff"
+	puffAt.Position = Vector3.new(0, if mob then 0.4 else -size.Y / 2 + 0.4, 0)
+	puffAt.Parent = root
+	local wide = math.clamp(math.max(size.X, size.Z), 6, 26)
+	local puff = Instance.new("ParticleEmitter")
+	puff.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	puff.Color = ColorSequence.new(rgb(236, 218, 176))
+	puff.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, wide * 0.08), NumberSequenceKeypoint.new(1, wide * 0.32) })
+	puff.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) })
+	puff.Lifetime = NumberRange.new(0.7, 1.3)
+	puff.Speed = NumberRange.new(wide * 0.5, wide * 1.0)
+	puff.SpreadAngle = Vector2.new(80, 80)
+	puff.Drag = 3
+	puff.Rotation = NumberRange.new(0, 360)
+	puff.RotSpeed = NumberRange.new(-60, 60)
+	puff.LightInfluence = 1
+	puff.Enabled = false
+	puff.Parent = puffAt
+	local trailAt = Instance.new("Attachment")
+	trailAt.Name = "BubbleTrail"
+	trailAt.Position = Vector3.new(0, if mob then size.Y * 0.4 else 0, size.Z * 0.35)
+	trailAt.Parent = root
+	local trail = Instance.new("ParticleEmitter")
+	trail.Texture = "rbxasset://textures/whiteCircle.png"
+	trail.Color = ColorSequence.new(rgb(214, 246, 255))
+	trail.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(0.7, 0.6), NumberSequenceKeypoint.new(1, 0) })
+	trail.Transparency = NumberSequence.new(0.45, 0.85)
+	trail.Lifetime = NumberRange.new(0.6, 1.2)
+	trail.Rate = 26
+	trail.Speed = NumberRange.new(1, 4)
+	trail.SpreadAngle = Vector2.new(60, 60)
+	trail.Acceleration = Vector3.new(0, 6, 0)
+	trail.Enabled = false
+	trail.Parent = trailAt
 
 	model.Parent = folder
 	if mob then
@@ -380,10 +524,105 @@ local function build(part: BasePart)
 		lidCfs = {},
 		eyeMode = "",
 		attacks = part:GetAttribute("Attacks") or 0,
+		puff = puff,
+		trail = trail,
+		lean = 0,
+		pace = 0,
+		owed = 0,
+		skip = 0,
+		reach = size.Magnitude / 2 + 6,
+		size = size,
+		held = false,
 	}
 	visuals[part] = v
 	setEyeMode(v, "shut")
 	placeLids(v)
+end
+
+---------------------------------------------------------------------------
+-- Borrowing a guardian's model (client/MobAttack): the borrower poses it every frame, then gives it back
+---------------------------------------------------------------------------
+export type Hold = {
+	model: Model,
+	mob: any?, -- the clip player (nil for a voxel sprite)
+	half: number, -- how high the middle is above the belly
+	size: Vector3,
+	start: CFrame, -- the belly's pose when it was borrowed (all poses here are the belly's)
+	alive: () -> boolean,
+	step: (CFrame, number) -> (), -- pose it, and move its clips on by so many seconds
+	home: () -> CFrame, -- where the server has it now
+	release: () -> (),
+}
+
+local function borrow(part: BasePart, v: Visual, copy: boolean): Hold
+	local mob = v.mob
+	v.held = true
+	v.zzz.Enabled = false
+	v.alert.Enabled = false
+	v.trail.Enabled = false
+	setEyeMode(v, "glow")
+	local down = CFrame.new(0, -v.half, 0)
+	return {
+		model = v.model,
+		mob = mob,
+		half = v.half,
+		size = v.size,
+		start = v.cf * down,
+		alive = function(): boolean
+			return visuals[part] == v and v.model.Parent ~= nil
+		end,
+		step = function(cf: CFrame, dt: number)
+			if visuals[part] ~= v then
+				return
+			end
+			v.cf = cf * CFrame.new(0, v.half, 0)
+			if mob then
+				mob:step(dt, cf)
+				placeLids(v)
+			else
+				v.model:PivotTo(v.cf)
+			end
+		end,
+		home = function(): CFrame
+			return part.CFrame * down
+		end,
+		release = function()
+			if copy then
+				destroyVisual(part)
+				part:Destroy()
+			elseif v.held then
+				-- the loop picks it up again from here and glides it back to where the server has it
+				v.held = false
+				v.state = ""
+				v.attacks = part:GetAttribute("Attacks") or 0
+				v.parked = nil
+			end
+		end,
+	}
+end
+
+-- nil when its model is not here (not streamed in, or already borrowed)
+function Guardians.hold(part: BasePart): Hold?
+	local v = visuals[part]
+	if not v or v.held or not v.model.Parent then
+		return nil
+	end
+	return borrow(part, v, false)
+end
+
+-- A passing copy of any species, only on this screen and gone on release (to try out attacks in Studio).
+function Guardians.copy(species: string, cf: CFrame): Hold?
+	local part = Instance.new("Part")
+	part.Anchored = true
+	part.CFrame = cf
+	part:SetAttribute("Species", species)
+	build(part)
+	local v = visuals[part]
+	if not v then
+		part:Destroy()
+		return nil
+	end
+	return borrow(part, v, true)
 end
 
 local function watch(part: Instance)
@@ -440,8 +679,9 @@ RunService.RenderStepped:Connect(function(dt)
 	local t = os.clock()
 	local cam = workspace.CurrentCamera
 	local camPos = if cam then cam.CFrame.Position else Vector3.zero
+	Animator.look()
 	for part, v in visuals do
-		if not part.Parent or not v.model.Parent then
+		if v.held or not part.Parent or not v.model.Parent then
 			continue
 		end
 		local state = part:GetAttribute("State") or "Sleep"
@@ -459,9 +699,15 @@ RunService.RenderStepped:Connect(function(dt)
 					v.mob:playOnce("Wake", "Idle")
 				elseif state == "Chase" then
 					v.mob:play("Chase")
+				elseif v.mob:current() == "Attack" then
+					v.mob:queue("Swim") -- a bite in progress finishes first
 				else
 					v.mob:play("Swim")
 				end
+			end
+			v.trail.Enabled = state == "Chase"
+			if state == "Alert" and (part.Position - camPos).Magnitude < FX_RANGE then
+				v.puff:Emit(18)
 			end
 		end
 		local age = t - v.since
@@ -484,7 +730,7 @@ RunService.RenderStepped:Connect(function(dt)
 				v.parked = target
 				v.cf = target
 				if v.mob then
-					v.mob:step(0, target * CFrame.new(0, -v.half, 0))
+					v.mob:step(0.3, target * CFrame.new(0, -v.half, 0)) -- (long enough to finish the blend)
 					placeLids(v)
 				else
 					v.model:PivotTo(target)
@@ -492,6 +738,19 @@ RunService.RenderStepped:Connect(function(dt)
 			end
 			continue
 		end
+		-- asleep: posed less often from afar, and not at all behind your back
+		local step = dt
+		if v.mob and state == "Sleep" and age > 1 and v.cf == target then
+			v.owed += dt
+			v.skip -= 1
+			local _, seen = Animator.seen(target.Position, v.reach)
+			if not seen or v.skip > 0 then
+				continue
+			end
+			v.skip = if dist > 120 then 3 elseif dist > 60 then 2 else 1
+			step = math.min(v.owed, 0.3)
+		end
+		v.owed = 0
 		v.parked = nil
 		local offset = CFrame.new()
 		if state == "Sleep" then
@@ -512,7 +771,18 @@ RunService.RenderStepped:Connect(function(dt)
 			v.bang.Size = UDim2.fromScale(pop, pop)
 			v.bang.Rotation = if age < 0.32 then (1 - age / 0.32) * -18 else 0
 		else
-			v.cf = v.cf:Lerp(target, math.min(1, dt * 12))
+			local was = v.cf
+			v.cf = was:Lerp(target, 1 - math.exp(-12 * dt))
+			if v.mob and dt > 0 then
+				-- lean into turns like a real swimmer and let the tail beat with the real speed (the
+				-- server already points the nose along the path, up and down slopes too)
+				local a, b = was.LookVector, v.cf.LookVector
+				local turn = math.clamp((a.Z * b.X - a.X * b.Z) / dt, -4, 4) -- + = to the left
+				local speed = (v.cf.Position - was.Position).Magnitude / dt
+				local ease = 1 - math.exp(-5 * dt)
+				v.lean += (turn * 0.16 - v.lean) * ease
+				v.pace += (speed - v.pace) * ease
+			end
 			local wiggleSpeed = if state == "Chase" then 11 else 5
 			local wiggle = if state == "Chase" then 0.16 else 0.08
 			offset = CFrame.new(0, math.sin(t * 3 + v.phase) * 0.3, 0) * CFrame.Angles(0, math.sin(t * wiggleSpeed) * wiggle, 0)
@@ -522,7 +792,13 @@ RunService.RenderStepped:Connect(function(dt)
 			if state == "Alert" then
 				v.cf = target
 			end
-			v.mob:step(dt, v.cf * CFrame.new(0, -v.half, 0))
+			if state == "Chase" or state == "Return" then
+				local rate = math.clamp(0.75 + v.pace / (if state == "Chase" then 90 else 45), 0.8, 1.5)
+				v.mob:step(dt, v.cf * CFrame.Angles(0, 0, v.lean) * CFrame.new(0, -v.half, 0), rate)
+			else
+				v.lean, v.pace = 0, 0
+				v.mob:step(step, v.cf * CFrame.new(0, -v.half, 0))
+			end
 			placeLids(v)
 		else
 			v.model:PivotTo(v.cf * offset)

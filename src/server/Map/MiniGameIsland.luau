@@ -7,6 +7,7 @@ local CollectionService = game:GetService("CollectionService")
 local Util = require(script.Parent.Util)
 local Layout = require(ReplicatedStorage.Shared.MGLayout)
 local PropKit = require(ReplicatedStorage.Shared.PropKit)
+local SeaPlants = require(script.Parent.SeaPlants)
 
 local P, D = Util.P, Util.D
 local rgb = Color3.fromRGB
@@ -381,7 +382,7 @@ local function pearlArena(root: Folder)
 	local h = L.daisHeight
 	disc(f, Layout.arenaAt("Pearl", 0, h, 0), L.daisRadius, h, STONE, Enum.Material.Slate, "Dais")
 	disc(f, Layout.arenaAt("Pearl", 0, 1.5, 0), L.daisRadius + 2, 1.5, STONE_D, Enum.Material.Slate, "DaisStep")
-	local glow = disc(f, Layout.arenaAt("Pearl", 0, h + 0.15, 0), L.daisRadius - 3, 0.3, rgb(255, 170, 225), Enum.Material.Neon, "DaisGlow")
+	local glow = disc(f, Layout.arenaAt("Pearl", 0, h + 0.15, 0), L.daisRadius - 3, 0.3, rgb(190, 95, 150), Enum.Material.Neon, "DaisGlow")
 	glow.CanCollide = false
 	glow.Transparency = 0.4
 	prop("GiantClam", acf("Pearl", 0, h, 0) * CFrame.Angles(0, math.pi, 0), f, { scale = 0.42 })
@@ -411,6 +412,9 @@ local function pearlArena(root: Folder)
 		for s = -1, 1 do
 			local kh = 13 + s * 1.5
 			local cf = acf("Pearl", k[1], 0, k[2]) * CFrame.Angles(0, -k[3] + math.pi / 2, 0) * CFrame.new(s * 2.4, 0, 0)
+			if SeaPlants.place("KelpTall", cf, Vector3.new(4.2, kh, 2.6), s + 1, f) then
+				continue
+			end
 			D({ Name = "Kelp", Size = Vector3.new(1.8, kh, 0.4), CFrame = cf * CFrame.new(0, kh / 2, 0), Color = if s == 0 then rgb(60, 165, 85) else rgb(85, 190, 95), Material = Enum.Material.SmoothPlastic, Transparency = 0.1, Parent = f })
 		end
 	end
@@ -604,7 +608,12 @@ local function raceCourse(root: Folder)
 	-- kelp slalom stalks
 	for k, s in race.slalom do
 		local cf = race.cf(s[1], s[2], 0)
-		P({ Name = "KelpStalk", Size = Vector3.new(2.4, 14, 2.4), CFrame = cf * CFrame.new(0, 7, 0), Color = KELP, Material = Enum.Material.SmoothPlastic, Parent = f })
+		local stalk = P({ Name = "KelpStalk", Size = Vector3.new(2.4, 14, 2.4), CFrame = cf * CFrame.new(0, 7, 0), Color = KELP, Material = Enum.Material.SmoothPlastic, Parent = f })
+		if SeaPlants.place("KelpTall", cf, Vector3.new(4.4, 15, 4.2), k, f) then
+			stalk.Transparency = 1 -- still the solid obstacle, the smooth kelp is what you see
+			stalk.CastShadow = false
+			continue
+		end
 		for l = 0, 2 do
 			D({ Name = "KelpLeaf", Size = Vector3.new(3.4, 0.3, 1.4), CFrame = cf * CFrame.new(1.6 * (if l % 2 == 0 then 1 else -1), 4 + l * 4, 0) * CFrame.Angles(0, 0, math.rad(if l % 2 == 0 then 25 else -25)), Color = rgb(90, 195, 100), Parent = f })
 		end
@@ -690,6 +699,9 @@ local function raceCourse(root: Folder)
 		local d = 322 + k * 4.3
 		local x = if k % 2 == 0 then -14 else 14
 		local kh = 16 + (k % 3) * 4
+		if SeaPlants.place("KelpTall", race.cf(d, x, race.jellyY), Vector3.new(5, kh, 4.6), k, f) then
+			continue
+		end
 		D({ Name = "KelpForest", Size = Vector3.new(1.6, kh, 0.5), CFrame = race.cf(d, x, race.jellyY + kh / 2), Color = if k % 3 == 0 then rgb(90, 195, 100) else KELP, Parent = f })
 	end
 	-- checkpoint flags
@@ -780,6 +792,7 @@ function Island.ensure(map: Instance): Folder
 	end
 	local root = Instance.new("Folder")
 	root.Name = "MiniGameIsland"
+	Util.startPacing()
 	plaza(root)
 	local zoneIds = table.clone(Layout.order)
 	table.insert(zoneIds, Layout.bossId)
@@ -798,6 +811,7 @@ function Island.ensure(map: Instance): Folder
 			warn("[MiniGameIsland] arena:", err)
 		end
 	end
+	Util.stopPacing()
 	root.Parent = map
 	-- the sweeper bar is physics-driven by the server
 	local bar = root:FindFirstChild("SweeperBar", true) :: BasePart?

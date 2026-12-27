@@ -8,6 +8,8 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local ReefModels = require(ReplicatedStorage.Shared.ReefModels)
+local LostSea = require(script.Parent.LostSea) -- its scenery stands first: the reefs grow round it
+local Util = require(script.Parent.Util)
 
 local Reefs = {}
 
@@ -56,6 +58,7 @@ local function place(name: string, cf: CFrame, scale: number, palette: any, pare
 	if not tpl then
 		return nil
 	end
+	Util.breathe()
 	local m = tpl:Clone()
 	paint(m, name, palette)
 	if scale ~= 1 then
@@ -85,6 +88,7 @@ local function floorTiles(cf: CFrame, sizeX: number, sizeZ: number, palette: any
 	for i = 0, nx - 1 do
 		for k = 0, nz - 1 do
 			local center = cf * CFrame.new(-sizeX / 2 + (i + 0.5) * sizeX / nx, 0, -sizeZ / 2 + (k + 0.5) * sizeZ / nz)
+			Util.breathe()
 			for _, part in src:GetChildren() do
 				if part:IsA("BasePart") then
 					local rel = pivot:ToObjectSpace(part.CFrame)
@@ -151,7 +155,12 @@ local function blocked(zones: any, x: number, z: number, tall: boolean, radius: 
 		return true
 	end
 	local p = Vector2.new(x, z)
-	for _, zn in zones do
+	for _, t in zones.props do
+		if (p - t.p).Magnitude < t.r + radius + 1.5 then
+			return true
+		end
+	end
+	for _, zn in zones.nests do
 		local c, h = Vector2.new(zn.c.X, zn.c.Z), Vector2.new(zn.h.X, zn.h.Z)
 		local need = (if tall then 19 else 12) + radius + zn.r
 		if segDist(p, c, h) < need then
@@ -397,6 +406,75 @@ local RECIPES: { [string]: Recipe } = {
 		keepDecor = true,
 		scatter = 70,
 	},
+	-- The Lost Dimension: thinner reefs, its own scenery kits do the talking (Map/LostSea)
+	["Starship Graveyard"] = {
+		anchors = { "CrystalCluster", "RockSpire", "RockCluster" },
+		corals = { "GlowStalk", "TubeCoral", "Anemone", "BrainCoral", "GlowMushroom" },
+		low = { "GlowMushroom", "GlowStalk", "BrainCoral", "SeaGrass" },
+		landmarks = { { "GlowStalk", 26, 1.2, 2.2 }, { "GlowMushroom", 16, 1.4, 2.6 } },
+		glow = rgb(140, 255, 60),
+		shafts = ColorSequence.new(rgb(190, 255, 150), rgb(170, 120, 255)),
+		scatter = 90,
+	},
+	["Fossil Lagoon"] = {
+		anchors = { "RockSpire", "RockCluster", "KelpTall" },
+		corals = { "KelpTall", "SeaGrass", "FanCoral", "TubeCoral", "BrainCoral", "SeaGrass" },
+		low = { "SeaGrass", "SeaGrass", "Starfish", "Clam", "BrainCoral" },
+		landmarks = { { "KelpTall", 26, 0.6, 1.0 }, { "CrystalCluster", 8, 0.9, 1.4 } },
+		shafts = ColorSequence.new(rgb(255, 226, 150), rgb(170, 240, 170)),
+		scatter = 90,
+	},
+	["Frostbite Bay"] = {
+		anchors = { "RockCluster", "CrystalCluster", "RockSpire" },
+		corals = { "CrystalCluster", "Anemone", "FanCoral", "BranchCoral" },
+		low = { "Starfish", "Clam", "BrainCoral" },
+		landmarks = { { "CrystalCluster", 12, 1.0, 1.7 } },
+		shafts = ColorSequence.new(rgb(225, 245, 255), rgb(150, 215, 255)),
+		scatter = 60,
+	},
+	["Sunken City"] = {
+		anchors = { "CoralSpire", "RockCluster", "BranchCoral" },
+		corals = { "FanCoral", "BranchCoral", "TubeCoral", "Anemone", "SeaGrass" },
+		low = { "Clam", "Starfish", "SeaGrass", "Treasure", "BrainCoral" },
+		landmarks = { { "Treasure", 6, 0.9, 1.2 } },
+		shafts = ColorSequence.new(rgb(255, 232, 170), rgb(150, 230, 235)),
+		scatter = 80,
+	},
+	["Ghost Harbor"] = {
+		anchors = { "RockSpire", "RockCluster" },
+		corals = { "BranchCoral", "FanCoral", "GlowStalk", "KelpTall" },
+		low = { "Barrel", "Crate", "Cannon", "GlowMushroom", "GlowStalk" },
+		landmarks = { { "Anchor", 5, 0.9, 1.3 }, { "Ribcage", 2, 0.8, 1.0 } },
+		glow = rgb(70, 240, 150),
+		shafts = ColorSequence.new(rgb(120, 220, 170), rgb(60, 150, 120)),
+		scatter = 80,
+	},
+	["Thunder Reef"] = {
+		anchors = { "BasaltColumns", "CrystalCluster", "RockSpire" },
+		corals = { "CrystalCluster", "BasaltColumns", "TubeCoral", "GlowStalk", "BranchCoral" },
+		low = { "GlowStalk", "BrainCoral", "GlowMushroom" },
+		landmarks = { { "CrystalCluster", 14, 1.0, 1.8 }, { "BasaltColumns", 12, 0.9, 1.6 } },
+		glow = rgb(255, 220, 60),
+		scatter = 70,
+	},
+	["Dragon's Deep"] = {
+		anchors = { "RockSpire", "VentChimney", "BasaltColumns", "CrystalCluster" },
+		corals = { "BasaltColumns", "TubeCoral", "Anemone", "CrystalCluster" },
+		low = { "LavaCrack", "LavaCrack", "Treasure", "Starfish" },
+		landmarks = { { "VentChimney", 9, 0.9, 1.5 }, { "LavaCrack", 22, 0.8, 1.4 }, { "Treasure", 7, 0.9, 1.2 } },
+		vents = rgb(255, 110, 40),
+		glow = rgb(255, 120, 40),
+		scatter = 80,
+	},
+	["Galaxy's Edge"] = {
+		anchors = { "CrystalCluster", "RockSpire" },
+		corals = { "CrystalCluster", "GlowStalk", "FanCoral", "Anemone" },
+		low = { "Starfish", "Starfish", "GlowStalk", "GlowMushroom" },
+		landmarks = { { "CrystalCluster", 16, 1.0, 2.0 }, { "GlowStalk", 18, 1.2, 2.0 } },
+		glow = rgb(90, 220, 255),
+		shafts = ColorSequence.new(rgb(130, 230, 255), rgb(255, 120, 230)),
+		scatter = 70,
+	},
 }
 
 local function pick(list: { string }, rng: Random): string
@@ -474,7 +552,7 @@ local function buildZone(map: Folder, i: number)
 	end
 
 	-- 2. reefs. Under water from a little past the shoreline / area start to the end of the area.
-	local zones = nestZones(area)
+	local zones = { nests = nestZones(area), props = LostSea.taken[i] or {} }
 	local zFrom = if first then w.safeZ - 22 else b.zStart - 6
 	local zTo = b.zEnd + 6
 	local count, lights = 0, 0
@@ -599,8 +677,8 @@ local function buildZone(map: Folder, i: number)
 	f.Parent = area
 end
 
--- Worlds whose reefs are switched on (all three: The Ocean, Cosmic Depths, Dream Rift).
-local WORLDS_ON = { [1] = true, [2] = true, [3] = true }
+-- Worlds whose reefs are switched on (all of them).
+local WORLDS_ON = { [1] = true, [2] = true, [3] = true, [4] = true }
 
 -- Builds the reefs for every zone. Safe to call again (skips zones already built).
 function Reefs.ensure(map: Folder)

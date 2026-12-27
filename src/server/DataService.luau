@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
+local FishSize = require(game.ReplicatedStorage.Shared.FishSize)
 
 local DataService = {}
 
@@ -36,7 +37,7 @@ local function defaultProfile()
 		tanks = Config.START_TANKS,
 		treadmill = 1,
 		tankContent = {}, -- hatcheries: ["1"] = {kind="clam", rarity=, variant=, placedAt=, world=, biome=?, skip=?, tut=?}
-		fish = {}, -- ["f12"] = {name=, mutation=, where="tank"|"inv"}
+		fish = {}, -- ["f12"] = {name=, mutation=, where="tank"|"inv", locked=?, size=?} (size: shared/FishSize; none = 1)
 		nextFish = 1,
 		bigTankLevel = 1,
 		invLevel = 1,
@@ -49,12 +50,16 @@ local function defaultProfile()
 		boatSkin = "Classic", -- boat skin on show (Config.BoatSkins)
 		boatSkinsOwned = {}, -- [skinId] = true (bought; pass skins come with the pass)
 		discovered = {}, -- [fishName] = true
+		biggest = {}, -- [fishName] = the biggest size ratio hatched (shared/FishSize)
 		potions = {}, -- [id] = expiry unix time
 		streak = 0,
 		bestStreak = 0,
 		escapes = 0,
 		tutorial = 1,
+		shopTour = {}, -- [stand id] = true: shops you have opened (shared/ShopTour); paid = tour gift given
 		rebirths = 0,
+		zonesDone = {}, -- ["3"] = true: brought an egg home from area 3 (opens The Lost Dimension; Config.worldUnlocked)
+		dimension = 0, -- The Lost Dimension's opening show: 1 = saw the gate open, 2 = saw the arrival (DimensionService)
 		lastOnline = 0,
 		passes = {}, -- [passKey] = true (Config.Store; refreshed from MarketplaceService on join)
 		gemsBought = 0, -- how many of `gems` came from Robux (cosmetics only; see Net.spendGems)
@@ -103,7 +108,7 @@ local function migrate(data)
 			if where == "tank" then
 				inTank += 1
 			end
-			data.fish[id] = { name = entry.name, mutation = entry.mutation, where = where }
+			data.fish[id] = { name = entry.name, mutation = entry.mutation, where = where, size = entry.size }
 			remap[key] = id
 			data.tankContent[key] = nil
 		end
@@ -115,6 +120,20 @@ local function migrate(data)
 		else
 			table.remove(data.equipped, i)
 		end
+	end
+	return data
+end
+
+-- Saved sizes are multiplied into income: anything that isn't a sane number is taken off (= size 1).
+local function checkSizes(data)
+	for _, f in data.fish do
+		f.size = FishSize.clean(f.size)
+	end
+	if type(data.biggest) ~= "table" then
+		data.biggest = {}
+	end
+	for name, ratio in data.biggest do
+		data.biggest[name] = FishSize.clean(ratio)
 	end
 	return data
 end
@@ -189,7 +208,7 @@ local function load(player: Player)
 	if not player.Parent then
 		return
 	end
-	local profile = migrate(reconcile(if type(data) == "table" then data else defaultProfile()))
+	local profile = checkSizes(migrate(reconcile(if type(data) == "table" then data else defaultProfile())))
 	profile._noSave = noSave
 	profiles[player] = profile
 	for _, cb in loadedCallbacks do

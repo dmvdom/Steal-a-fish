@@ -217,7 +217,11 @@ Net.Step.OnServerEvent:Connect(function(player)
 	end
 	for i, biome in Config.Biomes do
 		if i > 1 and before < biome.recSpeed and profile.speed >= biome.recSpeed then
-			local reward = 25 * i * i
+			if Config.Worlds[biome.world].needs and not Config.worldUnlocked(profile, biome.world) then
+				continue -- The Lost Dimension stays a secret until it is open
+			end
+			-- its areas come last in the list, so they get their own (much smaller) reward
+			local reward = if biome.world == 4 then 50 + 30 * biome.indexInWorld else 25 * i * i
 			profile.gems += reward
 			Net.notify(player, "+" .. reward .. " Seashells - You can now outrun the guardians of " .. biome.name .. "!", biome.accent, "big")
 		end

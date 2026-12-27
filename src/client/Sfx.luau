@@ -404,7 +404,8 @@ task.spawn(function()
 	end)
 end)
 task.spawn(function()
-	local names = { start = "alarm", escaped = "escape", caught = "caught" }
+	-- ("caught" plays on the hit itself, from client/MobAttack)
+	local names = { start = "alarm", escaped = "escape" }
 	Store.Remotes:WaitForChild("Chase").OnClientEvent:Connect(function(kind: any)
 		if type(kind) == "string" and names[kind] then
 			Sfx.play(names[kind], { volume = 0.8 })

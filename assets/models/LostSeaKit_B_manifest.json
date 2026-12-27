@@ -1,0 +1,2076 @@
+{
+ "version": 1,
+ "models": {
+  "Temple": {
+   "bboxMin": [
+    -26.6618,
+    -1.0,
+    -23.2987
+   ],
+   "bboxMax": [
+    27.4383,
+    37.1809,
+    19.0
+   ],
+   "parts": {
+    "Marble": {
+     "color": [
+      242,
+      236,
+      220
+     ],
+     "material": "Marble",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 918
+    },
+    "Trim": {
+     "color": [
+      204,
+      192,
+      170
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 1216
+    },
+    "Roof": {
+     "color": [
+      48,
+      84,
+      168
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 632
+    },
+    "Gold": {
+     "color": [
+      255,
+      196,
+      60
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1032
+    },
+    "Weed": {
+     "color": [
+      62,
+      134,
+      84
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 162
+    },
+    "Coral": {
+     "color": [
+      242,
+      104,
+      104
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 224
+    },
+    "GlowAltar": {
+     "color": [
+      255,
+      170,
+      30
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 288
+    }
+   },
+   "id": "Temple",
+   "note": "Ruined sea temple: sail straight through along Z. Right back corner and half the roof have fallen.",
+   "zone": "SunkenCity",
+   "clear": [
+    14,
+    18
+   ],
+   "glow": {
+    "parts": [
+     "GlowAltar"
+    ],
+    "color": [
+     255,
+     170,
+     60
+    ]
+   }
+  },
+  "CityGate": {
+   "bboxMin": [
+    -22.6753,
+    -1.0,
+    -6.4715
+   ],
+   "bboxMax": [
+    24.3917,
+    32.4529,
+    5.0
+   ],
+   "parts": {
+    "Marble": {
+     "color": [
+      242,
+      236,
+      220
+     ],
+     "material": "Marble",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 736
+    },
+    "Trim": {
+     "color": [
+      204,
+      192,
+      170
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 628
+    },
+    "Gold": {
+     "color": [
+      255,
+      196,
+      60
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1392
+    },
+    "Lapis": {
+     "color": [
+      48,
+      84,
+      168
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 84
+    },
+    "Weed": {
+     "color": [
+      62,
+      134,
+      84
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 150
+    },
+    "Coral": {
+     "color": [
+      242,
+      104,
+      104
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 240
+    }
+   },
+   "id": "CityGate",
+   "note": "City gate with a round arch and gold reliefs: sail through along Z.",
+   "zone": "SunkenCity",
+   "clear": [
+    18,
+    20
+   ]
+  },
+  "SeaKingStatue": {
+   "bboxMin": [
+    -8.847,
+    -1.0,
+    -6.5659
+   ],
+   "bboxMax": [
+    8.847,
+    40.2,
+    6.5659
+   ],
+   "parts": {
+    "Marble": {
+     "color": [
+      242,
+      236,
+      220
+     ],
+     "material": "Marble",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 1895
+    },
+    "Trim": {
+     "color": [
+      204,
+      192,
+      170
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 732
+    },
+    "Gold": {
+     "color": [
+      255,
+      196,
+      60
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1316
+    },
+    "Dark": {
+     "color": [
+      34,
+      54,
+      104
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 118
+    },
+    "Coral": {
+     "color": [
+      242,
+      104,
+      104
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 224
+    },
+    "Weed": {
+     "color": [
+      62,
+      134,
+      84
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 120
+    }
+   },
+   "id": "SeaKingStatue",
+   "note": "Bearded sea king with a gold trident, his left arm broken off and lying beside him.",
+   "zone": "SunkenCity"
+  },
+  "Aqueduct": {
+   "bboxMin": [
+    -24.1439,
+    -1.0,
+    -4.3677
+   ],
+   "bboxMax": [
+    26.1116,
+    24.05,
+    4.2
+   ],
+   "parts": {
+    "Stone": {
+     "color": [
+      238,
+      228,
+      204
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 831
+    },
+    "Trim": {
+     "color": [
+      196,
+      178,
+      148
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 696
+    },
+    "Gold": {
+     "color": [
+      255,
+      196,
+      60
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 568
+    },
+    "Lapis": {
+     "color": [
+      48,
+      84,
+      168
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 84
+    },
+    "Weed": {
+     "color": [
+      62,
+      134,
+      84
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 170
+    },
+    "Coral": {
+     "color": [
+      242,
+      104,
+      104
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 256
+    }
+   },
+   "id": "Aqueduct",
+   "note": "Aqueduct with two big arches (each about 16 wide, 14.5 high) and a broken right end.",
+   "zone": "SunkenCity"
+  },
+  "GoldDome": {
+   "bboxMin": [
+    -11.914,
+    -1.0,
+    -11.7168
+   ],
+   "bboxMax": [
+    11.914,
+    18.1564,
+    11.7168
+   ],
+   "parts": {
+    "Gold": {
+     "color": [
+      255,
+      196,
+      60
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 314
+    },
+    "GoldRibs": {
+     "color": [
+      206,
+      140,
+      40
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 636
+    },
+    "Dark": {
+     "color": [
+      34,
+      54,
+      104
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 246
+    },
+    "Marble": {
+     "color": [
+      242,
+      236,
+      220
+     ],
+     "material": "Marble",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 351
+    },
+    "Sand": {
+     "color": [
+      214,
+      202,
+      176
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 350
+    },
+    "Coral": {
+     "color": [
+      242,
+      104,
+      104
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 176
+    },
+    "Weed": {
+     "color": [
+      62,
+      134,
+      84
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 90
+    }
+   },
+   "id": "GoldDome",
+   "note": "Fallen palace dome, tilted and half buried, with a few plates missing.",
+   "zone": "SunkenCity"
+  },
+  "Column": {
+   "bboxMin": [
+    -2.6984,
+    -1.0,
+    -2.7812
+   ],
+   "bboxMax": [
+    2.6984,
+    21.9,
+    2.7812
+   ],
+   "parts": {
+    "Marble": {
+     "color": [
+      242,
+      236,
+      220
+     ],
+     "material": "Marble",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 248
+    },
+    "Trim": {
+     "color": [
+      204,
+      192,
+      170
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 308
+    },
+    "Gold": {
+     "color": [
+      255,
+      196,
+      60
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 504
+    },
+    "Weed": {
+     "color": [
+      62,
+      134,
+      84
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 68
+    },
+    "Coral": {
+     "color": [
+      242,
+      104,
+      104
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 80
+    }
+   },
+   "id": "Column",
+   "note": "Standing marble column with a gold leaf capital and a kelp ribbon.",
+   "zone": "SunkenCity"
+  },
+  "BrokenColumn": {
+   "bboxMin": [
+    -2.9684,
+    -1.0,
+    -2.9962
+   ],
+   "bboxMax": [
+    2.9684,
+    11.4662,
+    2.9962
+   ],
+   "parts": {
+    "Marble": {
+     "color": [
+      242,
+      236,
+      220
+     ],
+     "material": "Marble",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 128
+    },
+    "Trim": {
+     "color": [
+      204,
+      192,
+      170
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 152
+    },
+    "Gold": {
+     "color": [
+      255,
+      196,
+      60
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 108
+    },
+    "Coral": {
+     "color": [
+      242,
+      104,
+      104
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 216
+    },
+    "Weed": {
+     "color": [
+      62,
+      134,
+      84
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 40
+    }
+   },
+   "id": "BrokenColumn",
+   "note": "Snapped marble column with coral growing out of the break.",
+   "zone": "SunkenCity"
+  },
+  "FallenColumn": {
+   "bboxMin": [
+    -11.2335,
+    -0.9091,
+    -3.3487
+   ],
+   "bboxMax": [
+    11.2335,
+    5.2921,
+    3.3487
+   ],
+   "parts": {
+    "Marble": {
+     "color": [
+      242,
+      236,
+      220
+     ],
+     "material": "Marble",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 320
+    },
+    "Trim": {
+     "color": [
+      204,
+      192,
+      170
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 76
+    },
+    "Gold": {
+     "color": [
+      255,
+      196,
+      60
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 168
+    },
+    "Coral": {
+     "color": [
+      242,
+      104,
+      104
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 178
+    },
+    "Weed": {
+     "color": [
+      62,
+      134,
+      84
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 120
+    }
+   },
+   "id": "FallenColumn",
+   "note": "Marble column lying on the sea floor in three pieces (along X).",
+   "zone": "SunkenCity"
+  },
+  "RuneObelisk": {
+   "bboxMin": [
+    -2.6428,
+    -1.0,
+    -2.7025
+   ],
+   "bboxMax": [
+    2.6428,
+    19.1,
+    2.7025
+   ],
+   "parts": {
+    "Lapis": {
+     "color": [
+      34,
+      54,
+      104
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 40
+    },
+    "Marble": {
+     "color": [
+      242,
+      236,
+      220
+     ],
+     "material": "Marble",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 88
+    },
+    "Gold": {
+     "color": [
+      255,
+      196,
+      60
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 100
+    },
+    "GlowRunes": {
+     "color": [
+      255,
+      170,
+      30
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1200
+    },
+    "Coral": {
+     "color": [
+      242,
+      104,
+      104
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 144
+    },
+    "Weed": {
+     "color": [
+      62,
+      134,
+      84
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 60
+    }
+   },
+   "id": "RuneObelisk",
+   "note": "Lapis obelisk with glowing sea runes on all four sides.",
+   "zone": "SunkenCity",
+   "glow": {
+    "parts": [
+     "GlowRunes"
+    ],
+    "color": [
+     255,
+     180,
+     60
+    ]
+   }
+  },
+  "Mosaic": {
+   "bboxMin": [
+    -11.9578,
+    -0.7,
+    -12.037
+   ],
+   "bboxMax": [
+    11.9578,
+    0.8113,
+    12.037
+   ],
+   "parts": {
+    "Base": {
+     "color": [
+      150,
+      140,
+      124
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 156
+    },
+    "TilesWhite": {
+     "color": [
+      242,
+      236,
+      220
+     ],
+     "material": "Marble",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 154
+    },
+    "TilesLapis": {
+     "color": [
+      48,
+      84,
+      168
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 191
+    },
+    "TilesTurquoise": {
+     "color": [
+      36,
+      168,
+      160
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 110
+    },
+    "TilesGold": {
+     "color": [
+      255,
+      196,
+      60
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 150
+    },
+    "TilesCoral": {
+     "color": [
+      244,
+      116,
+      92
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 130
+    }
+   },
+   "id": "Mosaic",
+   "note": "Round mosaic floor with a sea star; some tiles are missing.",
+   "zone": "SunkenCity"
+  },
+  "Amphoras": {
+   "bboxMin": [
+    -3.7058,
+    -0.5869,
+    -3.0591
+   ],
+   "bboxMax": [
+    3.7058,
+    4.971,
+    3.0591
+   ],
+   "parts": {
+    "Clay": {
+     "color": [
+      206,
+      110,
+      72
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 498
+    },
+    "Paint": {
+     "color": [
+      34,
+      54,
+      104
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 148
+    },
+    "Coins": {
+     "color": [
+      255,
+      196,
+      60
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 200
+    },
+    "Weed": {
+     "color": [
+      62,
+      134,
+      84
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 36
+    }
+   },
+   "id": "Amphoras",
+   "note": "Painted wine jars: one standing, one leaning, one broken with gold coins.",
+   "zone": "SunkenCity"
+  },
+  "GhostShip": {
+   "bboxMin": [
+    -33.0288,
+    -1.0,
+    -11.0094
+   ],
+   "bboxMax": [
+    33.0288,
+    47.5247,
+    11.0094
+   ],
+   "parts": {
+    "Hull": {
+     "color": [
+      124,
+      108,
+      92
+     ],
+     "material": "WoodPlanks",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 283
+    },
+    "HullDark": {
+     "color": [
+      62,
+      54,
+      56
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1001
+    },
+    "Timber": {
+     "color": [
+      158,
+      140,
+      116
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 851
+    },
+    "Sails": {
+     "color": [
+      196,
+      206,
+      190
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 540
+    },
+    "Trim": {
+     "color": [
+      164,
+      132,
+      66
+     ],
+     "material": "CorrodedMetal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 494
+    },
+    "Weed": {
+     "color": [
+      74,
+      122,
+      78
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 400
+    },
+    "GlowWindows": {
+     "color": [
+      40,
+      255,
+      120
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 330
+    }
+   },
+   "id": "GhostShip",
+   "note": "Listing ghost galleon: torn sails, a hole with glowing ribs, green windows. Bow points to -X.",
+   "zone": "GhostHarbor",
+   "glow": {
+    "parts": [
+     "GlowWindows"
+    ],
+    "color": [
+     60,
+     255,
+     130
+    ]
+   }
+  },
+  "LeaningLighthouse": {
+   "bboxMin": [
+    -9.2576,
+    -1.0,
+    -10.0297
+   ],
+   "bboxMax": [
+    9.2576,
+    44.9767,
+    10.0297
+   ],
+   "parts": {
+    "Wall": {
+     "color": [
+      206,
+      210,
+      196
+     ],
+     "material": "Concrete",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 156
+    },
+    "Bands": {
+     "color": [
+      164,
+      74,
+      62
+     ],
+     "material": "Concrete",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 180
+    },
+    "Rock": {
+     "color": [
+      92,
+      102,
+      106
+     ],
+     "material": "Rock",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 924
+    },
+    "Dark": {
+     "color": [
+      30,
+      34,
+      40
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 164
+    },
+    "Iron": {
+     "color": [
+      74,
+      78,
+      88
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 404
+    },
+    "Weed": {
+     "color": [
+      74,
+      122,
+      78
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 160
+    },
+    "GlowLamp": {
+     "color": [
+      40,
+      255,
+      120
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 112
+    }
+   },
+   "id": "LeaningLighthouse",
+   "note": "Cracked lighthouse whose top half has slipped; the ghost lamp still burns.",
+   "zone": "GhostHarbor",
+   "glow": {
+    "parts": [
+     "GlowLamp"
+    ],
+    "color": [
+     60,
+     255,
+     130
+    ]
+   }
+  },
+  "SkullRock": {
+   "bboxMin": [
+    -13.7208,
+    -1.0,
+    -13.8405
+   ],
+   "bboxMax": [
+    13.7208,
+    25.9833,
+    13.8405
+   ],
+   "parts": {
+    "Rock": {
+     "color": [
+      170,
+      178,
+      160
+     ],
+     "material": "Rock",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 1589
+    },
+    "Hollow": {
+     "color": [
+      30,
+      38,
+      38
+     ],
+     "material": "Rock",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 355
+    },
+    "Teeth": {
+     "color": [
+      214,
+      214,
+      186
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 144
+    },
+    "RockDark": {
+     "color": [
+      92,
+      102,
+      106
+     ],
+     "material": "Rock",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 1120
+    },
+    "Moss": {
+     "color": [
+      74,
+      122,
+      78
+     ],
+     "material": "Grass",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 152
+    },
+    "GlowEyes": {
+     "color": [
+      40,
+      255,
+      120
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 224
+    }
+   },
+   "id": "SkullRock",
+   "note": "Giant skull of rock with glowing eyes and a cave mouth full of teeth, looking to -Z.",
+   "zone": "GhostHarbor",
+   "glow": {
+    "parts": [
+     "GlowEyes"
+    ],
+    "color": [
+     60,
+     255,
+     130
+    ]
+   }
+  },
+  "GiantAnchor": {
+   "bboxMin": [
+    -7.7918,
+    -1.0,
+    -3.3625
+   ],
+   "bboxMax": [
+    7.7918,
+    21.6782,
+    3.3625
+   ],
+   "parts": {
+    "Rust": {
+     "color": [
+      150,
+      82,
+      52
+     ],
+     "material": "CorrodedMetal",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 460
+    },
+    "Iron": {
+     "color": [
+      74,
+      78,
+      88
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 976
+    },
+    "Stock": {
+     "color": [
+      124,
+      108,
+      92
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 88
+    },
+    "Barnacles": {
+     "color": [
+      206,
+      204,
+      180
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 100
+    },
+    "Weed": {
+     "color": [
+      74,
+      122,
+      78
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 100
+    },
+    "Rock": {
+     "color": [
+      92,
+      102,
+      106
+     ],
+     "material": "Rock",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 320
+    }
+   },
+   "id": "GiantAnchor",
+   "note": "Giant rusty anchor standing crooked in the sea floor, chain round its shank.",
+   "zone": "GhostHarbor"
+  },
+  "ChainArch": {
+   "bboxMin": [
+    -19.2966,
+    -1.0,
+    -3.9631
+   ],
+   "bboxMax": [
+    18.9007,
+    21.0303,
+    2.8494
+   ],
+   "parts": {
+    "Timber": {
+     "color": [
+      124,
+      108,
+      92
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 192
+    },
+    "TimberDark": {
+     "color": [
+      62,
+      54,
+      56
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 168
+    },
+    "Stone": {
+     "color": [
+      148,
+      158,
+      156
+     ],
+     "material": "Rock",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 176
+    },
+    "Iron": {
+     "color": [
+      74,
+      78,
+      88
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1192
+    },
+    "Rust": {
+     "color": [
+      150,
+      82,
+      52
+     ],
+     "material": "CorrodedMetal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1480
+    },
+    "Weed": {
+     "color": [
+      74,
+      122,
+      78
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 118
+    },
+    "GlowLanterns": {
+     "color": [
+      40,
+      255,
+      120
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 88
+    }
+   },
+   "id": "ChainArch",
+   "note": "Two mooring towers with huge drooping chains: sail underneath along Z.",
+   "zone": "GhostHarbor",
+   "clear": [
+    24,
+    12
+   ],
+   "glow": {
+    "parts": [
+     "GlowLanterns"
+    ],
+    "color": [
+     60,
+     255,
+     130
+    ]
+   }
+  },
+  "BrokenPier": {
+   "bboxMin": [
+    -16.4007,
+    -1.0,
+    -6.6706
+   ],
+   "bboxMax": [
+    16.4007,
+    12.6643,
+    6.6706
+   ],
+   "parts": {
+    "Piles": {
+     "color": [
+      98,
+      88,
+      84
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 604
+    },
+    "Planks": {
+     "color": [
+      124,
+      108,
+      92
+     ],
+     "material": "WoodPlanks",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 156
+    },
+    "PlanksPale": {
+     "color": [
+      158,
+      140,
+      116
+     ],
+     "material": "WoodPlanks",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 110
+    },
+    "Rope": {
+     "color": [
+      186,
+      164,
+      118
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 428
+    },
+    "Iron": {
+     "color": [
+      74,
+      78,
+      88
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 100
+    },
+    "Bone": {
+     "color": [
+      222,
+      226,
+      204
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 136
+    },
+    "Weed": {
+     "color": [
+      74,
+      122,
+      78
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 150
+    }
+   },
+   "id": "BrokenPier",
+   "note": "Broken wooden pier; somebody's fishing rod still has a (bony) bite.",
+   "zone": "GhostHarbor"
+  },
+  "Gravestones": {
+   "bboxMin": [
+    -6.2043,
+    -1.0,
+    -3.1984
+   ],
+   "bboxMax": [
+    6.2043,
+    5.7092,
+    3.1984
+   ],
+   "parts": {
+    "Stone": {
+     "color": [
+      148,
+      158,
+      156
+     ],
+     "material": "Rock",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 140
+    },
+    "StonePale": {
+     "color": [
+      176,
+      184,
+      176
+     ],
+     "material": "Rock",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 212
+    },
+    "Carving": {
+     "color": [
+      48,
+      56,
+      60
+     ],
+     "material": "Rock",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 164
+    },
+    "Dirt": {
+     "color": [
+      80,
+      72,
+      62
+     ],
+     "material": "Ground",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 160
+    },
+    "Moss": {
+     "color": [
+      74,
+      122,
+      78
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 86
+    },
+    "GlowCandles": {
+     "color": [
+      40,
+      255,
+      120
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 78
+    }
+   },
+   "id": "Gravestones",
+   "note": "Sailors' graves: fish-bone stone, stone anchor, ship's wheel and ghost candles.",
+   "zone": "GhostHarbor",
+   "glow": {
+    "parts": [
+     "GlowCandles"
+    ],
+    "color": [
+     60,
+     255,
+     130
+    ]
+   }
+  },
+  "GhostLantern": {
+   "bboxMin": [
+    -2.2209,
+    -1.0,
+    -1.6662
+   ],
+   "bboxMax": [
+    2.2209,
+    13.7031,
+    1.6662
+   ],
+   "parts": {
+    "Post": {
+     "color": [
+      124,
+      108,
+      92
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 72
+    },
+    "Iron": {
+     "color": [
+      74,
+      78,
+      88
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 306
+    },
+    "GlowLantern": {
+     "color": [
+      40,
+      255,
+      120
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 92
+    },
+    "Face": {
+     "color": [
+      16,
+      44,
+      32
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 60
+    },
+    "Rock": {
+     "color": [
+      92,
+      102,
+      106
+     ],
+     "material": "Rock",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 240
+    },
+    "Weed": {
+     "color": [
+      74,
+      122,
+      78
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 34
+    }
+   },
+   "id": "GhostLantern",
+   "note": "Crooked post with a ghost flame in a lantern; the flame has a face.",
+   "zone": "GhostHarbor",
+   "glow": {
+    "parts": [
+     "GlowLantern"
+    ],
+    "color": [
+     60,
+     255,
+     130
+    ]
+   }
+  },
+  "DeadCoral": {
+   "bboxMin": [
+    -7.666,
+    -1.0,
+    -6.5801
+   ],
+   "bboxMax": [
+    7.666,
+    17.4306,
+    6.5801
+   ],
+   "parts": {
+    "Branches": {
+     "color": [
+      52,
+      44,
+      60
+     ],
+     "material": "Rock",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1159
+    },
+    "Rock": {
+     "color": [
+      92,
+      102,
+      106
+     ],
+     "material": "Rock",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 40
+    },
+    "GlowTips": {
+     "color": [
+      40,
+      255,
+      120
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 400
+    },
+    "Weed": {
+     "color": [
+      96,
+      116,
+      92
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 40
+    }
+   },
+   "id": "DeadCoral",
+   "note": "Dead black coral with glowing tips.",
+   "zone": "GhostHarbor",
+   "glow": {
+    "parts": [
+     "GlowTips"
+    ],
+    "color": [
+     60,
+     255,
+     130
+    ]
+   }
+  },
+  "CannonPile": {
+   "bboxMin": [
+    -4.479,
+    -0.2814,
+    -4.3435
+   ],
+   "bboxMax": [
+    4.479,
+    4.0629,
+    4.3435
+   ],
+   "parts": {
+    "Iron": {
+     "color": [
+      88,
+      94,
+      106
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 325
+    },
+    "Rust": {
+     "color": [
+      150,
+      82,
+      52
+     ],
+     "material": "CorrodedMetal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 200
+    },
+    "Carriage": {
+     "color": [
+      124,
+      108,
+      92
+     ],
+     "material": "WoodPlanks",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 192
+    },
+    "Dark": {
+     "color": [
+      22,
+      24,
+      30
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "Weed": {
+     "color": [
+      74,
+      122,
+      78
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 58
+    }
+   },
+   "id": "CannonPile",
+   "note": "Fallen ship's cannon with a pile of cannonballs.",
+   "zone": "GhostHarbor"
+  }
+ }
+}

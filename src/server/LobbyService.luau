@@ -573,7 +573,7 @@ task.spawn(function()
 end)
 
 -- the hat comes back after a respawn
-Players.PlayerAdded:Connect(function(p)
+local function watchHat(p: Player)
 	p.CharacterAdded:Connect(function()
 		task.wait(1)
 		if hatOn == p then
@@ -581,7 +581,11 @@ Players.PlayerAdded:Connect(function(p)
 			setHat(p)
 		end
 	end)
-end)
+end
+Players.PlayerAdded:Connect(watchHat)
+for _, p in Players:GetPlayers() do -- joined while the map was still being built
+	watchHat(p)
+end
 
 LobbyService.sessionStolen = sessionStolen
 return LobbyService

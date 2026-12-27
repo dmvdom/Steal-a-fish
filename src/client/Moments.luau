@@ -3,13 +3,15 @@
 --   wake     a manga cut-in panel with the guardian's face and name (0.7 s, only across the middle)
 --   chase    letterbox bars, streaks and a heartbeat that grow as it gets closer
 --   escape   a freeze, a big ESCAPED! stamp, fireworks, Seashells flying to their counter
---   caught   jaws snap shut over a red impact frame, then a nudge to go and get the egg back
+--   caught   the guardian's own attack in the world (client/MobAttack), then a nudge to get the egg back
 --   base     coins fly off the cash pad, confetti on a new tycoon piece, rebirths, new boats
--- The alarm, escape and caught stings come from client/Sfx, which hears the same events.
+-- The alarm and escape stings come from client/Sfx, which hears the same events.
 -- Nothing here decides anything: it only listens (Remotes.Chase / Notify, Store, attributes, tags).
--- You keep full control the whole time: the camera is held for 0.1 s at most, and never in calm mode.
+-- You keep full control the whole time (the camera is held for 0.1 s at most, and never in calm mode),
+-- except while a guardian has you: about a second and a half.
 -- Studio test: set the attribute TestMoment on your player (client side) to "grab", "wake", "escaped",
--- "streak", "caught", "cash", "rebirth" or "boat" to see one on its own.
+-- "streak", "caught", "cash", "rebirth" or "boat" to see one on its own. "caught:Great White Shark" plays that
+-- guardian's attack with a copy of it next to you, "caught:Great White Shark:short" the quick version.
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
@@ -28,6 +30,7 @@ local Store = require(script.Parent.Store)
 local Impact = require(script.Parent.Impact)
 local Effects = require(script.Parent.Effects)
 local SeaFx = require(script.Parent.SeaFx)
+local MobAttack = require(script.Parent.MobAttack)
 
 local player = Players.LocalPlayer
 local Moments = {}
@@ -684,107 +687,13 @@ local function playEscape(shells: number, streak: number)
 	end
 end
 
--- two rows of teeth that snap shut from the top and bottom of the screen
-type Jaw = { frame: Frame, teeth: { Frame }, top: boolean }
-local jaws: { Jaw }? = nil
-local TEETH = 9
-local function getJaws(): { Jaw }
-	if jaws then
-		return jaws
+-- the guardian does its attack (client/MobAttack), then the hint
+local function playCaught(info: any)
+	music("duck", 0.3, 1.8)
+	if not MobAttack.play(info) then -- comes back when it is over
+		return
 	end
-	local list = {}
-	for _, top in { true, false } do
-		local f = Ui.new("Frame", {
-			Name = if top then "JawTop" else "JawBottom",
-			AnchorPoint = Vector2.new(0, if top then 1 else 0),
-			Size = UDim2.fromScale(1, 0.62),
-			BackgroundTransparency = 1,
-			Visible = false,
-			ZIndex = 80,
-			Parent = stage,
-		})
-		local teeth = {}
-		for _ = 1, TEETH + (if top then 0 else 1) do
-			local tooth = Ui.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Rotation = 45, BackgroundColor3 = PAPER, BorderSizePixel = 0, ZIndex = 80, Parent = f })
-			Ui.new("UIStroke", { Thickness = 5, Color = INK, Parent = tooth })
-			table.insert(teeth, tooth)
-		end
-		Ui.new("Frame", { Name = "Gum", Size = UDim2.fromScale(1, 1), BackgroundColor3 = rgb(74, 8, 28), BorderSizePixel = 0, ZIndex = 81, Parent = f })
-		table.insert(list, { frame = f, teeth = teeth, top = top })
-	end
-	jaws = list
-	return list
-end
-
-local jawRun = 0
-local function snapJaws()
-	jawRun += 1
-	local my = jawRun
-	local width = view().X
-	local side = width / TEETH / math.sqrt(2) -- a square on its corner, as wide as one tooth
-	for _, j in getJaws() do
-		for i, tooth in j.teeth do
-			tooth.Size = UDim2.fromOffset(side, side)
-			tooth.Position = UDim2.new((i - (if j.top then 0.5 else 1)) / TEETH, 0, if j.top then 1 else 0, 0)
-		end
-		j.frame.Position = UDim2.fromScale(0, if j.top then -0.12 else 1.12)
-		j.frame.Visible = true
-		tween(j.frame, 0.09, { Position = UDim2.fromScale(0, if j.top then 0.45 else 0.55) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-	end
-	task.delay(0.17, function()
-		if my ~= jawRun then
-			return
-		end
-		for _, j in getJaws() do
-			tween(j.frame, 0.22, { Position = UDim2.fromScale(0, if j.top then -0.15 else 1.15) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		end
-		task.wait(0.25)
-		if my == jawRun then
-			for _, j in getJaws() do
-				j.frame.Visible = false
-			end
-		end
-	end)
-end
-
--- the lost egg tumbles up off the carry bar and falls out of the screen
-local function dropEggIcon()
-	local size = view()
-	local s = 92 * screenScale()
-	local egg = Ui.icon({ Name = "LostEgg", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.84), Size = UDim2.fromOffset(s, s), ZIndex = 28, Parent = stage }, "🥚")
-	local side = if math.random() < 0.5 then -1 else 1
-	tween(egg, 1.15, { Rotation = side * 420 }, Enum.EasingStyle.Linear)
-	tween(egg, 0.4, { Position = UDim2.new(0.5, side * size.X * 0.06, 0.58, 0) })
-	task.delay(0.4, function()
-		tween(egg, 0.7, { Position = UDim2.new(0.5, side * size.X * 0.14, 1.12, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		task.wait(0.75)
-		egg:Destroy()
-	end)
-end
-
-local function playCaught()
-	local calm = Impact.calm()
-	local root = rootPart()
-	music("duck", 0.2, 1.6)
-	if root then
-		SeaFx.spark(root.Position, RED, 20, 16)
-		SeaFx.chunks(root.Position + Vector3.new(0, 2, 0), { PAPER, RED }, 22, 24)
-	end
-	if not calm then
-		snapJaws()
-		task.spawn(Impact.hitstop, nil, 0.08)
-	end
-	Impact.shake(1.7, 0.55)
-	flashGrade({ TintColor = rgb(255, 120, 120), Saturation = -0.35, Contrast = 0.2 }, 1.3)
-	-- starts as the teeth meet, so what shows when they open again is the red frame
-	task.delay(if calm then 0 else 0.08, function()
-		Impact.frames(stage, { color = rgb(214, 20, 48), count = 2, strength = 1.1, zIndex = 60 })
-	end)
-	task.wait(0.2)
-	stamp("main", "CHOMP!", { color = RED, y = 0.52, height = 150, hold = 0.75, tilt = 5 })
-	task.wait(0.2)
-	dropEggIcon()
-	task.wait(0.9)
+	task.wait(0.15)
 	if not hunt and not player:GetAttribute("Carrying") and not busy() then
 		stamp("main", "GO GET IT BACK!", { color = rgb(255, 170, 90), sub = "Your egg is still down there", y = 0.6, height = 78, hold = 1.8, tilt = 0 })
 	end
@@ -802,7 +711,7 @@ Store.Remotes:WaitForChild("Chase").OnClientEvent:Connect(function(kind: any, in
 		if kind == "escaped" then
 			playEscape(tonumber(info.gems) or 0, tonumber(info.streak) or 1)
 		elseif kind == "caught" then
-			playCaught()
+			playCaught(info)
 		end
 	end
 end)
@@ -994,7 +903,6 @@ if RunService:IsStudio() then
 		streak = function()
 			playEscape(25, 10)
 		end,
-		caught = playCaught,
 		cash = function()
 			playCash(120, true)
 		end,
@@ -1005,11 +913,40 @@ if RunService:IsStudio() then
 			playBoat(4)
 		end,
 	}
+	-- "caught", "caught:<species>" or "caught:<species>:short"
+	local function testCaught(name: string)
+		local root = rootPart()
+		local words = string.split(name, ":")
+		local species = if words[2] and words[2] ~= "" then words[2] else "Great White Shark"
+		if not root then
+			return
+		elseif not Mobs.Specs[species] then
+			warn("[Moments] no guardian is called", species)
+			return
+		end
+		local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+		look = if look.Magnitude > 0.1 then look.Unit else Vector3.zAxis
+		playCaught({
+			species = species,
+			copy = true,
+			short = words[3] == "short",
+			from = root.Position - look * 14, -- it comes from behind, as in a chase
+			egg = { rarity = "Legendary", variant = "Normal", world = 1 },
+			drop = root.Position + look * 9 - Vector3.new(0, 3, 0),
+		})
+	end
 	player:GetAttributeChangedSignal("TestMoment"):Connect(function()
-		local test = TESTS[tostring(player:GetAttribute("TestMoment"))]
+		local name = player:GetAttribute("TestMoment")
+		if type(name) ~= "string" then
+			return
+		end
+		local test = TESTS[name]
 		if test then
 			player:SetAttribute("TestMoment", nil)
 			test()
+		elseif name == "caught" or string.sub(name, 1, 7) == "caught:" then
+			player:SetAttribute("TestMoment", nil)
+			testCaught(name)
 		end
 	end)
 end

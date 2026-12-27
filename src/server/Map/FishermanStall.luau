@@ -36,6 +36,24 @@ local function fromKit(name: string, cf: CFrame, parent: Instance, kit: string?)
 	return m
 end
 
+Stall.fromKit = fromKit
+
+-- a talk prompt at `cf` (in front of a counter at chest height); `opens` = the window it opens
+function Stall.prompt(m: Instance, cf: CFrame, action: string, object: string, opens: string): ProximityPrompt
+	local anchor = D({ Name = "TalkAnchor", Size = Vector3.new(1, 1, 1), CFrame = cf, Transparency = 1, CanCollide = false, Parent = m })
+	anchor.CanQuery = false
+	anchor.CanTouch = false
+	local pp = Instance.new("ProximityPrompt")
+	pp.ActionText = action
+	pp.ObjectText = object
+	pp.MaxActivationDistance = 12
+	pp.RequiresLineOfSight = false
+	pp.HoldDuration = 0
+	pp:SetAttribute("Opens", opens)
+	pp.Parent = anchor
+	return pp
+end
+
 local function signText(part: BasePart, face: Enum.NormalId?)
 	local g = Instance.new("SurfaceGui")
 	g.Face = face or Enum.NormalId.Front
@@ -113,17 +131,7 @@ function Stall.ensure(square: Instance, deckY: number): Model
 		partMan(man :: Model, manAt)
 	end
 	-- the prompt: in front of the counter at chest height, so you talk to him across it
-	local anchor = D({ Name = "TalkAnchor", Size = Vector3.new(1, 1, 1), CFrame = base * CFrame.new(0, 4, -DEPTH / 2 - 0.5), Transparency = 1, CanCollide = false, Parent = m })
-	anchor.CanQuery = false
-	anchor.CanTouch = false
-	local pp = Instance.new("ProximityPrompt")
-	pp.ActionText = "Talk"
-	pp.ObjectText = "Old Barnacle"
-	pp.MaxActivationDistance = 12
-	pp.RequiresLineOfSight = false
-	pp.HoldDuration = 0
-	pp:SetAttribute("Opens", "Fisherman")
-	pp.Parent = anchor
+	Stall.prompt(m, base * CFrame.new(0, 4, -DEPTH / 2 - 0.5), "Talk", "Old Barnacle", "Fisherman")
 	-- his name over his hat
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "NameTag"

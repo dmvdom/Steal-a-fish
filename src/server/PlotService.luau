@@ -9,6 +9,7 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Format = require(Shared.Format)
 local FishBuilder = require(Shared.FishBuilder)
+local FishSize = require(Shared.FishSize)
 local ClamBuilder = require(Shared.ClamBuilder)
 local DataService = require(script.Parent.DataService)
 local Net = require(script.Parent.Net)
@@ -244,13 +245,13 @@ renderOpen = function(tank: Model, plot: Model, n: number, profile)
 	local scaleH, scaleV = tankScaleFor(if locked then nil else entry)
 	resizeTank(tank, scaleH, scaleV)
 	if glass then
-		glass.Transparency = if locked then 0.75 else 0.55
+		glass.Transparency = if locked then 0.6 else 0.78
 		glass.Color = if locked then Color3.fromRGB(90, 90, 110) else Color3.fromRGB(140, 220, 255)
 		if entry and entry.kind == "fish" then
 			local fishSpec = Config.FishByName[entry.name]
 			if fishSpec and Config.gradeTier(fishSpec.rarity, entry.mutation) >= 2 then
 				glass.Color = Config.gradeColor(fishSpec.rarity, entry.mutation):Lerp(Color3.new(1, 1, 1), 0.35)
-				glass.Transparency = 0.45
+				glass.Transparency = 0.7
 			end
 		end
 	end
@@ -290,6 +291,12 @@ renderOpen = function(tank: Model, plot: Model, n: number, profile)
 	elseif entry.kind == "clam" then
 		setContentModel(plot, n, "clam:" .. entry.rarity .. entry.variant .. (entry.world or 1), function()
 			local m = ClamBuilder.build(entry.rarity, entry.variant, 1.1 * scaleH, false, entry.world)
+			-- tall eggs shrink a little, so they have room to hop under the lid (client/EggLife)
+			local _, box = m:GetBoundingBox()
+			local high = box.Y - 0.5 -- (the Root sticks out half a stud below the egg)
+			if high > 5.9 * scaleV then
+				m:ScaleTo(m:GetScale() * 5.9 * scaleV / high)
+			end
 			m:SetAttribute("OffsetY", -2.7 * scaleV)
 			return m
 		end)
@@ -353,11 +360,11 @@ function PlotService.refreshBigTank(plot: Model, profile)
 	if profile then
 		for id, f in profile.fish do
 			if f.where == "tank" then
-				table.insert(list, { id = id, n = f.name, m = f.mutation })
+				table.insert(list, { id = id, n = f.name, m = f.mutation, s = f.size })
 			end
 		end
 		table.sort(list, function(a, b)
-			return Net.fishIncome({ name = a.n, mutation = a.m }) > Net.fishIncome({ name = b.n, mutation = b.m })
+			return Net.fishIncome(profile.fish[a.id]) > Net.fishIncome(profile.fish[b.id])
 		end)
 	end
 	plot:SetAttribute("TankFish", HttpService:JSONEncode(list))
@@ -396,7 +403,7 @@ function PlotService.refreshFollowers(player: Player)
 		local entry = profile.fish[id]
 		if entry and FOLLOW_OFFSETS[i] then
 			local m = FishBuilder.build(entry.name, entry.mutation)
-			fitModel(m, 3)
+			fitModel(m, FishSize.followStuds(entry.name, entry.size))
 			CollectionService:AddTag(m, "FollowerFish")
 			local root = m.PrimaryPart :: BasePart
 			root.Anchored = false
@@ -457,6 +464,36 @@ local function variantLuck(variant: string): number
 		end
 	end
 	return 1
+end
+
+-- What the client's reveal shows for one hatched fish. `clam` = the egg's rarity. Call it before the
+-- fish counts as discovered. The Debug "roll" uses it too, so test shows match real ones.
+function PlotService.rollInfo(profile, fishName: string, mutation: string, size: number, clam: string, clamWorld: number, luck: number)
+	local spec = Config.FishByName[fishName]
+	local sizeTier = FishSize.tier(size)
+	return {
+		fish = fishName,
+		rarity = spec.rarity,
+		chance = Config.fishChance(clam, fishName),
+		mutation = mutation,
+		mutationOdds = Config.mutation(mutation).odds,
+		luck = luck,
+		clam = clam,
+		clamWorld = clamWorld,
+		isNew = not profile.discovered[fishName],
+		income = Net.fishIncome({ name = fishName, mutation = mutation, size = size }),
+		size = size,
+		kg = FishSize.kg(fishName, size),
+		sizeMult = sizeTier.mult,
+		sizeOdds = if sizeTier.index > 0 then sizeTier.odds else nil, -- 1 in N
+		isRecord = Net.isRecord(profile, fishName, size),
+	}
+end
+
+-- Studio testing: the next real hatch of this player gets this size.
+local nextSize: { [Player]: number } = {}
+function PlotService.debugNextSize(player: Player, size: number?)
+	nextSize[player] = size
 end
 
 ---------------------------------------------------------------------------
@@ -539,24 +576,18 @@ local function onTankPrompt(player: Player, plot: Model, n: number)
 		end
 		local fishName = rollFish(entry.rarity, entry.world or 1)
 		local mutation = rollMutation(luck)
+		local size = nextSize[player] or FishSize.roll(rng)
+		nextSize[player] = nil
+		local sizeTier = FishSize.tier(size)
 		local spec = Config.FishByName[fishName]
-		local _, where = Net.addFish(profile, fishName, mutation)
+		local _, where = Net.addFish(profile, fishName, mutation, size)
 		profile.tankContent[key] = nil -- the hatchery is free again
-		local isNew = not profile.discovered[fishName]
+		local info = PlotService.rollInfo(profile, fishName, mutation, size, entry.rarity, entry.world or 1, luck)
+		info.where = where
+		info.clamVariant = entry.variant -- Golden and Diamond eggs keep their colours while they hatch
+		Net.noteBiggest(profile, fishName, size)
 		profile.discovered[fishName] = true
-		Net.Roll:FireClient(player, {
-			fish = fishName,
-			rarity = spec.rarity,
-			chance = Config.fishChance(entry.rarity, fishName),
-			mutation = mutation,
-			mutationOdds = Config.mutation(mutation).odds,
-			luck = luck,
-			clam = entry.rarity,
-			clamWorld = entry.world or 1,
-			isNew = isNew,
-			income = Net.fishIncome({ name = fishName, mutation = mutation }),
-			where = where,
-		})
+		Net.Roll:FireClient(player, info)
 		task.delay(4, function()
 			if where == "tank" then
 				Net.notify(player, fishName .. " swam into your Big Tank!", Color3.fromRGB(120, 220, 255))
@@ -564,18 +595,22 @@ local function onTankPrompt(player: Player, plot: Model, n: number)
 				Net.notify(player, "Big Tank full - " .. fishName .. " went to your inventory", Color3.fromRGB(255, 200, 80))
 			end
 		end)
+		-- Titanic and World-Eater fish are news whatever their rarity
 		local tier = Config.gradeTier(spec.rarity, mutation)
+		local sizeNews = if sizeTier.index >= 5 then 4 elseif sizeTier.index >= 4 then 3 else 0
+		local color = if sizeNews > tier then sizeTier.top else Config.gradeColor(spec.rarity, mutation)
+		tier = math.max(tier, sizeNews)
 		if tier >= 2 then
 			-- light pillar + pixel burst over the tank that everyone can see
 			local anchor = (tankOf(plot, n) :: Model):FindFirstChild("Anchor") :: BasePart
-			local color = Config.gradeColor(spec.rarity, mutation)
 			task.delay(if tier >= 3 then 3.5 else 2.2, function()
 				Net.Fx:FireAllClients("hatch", anchor.Position, color, tier)
 			end)
 			local prefix = if mutation ~= "Normal" then mutation .. " " else ""
 			local style = if tier >= 4 then "banner" else "global"
 			local rare = Config.rarityIndex(spec.rarity) >= Config.rarityIndex("Legendary")
-			local what = (if rare then string.upper(spec.rarity) .. " " else "") .. prefix .. fishName
+			local big = if sizeTier.index >= 3 then sizeTier.shout .. " " else ""
+			local what = big .. (if rare then string.upper(spec.rarity) .. " " else "") .. prefix .. fishName
 			local article = if what:match("^[AEIOUaeiou]") then "an " else "a "
 			-- lands as the hatcher's reveal finishes, so it doesn't spoil their own roll
 			task.delay(if tier >= 3 then 5 else 3.5, function()
@@ -727,24 +762,30 @@ function PlotService.sell(player: Player, id: string)
 	Net.dirty(player)
 end
 
--- Sells every fish that matches `filter` (equipped fish are never sold in bulk).
-function PlotService.sellWhere(player: Player, filter: (any) -> boolean)
+-- Sells every fish that matches `filter` (equipped fish are never sold in bulk). keepBig: fish of
+-- size Big or more stay, and the message says so.
+function PlotService.sellWhere(player: Player, filter: (any) -> boolean, keepBig: boolean?)
 	local profile = DataService.get(player)
 	if not profile then
 		return
 	end
-	local total, count = 0, 0
+	local total, count, kept = 0, 0, 0
 	for id, f in profile.fish do
 		if not f.locked and not table.find(profile.equipped, id) and filter(f) then
-			total += sellOne(profile, id)
-			count += 1
+			if keepBig and FishSize.tier(f.size).index > 0 then
+				kept += 1
+			else
+				total += sellOne(profile, id)
+				count += 1
+			end
 		end
 	end
 	if count == 0 then
-		Net.notify(player, "Nothing to sell", Color3.fromRGB(255, 200, 80))
+		Net.notify(player, if kept > 0 then "Only big fish left! Sell those one by one" else "Nothing to sell", Color3.fromRGB(255, 200, 80))
 		return
 	end
-	Net.notify(player, string.format("Sold %d fish for %s", count, Format.cash(total)), Color3.fromRGB(120, 255, 140), "cash")
+	local note = if kept > 0 then string.format(" (kept %d big)", kept) else ""
+	Net.notify(player, string.format("Sold %d fish for %s%s", count, Format.cash(total), note), Color3.fromRGB(120, 255, 140), "cash")
 	PlotService.renderAll(player)
 	Net.dirty(player)
 end
@@ -835,23 +876,26 @@ function PlotService.unseat(character: Model)
 	task.wait(0.25) -- let the client see it stood up, or it can snap back (same as handlers.Home)
 end
 
-function PlotService.teleportHome(player: Player)
+-- returns where it put you (nil = it couldn't)
+function PlotService.teleportHome(player: Player): Vector3?
 	local plot = plotOf[player]
 	local character = player.Character
 	if not plot then
 		Net.notify(player, "Claim a base first!", Color3.fromRGB(255, 200, 80))
-		return
+		return nil
 	end
 	if not character then
-		return
+		return nil
 	end
 	local spawn = plot:FindFirstChild("Spawn") :: BasePart?
 	if spawn then
 		PlotService.unseat(character)
 		if character.Parent then
 			character:PivotTo(spawn.CFrame + Vector3.new(0, 3, 0))
+			return spawn.Position
 		end
 	end
+	return nil
 end
 
 ---------------------------------------------------------------------------
@@ -1128,6 +1172,7 @@ DataService.onLoaded(function(player, profile)
 end)
 
 Players.PlayerRemoving:Connect(function(player)
+	nextSize[player] = nil
 	local plot = plotOf[player]
 	if not plot then
 		return
@@ -1196,6 +1241,7 @@ end
 -- Wire every tank prompt once. (Clients open the Big Tank / Sell menus from these prompts.)
 for _, plot in plotsFolder:GetChildren() do
 	if plot:IsA("Model") then
+		task.wait() -- one base per frame: see the note in init.server
 		ensureBonusSpots(plot)
 		BigTank.ensure(plot)
 		local big = plot:FindFirstChild("BigTank")

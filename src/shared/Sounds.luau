@@ -68,6 +68,19 @@ Sounds.Music = {
 		-- glitchy and gliding: the rift is a broken dream
 		{ id = 1844085832, title = "Glitch and Glide", length = 184.3, from = 0, to = 179, gain = 1.04 },
 	},
+	-- The Lost Dimension, from Dragonbone Beach to the Sunken City: setting out for an old, unknown coast
+	world4 = {
+		-- "Nordic atmosphere with drum beat and nyckelharpa melody. Set your sails!"
+		{ id = 9038839160, title = "Sail With Odin", length = 167.4, from = 1.5, to = 160, gain = 0.92 },
+		{ id = 1846523349, title = "Mystery of Atlantis", length = 164.3, from = 0, to = 158, gain = 0.92 },
+	},
+	-- the far half: Ghost Harbor, Thunder Reef, Dragon's Deep
+	world4Deep = {
+		-- "mysterious sounds, slightly eerie and unreal": an underwater dreamworld full of beauty and danger
+		{ id = 1847183157, title = "Atlantis Mystery", length = 202.4, from = 0, to = 196, gain = 1.6 },
+		-- "rousing, mysterious, determined": dark synth pulses and low strings
+		{ id = 9044551612, title = "Endless Ravine", length = 135.3, from = 0, to = 128, gain = 0.79 },
+	},
 	-- a guardian is after you: fast from the first beat (chases last 10 to 40 seconds)
 	chase = {
 		-- steady, driving, no slow intro
@@ -325,6 +338,34 @@ Sounds.Effects = {
 		gap = 0.05,
 		cuts = { "riser" },
 	},
+	-- far-off thunder in Thunder Reef
+	thunder = {
+		layers = { { ids = 9120016037, from = 0.3, to = 5.6, volume = 1.1, pitch = 0.92 } },
+		vary = 0.06,
+		cap = 1,
+		gap = 2,
+	},
+	-- The Lost Dimension's opening show (client/Dimension)
+	rumble = { -- stone grinding awake; swells for four seconds, then holds
+		layers = { { ids = 9118576994, from = 1.0, to = 9.6, volume = 1.7, pitch = 0.9 } },
+		cap = 1,
+		gap = 1,
+	},
+	starship = {
+		layers = { { ids = 9119418472, from = 1.7, to = 4.2, volume = 1.3 } },
+		vary = 0.08,
+		cap = 2,
+		gap = 0.2,
+	},
+	roar = {
+		layers = {
+			{ ids = 9125471073, from = 0, to = 2, volume = 3, pitch = 0.62 },
+			{ ids = 9114628620, from = 0, to = 2.3, volume = 1.6, pitch = 0.7 },
+			{ ids = 9118576994, from = 4.4, to = 6.4, volume = 0.9, pitch = 0.8 },
+		},
+		cap = 1,
+		gap = 1,
+	},
 	boom = {
 		layers = {
 			{ ids = 9126102254, from = 0, to = 3.4, volume = 0.55 },
@@ -375,6 +416,57 @@ Sounds.Effects = {
 		},
 		cap = 1,
 		gap = 1,
+	},
+	-- what the guardians do to you (client/MobAttack); each plays together with "caught"
+	chomp = {
+		layers = {
+			{ ids = 9113660664, from = 0.034, to = 0.4, volume = 0.5, pitch = 0.95 }, -- big dry crunch
+			{ ids = BEEFY, from = 0.018, to = 0.4, volume = 0.45, pitch = 0.95 },
+		},
+		vary = 0.04,
+		cap = 1,
+		gap = 0.1,
+	},
+	gulp = {
+		layers = {
+			{ ids = POP, from = 0.142, to = 0.4, volume = 1, pitch = 0.5 },
+			{ ids = 9120310416, from = 0.045, to = 0.5, volume = 0.9, pitch = 0.6, delay = 0.12 },
+			{ ids = THUMP, from = 0.04, to = 0.5, volume = 1 },
+		},
+		vary = 0.04,
+		cap = 1,
+		gap = 0.1,
+	},
+	snip = {
+		layers = {
+			{ ids = 9113959737, from = 0.172, to = 0.36, volume = 1.4, pitch = 1.5 },
+			{ ids = 9119717523, from = 0, to = 0.12, volume = 0.7, pitch = 1.5, delay = 0.05 },
+		},
+		vary = 0.05,
+		cap = 2,
+		gap = 0.05,
+	},
+	zap = {
+		-- a crackle of short buzzes, each at another height
+		layers = {
+			{ ids = 9113085764, from = 0, to = 0.1, volume = 0.7, pitch = 1.7 },
+			{ ids = 9113085764, from = 0, to = 0.1, volume = 0.6, pitch = 1.35, delay = 0.08 },
+			{ ids = 9113085764, from = 0, to = 0.14, volume = 0.6, pitch = 1.85, delay = 0.17 },
+			{ ids = 9113085764, from = 0, to = 0.16, volume = 0.5, pitch = 1.5, delay = 0.28 },
+			{ ids = THUMP, from = 0.04, to = 0.5, volume = 0.9 },
+		},
+		cap = 1,
+		gap = 0.2,
+	},
+	bonk = {
+		layers = {
+			{ ids = 9120885468, from = 0, to = 0.3, volume = 1, pitch = 1.35 }, -- hollow wood
+			{ ids = PING, from = 0.105, to = 0.5, volume = 0.35, pitch = 0.7 },
+			{ ids = BEEFY, from = 0.018, to = 0.4, volume = 0.35, pitch = 1.05 },
+		},
+		vary = 0.05,
+		cap = 1,
+		gap = 0.1,
 	},
 	escape = {
 		layers = {

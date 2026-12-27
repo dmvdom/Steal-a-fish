@@ -1,11 +1,15 @@
 -- Mini-games on the Mini-Game Island (map: Map/MiniGameIsland, layout: shared/MGLayout).
 --   * Five zones, each with a queue pad. Stand on it: a countdown starts, everyone on the pad
 --     when it ends plays. Zones run independently, so several games can go at once.
+--   * A round: "intro" (cutscene) -> "start" (3-2-1-GO) -> the game -> "finale" -> "results" (podium)
+--     -> "ended" + "gift". Everyone is held still and safe while a cutscene has their camera.
 --   * In a game everyone runs at the same speed; power-ups (Powerups.luau) spawn in the arena.
 --   * Afterwards the top three stand on the podium, then everyone gets a random gift
 --     (Gifts.luau: cash, gems or an egg, tier from how well they did).
 --   * Every few minutes one zone is "featured": double gifts + an invite for everyone.
--- Each game is a module in Games/ with run(round) -> results (best first).
+-- Each game is a module in Games/ with run(round) -> results (best first). It may set
+-- round.finale = { won = bool?, reason = string?, pos = Vector3? } for the finale scene, and have
+-- introInfo(round) -> extra fields for the "intro" event (its `key` = remembered separately).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -35,6 +39,13 @@ local GAMES = {
 
 local rng = Random.new()
 local hrpOf = Powerups.hrp
+
+local COUNTDOWN = 3 -- 3-2-1-GO on the client
+local FINALE = 2.4
+local PODIUM = 7
+local INTRO, BOSS_INTRO, SHORT_INTRO = 6, 8, 2.5
+-- which intros each player has watched in this server
+local seenIntro: { [Player]: { [string]: boolean } } = {}
 
 -- build the island (also safe when the place already has it)
 local mapFolder = workspace:WaitForChild("Map")
@@ -128,7 +139,9 @@ local function setLabel(z: ZoneState)
 	end
 	local name = MG.games[z.id].name
 	local star = if z.featured then "\n2X GIFTS!" else ""
-	if z.status == "running" and z.round then
+	if z.status == "running" and z.round and not z.round.playing then
+		z.label.Text = string.format("%s\n%s", string.upper(name), if z.round.ended then "FINISHED!" else "GET READY...") .. star
+	elseif z.status == "running" and z.round then
 		local left = math.max(0, math.ceil(z.round.duration - (os.clock() - z.round.t0)))
 		z.label.Text = string.format("%s\nIN PROGRESS  %ds", string.upper(name), left) .. star
 	elseif z.status == "countdown" then
@@ -165,9 +178,17 @@ end
 local Round = {}
 Round.__index = Round
 
+-- every event says which game it is from (g), so clients can tell rounds apart
+local function stamped(self, info: any): any
+	local copy = if type(info) == "table" then table.clone(info) else {}
+	copy.g = self.id
+	return copy
+end
+
 function Round:fire(kind: string, info: any)
+	info = stamped(self, info)
 	for _, p in self.players do
-		if p.Parent then
+		if p.Parent and not self.left[p] then
 			Net.MiniGame:FireClient(p, kind, info)
 		end
 	end
@@ -175,6 +196,7 @@ end
 
 -- Everyone near the arena (players + spectators in the lobby) sees world effects.
 function Round:fireNear(kind: string, info: any)
+	info = stamped(self, info)
 	local centre = self.zone.arena.Position
 	for _, p in Players:GetPlayers() do
 		local hrp = hrpOf(p)
@@ -198,6 +220,22 @@ function Round:activeCount(): number
 	return n
 end
 
+-- Hold someone perfectly still (cutscenes): no walking, falling, belts or pushes.
+function Round:hold(p: Player, on: boolean)
+	if on == (self.held[p] ~= nil) then
+		return
+	end
+	local root = if on then hrpOf(p) else self.held[p]
+	self.held[p] = if on then root else nil
+	if root and root.Parent then
+		if on then
+			root.AssemblyLinearVelocity = Vector3.zero
+			root.AssemblyAngularVelocity = Vector3.zero
+		end
+		root.Anchored = on
+	end
+end
+
 function Round:respawn(p: Player, cf: CFrame)
 	teleport(p, cf)
 end
@@ -212,9 +250,9 @@ function Round:eliminate(p: Player, text: string?)
 	if text then
 		Net.notify(p, text, Color3.fromRGB(255, 120, 110), "big")
 	end
-	Net.MiniGame:FireClient(p, "out", {})
+	Net.MiniGame:FireClient(p, "out", { g = self.id })
 	task.delay(1.2, function()
-		if p.Parent and not self.ended then
+		if p.Parent and not self.ended and not self.left[p] then
 			Powerups.emote(p, nil)
 			teleport(p, self.zone.exit * CFrame.new(rng:NextNumber(-8, 8), 0, rng:NextNumber(-3, 3)))
 			p:SetAttribute("Frozen", nil)
@@ -231,6 +269,7 @@ function Round:leave(p: Player)
 	if self.left[p] then
 		return
 	end
+	self:hold(p, false)
 	self.left[p] = true
 	self.active[p] = false
 	self.outAt[p] = self.outAt[p] or (os.clock() - self.t0)
@@ -241,6 +280,28 @@ function Round:leave(p: Player)
 		Net.MiniGame:FireClient(p, "ended", {})
 		SpeedService.refresh(p)
 	end
+end
+
+-- The game itself is over and they reset, or went away, before the podium was done: let them go,
+-- but the gift they earned still comes.
+function Round:release(p: Player)
+	if self.left[p] or self.gone[p] then
+		return
+	end
+	self:hold(p, false)
+	self.gone[p] = true
+	p:SetAttribute("InMiniGame", nil)
+	Powerups.clearPlayer(p)
+	Powerups.emote(p, nil)
+	if p.Parent then
+		Net.MiniGame:FireClient(p, "ended", {})
+		SpeedService.refresh(p)
+	end
+end
+
+-- still here for the show
+function Round:here(p: Player): boolean
+	return p.Parent ~= nil and not self.left[p] and not self.gone[p]
 end
 
 -- A random point on the arena floor (radius fraction lo..hi of the arena).
@@ -262,9 +323,153 @@ end
 local function rankRows(results)
 	local rows = {}
 	for i, r in results do
-		table.insert(rows, { rank = i, name = r.player.DisplayName, value = r.text or tostring(r.value), tier = r.tier })
+		table.insert(rows, { rank = i, name = r.player.DisplayName, value = r.text or tostring(r.value), tier = r.tier, userId = r.player.UserId })
 	end
 	return rows
+end
+
+-- Long the first time someone meets a game, short once everybody knows it.
+local function playIntro(round, game_)
+	local extra: any = nil
+	if game_.introInfo then
+		local ok, result = pcall(game_.introInfo, round)
+		extra = if ok and type(result) == "table" then result else nil
+		if not ok then
+			warn("[MiniGame] " .. round.id .. " introInfo:", result)
+		end
+	end
+	local key = round.id .. ":" .. tostring(extra and extra.key or "")
+	local short = true
+	local ids = {}
+	for _, p in round.players do
+		if round.active[p] then
+			table.insert(ids, p.UserId)
+			local seen = seenIntro[p]
+			if not seen then
+				seen = {}
+				seenIntro[p] = seen
+			end
+			if not seen[key] then
+				short = false
+				seen[key] = true
+			end
+		end
+	end
+	local seconds = if short then SHORT_INTRO elseif round.id == Layout.bossId then BOSS_INTRO else INTRO
+	local info = if extra then table.clone(extra) else {}
+	info.game, info.name, info.goal, info.duration = round.id, round.def.name, round.def.goal, round.def.duration
+	info.featured, info.players, info.short, info.seconds = round.featured, ids, short, seconds
+	round.t0 = os.clock() + seconds + COUNTDOWN
+	round.phase = "intro"
+	round:fire("intro", info)
+	local untilT = os.clock() + seconds
+	while os.clock() < untilT do
+		local waiting = false
+		for _, p in round.players do
+			if round.active[p] and not round.skipped[p] then
+				waiting = true
+				break
+			end
+		end
+		if not waiting then
+			break
+		end
+		task.wait(0.05)
+	end
+end
+
+local function playFinale(round, results)
+	local own = if type(round.finale) == "table" then round.finale else {}
+	local best = nil
+	for _, r in results do
+		if round:here(r.player) then
+			best = r
+			break
+		end
+	end
+	local won = own.won
+	if type(won) ~= "boolean" then
+		won = best ~= nil and best.tier ~= "Bronze"
+	end
+	round.won = won
+	local root = best and hrpOf(best.player)
+	local podium = round.zone.podium.Position
+	for _, p in round.players do
+		if round:here(p) then
+			p:SetAttribute("Frozen", true)
+			Powerups.movement(p)
+			round:hold(p, true)
+			-- the podium can be far away (the race): have it there in time
+			task.spawn(function()
+				pcall(function()
+					p:RequestStreamAroundAsync(podium, 2)
+				end)
+			end)
+		end
+	end
+	if best and won and round.id ~= Layout.bossId then
+		Powerups.emote(best.player, "Victory")
+	end
+	-- the game's own fields go along (the bosses send who, where and how long)
+	local seconds = if type(own.seconds) == "number" then math.clamp(own.seconds, 1, 6) else FINALE
+	local info = table.clone(own)
+	info.game = round.id
+	info.players = {}
+	for _, p in round.players do
+		if round:here(p) then
+			table.insert(info.players, p.UserId)
+		end
+	end
+	info.winner = if best and round.id ~= Layout.bossId then best.player.UserId else nil
+	info.won = won
+	info.reason = if type(own.reason) == "string" then own.reason else nil
+	info.pos = if typeof(own.pos) == "Vector3" then own.pos elseif root then root.Position else round.zone.arena.Position
+	info.seconds = seconds
+	round:fire("finale", info)
+	task.wait(seconds)
+end
+
+-- leavers, resets, movement and power-ups; runs next to the game until the round is closed
+local function watch(round, game_)
+	while not round.closed do
+		for _, p in round.players do
+			if round.left[p] or round.gone[p] then
+				continue
+			end
+			local hrp = hrpOf(p)
+			local h = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+			local lost = not p.Parent or not hrp or not h or h.Health <= 0
+			if not round.ended then
+				-- players still in play must stay near the arena (the Home button counts as quitting)
+				local far = false
+				if hrp and round.active[p] then
+					if game_.inBounds then
+						far = not game_.inBounds(round, hrp.Position)
+					else
+						far = (hrp.Position - round.zone.arena.Position).Magnitude > round.zone.arenaRadius + 250
+					end
+				end
+				if lost or far then
+					round:leave(p)
+				end
+			elseif not p.Parent then
+				round:leave(p)
+			elseif lost or (round.phase == "podium" and hrp and (hrp.Position - round.zone.podium.Position).Magnitude > 250) then
+				round:release(p)
+			end
+		end
+		if not round.ended then
+			if round.playing and os.clock() >= round.t0 then
+				for _, p in round.players do
+					if p:GetAttribute("Frozen") and round.active[p] then
+						p:SetAttribute("Frozen", nil)
+					end
+				end
+			end
+			Powerups.tick(round)
+		end
+		task.wait(0.1)
+	end
 end
 
 local function runRound(z: ZoneState, players: { Player })
@@ -280,12 +485,20 @@ local function runRound(z: ZoneState, players: { Player })
 		zone = Layout.zones[id],
 		players = players,
 		active = {},
-		left = {},
+		left = {}, -- quit: no gift
+		gone = {}, -- finished, but went away before the end of the podium scene
+		held = {}, -- player -> the part we anchored
+		skipped = {},
 		outAt = {},
 		folder = folder,
 		duration = def.duration,
-		t0 = os.clock() + 3,
-		ended = false,
+		t0 = os.clock() + INTRO + COUNTDOWN,
+		phase = "setup", -- setup | intro | play | finale | podium
+		playing = false, -- the countdown or the game runs
+		ended = false, -- the game is over: nothing scores or hurts any more
+		closed = false,
+		finale = nil :: any,
+		won = nil :: any,
 		featured = z.featured,
 	}, Round)
 	z.round = round
@@ -301,57 +514,60 @@ local function runRound(z: ZoneState, players: { Player })
 	end
 	for i, p in players do
 		teleport(p, game_.spawn(round, i, #players))
+		round:hold(p, true)
 	end
-	round:fire("start", { game = id, name = def.name, goal = def.goal, duration = def.duration, featured = z.featured, players = #players })
-	-- watchdog: leavers, movement, power-ups (runs alongside the game)
 	task.spawn(function()
-		while not round.ended do
-			for _, p in players do
-				if round.left[p] then
-					continue
-				end
-				local hrp = hrpOf(p)
-				local h = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
-				-- players still in play must stay near the arena (the Home button counts as quitting)
-				local far = false
-				if hrp and round.active[p] then
-					if game_.inBounds then
-						far = not game_.inBounds(round, hrp.Position)
-					else
-						far = (hrp.Position - round.zone.arena.Position).Magnitude > round.zone.arenaRadius + 250
-					end
-				end
-				if not p.Parent or not hrp or not h or h.Health <= 0 or far then
-					round:leave(p)
-				end
+		while not round.closed do
+			local ok, err = pcall(watch, round, game_)
+			if not ok then
+				warn("[MiniGame] " .. id .. " watch:", err)
+				task.wait(0.5)
 			end
-			if os.clock() >= round.t0 then
-				for _, p in players do
-					if p:GetAttribute("Frozen") and round.active[p] then
-						p:SetAttribute("Frozen", nil)
-					end
-				end
-			end
-			Powerups.tick(round)
-			task.wait(0.1)
 		end
 	end)
-	task.wait(3) -- countdown on the client
-	local ok, results = pcall(game_.run, round)
+	playIntro(round, game_)
+
+	round.t0 = os.clock() + COUNTDOWN
+	round.phase = "play"
+	round.playing = true
+	for _, p in players do
+		round:hold(p, false)
+	end
+	round:fire("start", { game = id, name = def.name, goal = def.goal, duration = def.duration, featured = z.featured, players = round:activeCount() })
+	task.wait(COUNTDOWN)
+	local ok, results = true, {}
+	if round:activeCount() > 0 then
+		ok, results = pcall(game_.run, round)
+	end
 	round.ended = true
-	if not ok then
+	round.playing = false
+	if not ok or type(results) ~= "table" then
 		warn("[MiniGame] " .. id .. " error:", results)
 		results = {}
+		round.finale = nil
 	end
 	-- anyone the game didn't rank gets bronze
 	local ranked = {}
-	for _, r in results do
-		ranked[r.player] = true
+	for i = #results, 1, -1 do
+		local r = results[i]
+		if type(r) == "table" and r.player and not ranked[r.player] then
+			ranked[r.player] = true
+		else
+			table.remove(results, i)
+		end
 	end
 	for _, p in players do
 		if not ranked[p] then
 			table.insert(results, { player = p, value = 0, text = "-", tier = "Bronze" })
 		end
+	end
+	round.phase = "finale"
+	local anyone = false
+	for _, p in players do
+		anyone = anyone or round:here(p)
+	end
+	if anyone then
+		playFinale(round, results)
 	end
 	local final = {}
 	for _, r in results do
@@ -362,46 +578,81 @@ local function runRound(z: ZoneState, players: { Player })
 	folder:Destroy()
 	-- podium
 	local podium = Layout.zones[id].podium
-	round:fire("results", { game = id, name = def.name, rows = rankRows(final) })
+	round.phase = "podium"
+	round.skipped = {}
+	local userIds = {}
+	for _, r in final do
+		table.insert(userIds, r.player.UserId)
+	end
+	round:fireNear("roundover", {})
+	local place = 0
 	for i, r in final do
 		local p = r.player
+		if not round:here(p) then
+			continue
+		end
+		place += 1
+		round:hold(p, false)
 		Powerups.clearPlayer(p)
+		p:SetAttribute("Frozen", true) -- until the podium scene is over (or skipped)
 		if i <= 3 then
 			local spot = Layout.podiumSpots[i]
-			teleport(p, podium * CFrame.new(spot + Vector3.new(0, 3, 0)) * CFrame.Angles(0, math.pi, 0))
-			Powerups.emote(p, if i == 1 then "Victory" else "Cheer")
+			teleport(p, podium * CFrame.new(spot + Vector3.new(0, 3, 0))) -- facing the front of the podium
+			Powerups.emote(p, if i == 1 and round.won then "Victory" else "Cheer")
 		else
 			teleport(p, round.zone.exit * CFrame.new(rng:NextNumber(-8, 8), 0, rng:NextNumber(-3, 3)))
 			Powerups.emote(p, "Cheer", 3)
 		end
-		p:SetAttribute("Frozen", nil)
 		Powerups.movement(p)
 	end
-	if final[1] and #final >= 2 then
-		Net.notifyAll(final[1].player.DisplayName .. " won " .. def.name .. "!", Color3.fromRGB(255, 220, 90), "global")
+	if place > 0 then
+		round:fire("results", { game = id, name = def.name, rows = rankRows(final), userIds = userIds, won = round.won, featured = round.featured, seconds = PODIUM })
+		if final[1] and #final >= 2 and id ~= Layout.bossId then
+			Net.notifyAll(final[1].player.DisplayName .. " won " .. def.name .. "!", Color3.fromRGB(255, 220, 90), "global")
+		end
+		local untilT = os.clock() + PODIUM
+		while os.clock() < untilT do
+			task.wait(0.1)
+			local watching = false
+			for _, r in final do
+				local p = r.player
+				if round:here(p) then
+					if not round.skipped[p] then
+						watching = true
+					elseif p:GetAttribute("Frozen") then
+						p:SetAttribute("Frozen", nil)
+						Powerups.movement(p)
+					end
+				end
+			end
+			if not watching then
+				break
+			end
+		end
 	end
-	task.wait(5)
-	for _, r in final do
+	round.closed = true
+	for i, r in final do
 		local p = r.player
-		if not p.Parent then
+		if round.left[p] or not p.Parent then
 			continue
 		end
-		Powerups.emote(p, nil)
-		p:SetAttribute("InMiniGame", nil)
-		Powerups.clearPlayer(p)
-		SpeedService.refresh(p)
-		Net.MiniGame:FireClient(p, "ended", {})
+		if round:here(p) then
+			Powerups.emote(p, nil)
+			p:SetAttribute("InMiniGame", nil)
+			Powerups.clearPlayer(p)
+			SpeedService.refresh(p)
+			Net.MiniGame:FireClient(p, "ended", {})
+			-- step the podium players down
+			local hrp = hrpOf(p)
+			if i <= 3 and hrp and (hrp.Position - podium.Position).Magnitude < 14 then
+				teleport(p, round.zone.exit * CFrame.new(-6 + i * 3, 0, 0))
+			end
+		end
 		local gifts = { Gifts.grant(p, r.tier) }
 		if round.featured then
 			table.insert(gifts, Gifts.grant(p, r.tier))
 		end
 		Net.MiniGame:FireClient(p, "gift", { gifts = gifts, tier = r.tier })
-	end
-	-- step the podium players down
-	for i, r in final do
-		if i <= 3 and r.player.Parent then
-			teleport(r.player, round.zone.exit * CFrame.new(-6 + i * 3, 0, 0))
-		end
 	end
 	z.round = nil
 	z.status = "idle"
@@ -419,8 +670,19 @@ local function startZone(z: ZoneState, players: { Player })
 		local ok, err = pcall(runRound, z, players)
 		if not ok then
 			warn("[MiniGame] round failed:", err)
+			local round = z.round
+			if round then
+				round.ended = true
+				round.closed = true
+				round.folder:Destroy()
+			end
 			for _, p in players do
-				if p.Parent then
+				if round then
+					round:hold(p, false)
+				end
+				if p.Parent and p:GetAttribute("InMiniGame") == z.id then
+					Powerups.emote(p, nil)
+					teleport(p, Layout.zones[z.id].exit * CFrame.new(rng:NextNumber(-8, 8), 0, rng:NextNumber(-3, 3)))
 					p:SetAttribute("InMiniGame", nil)
 					Powerups.clearPlayer(p)
 					SpeedService.refresh(p)
@@ -482,6 +744,14 @@ Net.MiniGame.OnServerEvent:Connect(function(player, action, arg)
 		end
 		local pad = Layout.zones[arg].pad
 		task.spawn(teleport, player, pad * CFrame.new(rng:NextNumber(-3, 3), 3, rng:NextNumber(-3, 3)), true)
+	elseif action == "skipIntro" then
+		-- only counts once, and only for the round this player is in, while a scene plays
+		local id = player:GetAttribute("InMiniGame")
+		local z = if type(id) == "string" then zones[id] else nil
+		local round = z and z.round
+		if round and (round.phase == "intro" or round.phase == "podium") and table.find(round.players, player) and round:here(player) then
+			round.skipped[player] = true
+		end
 	elseif action == "emote" and arg == "Flip" then
 		local c = player.Character
 		local last = c and c:GetAttribute("EmoteAt")
@@ -553,6 +823,7 @@ task.spawn(function()
 end)
 
 Players.PlayerRemoving:Connect(function(p)
+	seenIntro[p] = nil
 	joinedAt[p] = nil
 	ready[p] = nil
 end)
@@ -660,6 +931,10 @@ end)
 -- Studio: start a zone's game right away with the asking player (and anyone on its pad).
 function MiniGameService.debugStart(player: Player, which: any)
 	if not RunService:IsStudio() then
+		return
+	end
+	if which == "forget" then
+		seenIntro[player] = nil
 		return
 	end
 	if which == "BossCall" then

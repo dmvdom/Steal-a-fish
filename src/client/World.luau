@@ -8,12 +8,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local FishSkins = require(Shared.FishSkins)
 local Look = require(Shared.Look)
 local Sky = require(script.Parent.Sky) -- the day cycle: it blends the underwater look into the time of day
 local Format = require(Shared.Format)
 local Ui = require(script.Parent.Ui)
 local Store = require(script.Parent.Store)
 local Hud = require(script.Parent.Hud)
+local ShopTips = require(script.Parent.ShopTips)
 
 local player = Players.LocalPlayer
 local map = workspace:WaitForChild("Map")
@@ -46,7 +48,9 @@ pcall(function()
 end)
 -- how many areas the home ocean has (for the shallow-to-deep colour gradient)
 local homeAreas = 0
+local areasIn: { [number]: number } = {}
 for _, b in Config.Biomes do
+	areasIn[b.world] = (areasIn[b.world] or 0) + 1
 	if b.world == 1 and not b.cave then
 		homeAreas = math.max(homeAreas, b.indexInWorld or 0)
 	end
@@ -134,12 +138,12 @@ local function setTint(zone: any) -- area number, or nil above water
 	local home = b.world == 1
 	-- the home ocean runs from bright turquoise (shallows) to violet (the deepest area); the other
 	-- worlds keep their own water colour and only get a little deeper
-	local depth = if home then (index - 1) / math.max(1, homeAreas - 1) else math.min(0.7, (index - 1) * 0.35)
+	local depth = if home then (index - 1) / math.max(1, homeAreas - 1) else 0.7 * (index - 1) / math.max(1, areasIn[b.world] - 1)
 	Sky.setWater({
 		color = if home and not b.cave then Look.water(b.water, depth) else b.water,
 		depth = depth,
 		-- haze thickens with depth inside each world (not with the global area number)
-		fog = if b.cave then 0.3 elseif home then 0.27 + index * 0.012 else 0.26 + index * 0.04,
+		fog = if b.cave then 0.3 elseif home then 0.27 + index * 0.012 else 0.26 + math.min(index * 0.04, 0.09 + index * 0.012),
 		cave = if b.cave then 1 else 0,
 		home = if home then 1 else 0,
 	})
@@ -160,7 +164,9 @@ local function setTitle(zone: number?)
 		return
 	end
 	if zone == nil then
-		Hud.notify("SAFE ZONE - The Beach", Color3.fromRGB(120, 255, 140), "big")
+		local root = hrp()
+		local w = Config.Worlds[if root then Config.worldAtZ(root.Position.Z) else 1]
+		Hud.notify("SAFE ZONE - " .. (w.beach or "The Beach"), Color3.fromRGB(120, 255, 140), "big")
 	else
 		local b = Config.Biomes[zone]
 		Hud.notify(b.name, b.accent:Lerp(Color3.new(1, 1, 1), 0.3), "big")
@@ -531,6 +537,10 @@ local function guideTarget(root: BasePart, state): (Vector3?, Instance?)
 		end
 		return nil
 	end
+	local stop = ShopTips.stop() -- the shop tour
+	if stop then
+		return Vector3.new(stop.at.X, root.Position.Y - 2, stop.at.Z), nil
+	end
 	local step = state.tutorial
 	if step == 1 then
 		local clam = nearestClam(root, state)
@@ -593,28 +603,9 @@ Store.Remotes:WaitForChild("Chase").OnClientEvent:Connect(function(kind, info)
 		Hud.setChase(false)
 		Hud.notify("+" .. info.gems .. " Seashells", Color3.fromRGB(110, 230, 255), "big")
 	elseif kind == "caught" then
+		-- (the attack itself and the knock-back are in client/MobAttack)
 		chased = false
 		Hud.setChase(false)
-		local root = hrp()
-		local character = player.Character
-		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-		if root and humanoid and info.from then
-			-- knocked back away from the guardian (pop into the air so the push carries)
-			local away = root.Position - info.from
-			away = Vector3.new(away.X, 0, away.Z)
-			if away.Magnitude < 0.1 then
-				away = Vector3.new(0, 0, 1)
-			end
-			humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
-			local push = away.Unit * 42 + Vector3.new(0, 30, 0)
-			task.defer(function()
-				root.AssemblyLinearVelocity = push
-			end)
-			humanoid.CameraOffset = Vector3.new(0.6, 0.3, 0)
-			task.delay(0.12, function()
-				humanoid.CameraOffset = Vector3.zero
-			end)
-		end
 	else
 		chased = false
 		Hud.setChase(false)
@@ -808,7 +799,7 @@ RunService.RenderStepped:Connect(function()
 	local hue = (t * 0.25) % 1
 	for _, parts in rainbow do
 		for i, p in parts do
-			p.Color = Color3.fromHSV((hue + i * 0.03) % 1, 0.7, 1)
+			FishSkins.hue(p, Color3.fromHSV((hue + i * 0.03) % 1, 0.7, 1))
 		end
 	end
 end)

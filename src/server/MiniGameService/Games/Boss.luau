@@ -4,8 +4,16 @@
 -- you helped (weak-spot hits + thief crabs tagged).
 --
 -- Like the guardians, the server moves the boss and decides every warning and hit. Each boss in
--- BOSSES has a body (a greybox model for now; Blender box-mobs come later) and a brain that
--- runs one attack cycle at a time using the fight API below.
+-- BOSSES has a body (a greybox model; client/BossMob draws the Blender box-mob over it) and a brain
+-- that runs one attack cycle at a time using the fight API below.
+--
+-- The show around it (cutscenes, impacts, sounds) is drawn by client/MiniActs/Boss:
+--   * prepare() already puts the boss and its props in the arena, so the intro cutscene can end on
+--     exactly the picture the fight starts with. No attack or weak spot exists before run().
+--   * at half health the weak spot closes and the boss changes for a few seconds (TRANSFORM): it
+--     can't attack or be hit, players keep their camera, and the clock gets those seconds back.
+--   * quick weak-spot hits build one team combo; a full combo is a TEAM SMASH (extra damage).
+--   * run() leaves round.finale for the final-blow or it-got-away scene.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
@@ -137,7 +145,7 @@ local function clamjawBrain(api, fight)
 				fight.model:SetAttribute("ClawAt", nil)
 			end
 		end
-		if api.over() then
+		if api.over() or fight.changeNow then
 			return
 		end
 		-- 2) cannonballs from the portholes: rows of circles
@@ -163,6 +171,13 @@ local function clamjawBrain(api, fight)
 			return
 		end
 		api.cannons(5)
+		if api.over() then
+			return
+		end
+		-- new in phase 2: a claw quake, one ring to jump over
+		if fight.cycle % 2 == 0 then
+			api.quake()
+		end
 		if fight.cycle % 3 == 0 then
 			api.thieves(3)
 		end
@@ -174,7 +189,6 @@ local function clamjawPhase2(fight)
 	if not m then
 		return
 	end
-	m:SetAttribute("Phase", 2) -- the box-mob shows its cracked shell
 	once(fight, "Crack")
 	for _, name in { "Shell", "ShellBow" } do
 		local p = m:FindFirstChild(name) :: BasePart?
@@ -248,27 +262,25 @@ local function mwait(api, fight, seconds: number): boolean
 	return true
 end
 
-local function matriarchSetup(api, fight)
-	local round, centre, R = api.round, api.centre, api.R
+-- the arena props, put up before the intro cutscene
+local function matriarchScenery(round)
+	local centre, R = round.zone.arena.Position, round.zone.arenaRadius
 	-- cover rocks: the lure pulse can't pull you from behind one
-	fight.rocks = {}
+	local set = { rocks = {}, jellies = {} }
 	for k = 1, 5 do
 		local a = k / 5 * math.pi * 2 + 0.3
 		local p = centre + Vector3.new(math.cos(a), 0, math.sin(a)) * R * 0.5
-		local rock = api.part(round.folder, "ShelterRock", Vector3.new(8, 8, 5), CFrame.lookAt(p + Vector3.new(0, 4, 0), centre + Vector3.new(0, 4, 0)), rgb(70, 72, 88), Enum.Material.Slate)
+		local rock = part(round.folder, "ShelterRock", Vector3.new(8, 8, 5), CFrame.lookAt(p + Vector3.new(0, 4, 0), centre + Vector3.new(0, 4, 0)), rgb(70, 72, 88), Enum.Material.Slate)
 		rock.CanCollide = true
 		rock.CanQuery = true
 		CollectionService:AddTag(rock, "ShelterRock")
-		table.insert(fight.rocks, rock)
+		table.insert(set.rocks, rock)
 	end
 	-- four floating lantern jellies between the rocks
-	fight.jellies = {}
-	fight.carrying = {} :: { [Player]: any }
-	fight.fed, fight.lastFed = 0, -math.huge
 	for k = 1, 4 do
 		local a = k / 4 * math.pi * 2 + math.pi / 4
 		local home = centre + Vector3.new(math.cos(a), 0, math.sin(a)) * R * 0.62 + Vector3.new(0, 3.5, 0)
-		local j = api.part(round.folder, "LanternJelly", Vector3.new(2.6, 2.6, 2.6), CFrame.new(home), MAT_GLOW, Enum.Material.Neon, Enum.PartType.Ball)
+		local j = part(round.folder, "LanternJelly", Vector3.new(2.6, 2.6, 2.6), CFrame.new(home), MAT_GLOW, Enum.Material.Neon, Enum.PartType.Ball)
 		j.Transparency = 0.15
 		local l = Instance.new("PointLight")
 		l.Color = MAT_GLOW
@@ -276,8 +288,16 @@ local function matriarchSetup(api, fight)
 		l.Brightness = 2
 		l.Parent = j
 		CollectionService:AddTag(j, "LanternJelly")
-		table.insert(fight.jellies, { part = j, light = l, home = home, holder = nil :: Player?, back = 0, k = k })
+		table.insert(set.jellies, { part = j, light = l, home = home, holder = nil :: Player?, back = 0, k = k })
 	end
+	return set
+end
+
+local function matriarchSetup(api, fight)
+	local round = api.round
+	fight.rocks, fight.jellies = fight.set.rocks, fight.set.jellies
+	fight.carrying = {} :: { [Player]: any }
+	fight.fed, fight.lastFed = 0, -math.huge
 
 	local function show(j, on: boolean)
 		j.part.Transparency = if on then 0.15 else 1
@@ -330,6 +350,9 @@ local function matriarchSetup(api, fight)
 	task.spawn(function()
 		while not api.over() do
 			task.wait(0.1)
+			if api.over() then
+				break
+			end
 			local now = os.clock()
 			for _, j in fight.jellies do
 				if j.holder then
@@ -337,7 +360,7 @@ local function matriarchSetup(api, fight)
 					local hrp = api.isOn(p)
 					if not hrp then
 						drop(j, 3)
-					elseif not fight.stunned then
+					elseif not fight.stunned and not fight.changing then
 						local lp = lurePos(api)
 						if Vector3.new(hrp.Position.X - lp.X, 0, hrp.Position.Z - lp.Z).Magnitude < JELLY_FEED_RANGE then
 							-- fed! the jelly flies up into her lure
@@ -383,7 +406,8 @@ local function lurePulse(api, fight)
 	once(fight, "Pulse")
 	local mouth = fight.pos + fight.facing * 10 * MAT_SCALE
 	api.warnCircle(mouth, 12)
-	round:fireNear("lurepulse", { from = lurePos(api), delay = 1.2, seconds = 2.4, pull = 20 })
+	round:fireNear("lurepulse", { from = lurePos(api), delay = 1.2, seconds = 2.4, pull = 20 }) -- the pull
+	round:fireNear("matpulse", { from = lurePos(api), delay = 1.2, seconds = 2.0, mouth = mouth, radius = 12 }) -- the show
 	if not mwait(api, fight, 3.2) then
 		api.clearWarnings()
 		return
@@ -394,8 +418,37 @@ local function lurePulse(api, fight)
 		return
 	end
 	api.clearWarnings()
-	round:fireNear("bossslam", { targets = { mouth } })
+	if api.over() then
+		return
+	end
+	round:fireNear("bossslam", { targets = { mouth }, radius = 12, move = "chomp" })
 	api.hitCircles({ mouth }, 12)
+end
+
+-- starfall (phase 2): she spits her lantern light up and it rains down on red circles
+local function starfall(api, fight)
+	local round = api.round
+	local targets = {}
+	for _, pos in api.alive() do
+		if #targets < 6 then
+			table.insert(targets, pos)
+		end
+	end
+	for _ = 1, 4 do
+		table.insert(targets, api.randomFloor())
+	end
+	once(fight, "Summon")
+	for _, pos in targets do
+		api.warnCircle(pos, 6)
+	end
+	round:fireNear("starfall", { from = lurePos(api), targets = targets, delay = 1.6, radius = 6 })
+	local ok = mwait(api, fight, 1.6)
+	api.clearWarnings()
+	if not ok or api.over() then
+		return
+	end
+	round:fireNear("bossslam", { targets = targets, radius = 6, move = "star" })
+	api.hitCircles(targets, 6)
 end
 
 -- bite lunge: a warned line, then she shoots along it jaws first (dodge sideways)
@@ -411,7 +464,7 @@ local function biteLunge(api, fight, target: Vector3)
 	local mid = (fight.pos + stop) / 2
 	local strip = api.part(api.folder, "Warning", Vector3.new(12, 0.3, length + 10), CFrame.lookAt(mid + Vector3.new(0, 0.3, 0), stop + Vector3.new(0, 0.3, 0)), rgb(255, 50, 50), Enum.Material.Neon)
 	strip.Transparency = 0.45
-	round:fireNear("lunge", { delay = 1.1 })
+	round:fireNear("lunge", { delay = 1.1, from = fight.pos, to = stop })
 	if not mwait(api, fight, 1.1) then
 		api.clearWarnings()
 		return
@@ -456,7 +509,7 @@ local function frySwarm(api, fight, count: number)
 		task.spawn(function()
 			local born = os.clock()
 			local wob = rng:NextNumber(0, 6)
-			while fry.Parent and os.clock() - born < 9 and not api.over() do
+			while fry.Parent and os.clock() - born < 9 and not api.over() and not fight.changing do
 				local best, bestD = nil, math.huge
 				for _, p in round.players do
 					local hrp = api.isOn(p)
@@ -523,7 +576,9 @@ local function matriarchBrain(api, fight)
 	if api.over() or fight.stunNow then
 		return
 	end
-	if fight.cycle % 2 == 0 or fight.phase == 2 then
+	if fight.phase == 2 and fight.cycle % 2 == 0 then
+		starfall(api, fight) -- takes turns with the fry
+	elseif fight.cycle % 2 == 0 or fight.phase == 2 then
 		frySwarm(api, fight, math.min(10, (if fight.phase == 2 then 6 else 4) + #api.alive()))
 	end
 end
@@ -577,29 +632,30 @@ local function flatAngle(v: Vector3): number
 	return math.atan2(v.X, v.Z)
 end
 
-local function tidewyrmSetup(api, fight)
-	local round, centre, R = api.round, api.centre, api.R
+-- the lighthouse, bell pads and puddles, put up before the intro cutscene
+local function tidewyrmScenery(round)
+	local centre = round.zone.arena.Position
 	local f = round.folder
-	fight.floor = centre
+	local set = { pads = {}, puddles = {}, topBell = nil :: BasePart? }
 	-- the lighthouse: red and white tower, a gallery round the top, the lamp room
 	for k = 0, 3 do
-		local seg = api.part(f, "Tower", Vector3.new(TOWER_H / 4, TOWER_R * 2, TOWER_R * 2), CFrame.new(centre + Vector3.new(0, TOWER_H / 8 + k * TOWER_H / 4, 0)) * CFrame.Angles(0, 0, math.rad(90)), if k % 2 == 0 then rgb(240, 240, 235) else rgb(200, 50, 45), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+		local seg = part(f, "Tower", Vector3.new(TOWER_H / 4, TOWER_R * 2, TOWER_R * 2), CFrame.new(centre + Vector3.new(0, TOWER_H / 8 + k * TOWER_H / 4, 0)) * CFrame.Angles(0, 0, math.rad(90)), if k % 2 == 0 then rgb(240, 240, 235) else rgb(200, 50, 45), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
 		seg.CanCollide = true
 	end
-	local gallery = api.part(f, "Gallery", Vector3.new(1, GALLERY_R * 2, GALLERY_R * 2), CFrame.new(centre + Vector3.new(0, TOWER_H + 0.5, 0)) * CFrame.Angles(0, 0, math.rad(90)), rgb(60, 60, 70), Enum.Material.Metal, Enum.PartType.Cylinder)
+	local gallery = part(f, "Gallery", Vector3.new(1, GALLERY_R * 2, GALLERY_R * 2), CFrame.new(centre + Vector3.new(0, TOWER_H + 0.5, 0)) * CFrame.Angles(0, 0, math.rad(90)), rgb(60, 60, 70), Enum.Material.Metal, Enum.PartType.Cylinder)
 	gallery.CanCollide = true
-	local lamp = api.part(f, "Lamp", Vector3.new(5, 4, 5), CFrame.new(centre + Vector3.new(0, TOWER_H + 3, 0)), rgb(255, 235, 150), Enum.Material.Neon)
+	local lamp = part(f, "Lamp", Vector3.new(5, 4, 5), CFrame.new(centre + Vector3.new(0, TOWER_H + 3, 0)), rgb(255, 235, 150), Enum.Material.Neon)
 	lamp.CanCollide = true
 	local light = Instance.new("PointLight")
 	light.Color = rgb(255, 235, 150)
 	light.Range = 40
 	light.Brightness = 2
 	light.Parent = lamp
-	api.part(f, "Roof", Vector3.new(6, 1.2, 6), CFrame.new(centre + Vector3.new(0, TOWER_H + 5.6, 0)), rgb(200, 50, 45)).CanCollide = true
+	part(f, "Roof", Vector3.new(6, 1.2, 6), CFrame.new(centre + Vector3.new(0, TOWER_H + 5.6, 0)), rgb(200, 50, 45)).CanCollide = true
 	-- the bubble elevator up to the gallery (client/MiniGames lifts anyone inside)
 	local liftDir = Vector3.new(1, 0, 0)
 	local liftPos = centre + liftDir * (GALLERY_R + 4)
-	local column = api.part(f, "BubbleLift", Vector3.new(TOWER_H + 2, 5, 5), CFrame.new(liftPos + Vector3.new(0, (TOWER_H + 2) / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)), rgb(150, 225, 255), Enum.Material.Glass, Enum.PartType.Cylinder)
+	local column = part(f, "BubbleLift", Vector3.new(TOWER_H + 2, 5, 5), CFrame.new(liftPos + Vector3.new(0, (TOWER_H + 2) / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)), rgb(150, 225, 255), Enum.Material.Glass, Enum.PartType.Cylinder)
 	column.Transparency = 0.7
 	column:SetAttribute("Lift", 42)
 	column:SetAttribute("Height", TOWER_H + 2)
@@ -607,33 +663,38 @@ local function tidewyrmSetup(api, fight)
 	column:SetAttribute("Push", 14)
 	column:SetAttribute("PushDir", -liftDir)
 	CollectionService:AddTag(column, "BubbleLift")
-	api.part(f, "LiftPad", Vector3.new(0.3, 6, 6), CFrame.new(liftPos + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.rad(90)), rgb(120, 220, 255), Enum.Material.Neon, Enum.PartType.Cylinder)
+	part(f, "LiftPad", Vector3.new(0.3, 6, 6), CFrame.new(liftPos + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.rad(90)), rgb(120, 220, 255), Enum.Material.Neon, Enum.PartType.Cylinder)
 	-- the top bell, on the far side of the gallery (phase 2)
-	fight.topBell = api.part(f, "TopBell", Vector3.new(2.2, 2.6, 2.2), CFrame.new(centre - liftDir * (GALLERY_R - 2) + Vector3.new(0, TOWER_H + 2.3, 0)), PAD_OFF, Enum.Material.Metal)
+	set.topBell = part(f, "TopBell", Vector3.new(2.2, 2.6, 2.2), CFrame.new(centre - liftDir * (GALLERY_R - 2) + Vector3.new(0, TOWER_H + 2.3, 0)), PAD_OFF, Enum.Material.Metal)
 	-- three bell pads round the tower, and puddles further out for the lightning
-	fight.pads = {}
 	for k = 0, 2 do
 		local a = math.rad(90 + k * 120)
 		local pos = centre + Vector3.new(math.cos(a), 0, math.sin(a)) * 20
-		local pad = api.part(f, "BellPad", Vector3.new(0.4, 8, 8), CFrame.new(pos + Vector3.new(0, 0.25, 0)) * CFrame.Angles(0, 0, math.rad(90)), PAD_OFF, Enum.Material.Neon, Enum.PartType.Cylinder)
-		local bell = api.part(f, "PadBell", Vector3.new(1.6, 2, 1.6), CFrame.new(pos + Vector3.new(0, 6, 0)), PAD_OFF, Enum.Material.Metal)
-		local post = api.part(f, "PadPost", Vector3.new(0.4, 5, 0.4), CFrame.new(pos + Vector3.new(0, 4.5, 3.6)), rgb(80, 60, 40))
+		local pad = part(f, "BellPad", Vector3.new(0.4, 8, 8), CFrame.new(pos + Vector3.new(0, 0.25, 0)) * CFrame.Angles(0, 0, math.rad(90)), PAD_OFF, Enum.Material.Neon, Enum.PartType.Cylinder)
+		local bell = part(f, "PadBell", Vector3.new(1.6, 2, 1.6), CFrame.new(pos + Vector3.new(0, 6, 0)), PAD_OFF, Enum.Material.Metal)
+		local post = part(f, "PadPost", Vector3.new(0.4, 5, 0.4), CFrame.new(pos + Vector3.new(0, 4.5, 3.6)), rgb(80, 60, 40))
 		local _ = post
 		local pl = Instance.new("PointLight")
 		pl.Color = PAD_ON
 		pl.Range = 14
 		pl.Enabled = false
 		pl.Parent = pad
-		table.insert(fight.pads, { part = pad, bell = bell, light = pl, pos = pos, litUntil = 0, by = {} :: { [Player]: boolean } })
+		table.insert(set.pads, { part = pad, bell = bell, light = pl, pos = pos, litUntil = 0, by = {} :: { [Player]: boolean } })
 	end
-	fight.puddles = {}
 	for k = 0, 5 do
 		local a = math.rad(k * 60)
 		local pos = centre + Vector3.new(math.cos(a), 0, math.sin(a)) * 33
-		local pud = api.part(f, "Puddle", Vector3.new(0.2, 12, 12), CFrame.new(pos + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, 0, math.rad(90)), rgb(70, 130, 190), Enum.Material.Glass, Enum.PartType.Cylinder)
+		local pud = part(f, "Puddle", Vector3.new(0.2, 12, 12), CFrame.new(pos + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, 0, math.rad(90)), rgb(70, 130, 190), Enum.Material.Glass, Enum.PartType.Cylinder)
 		pud.Transparency = 0.25
-		table.insert(fight.puddles, { part = pud, pos = pos })
+		table.insert(set.puddles, { part = pud, pos = pos })
 	end
+	return set
+end
+
+local function tidewyrmSetup(api, fight)
+	local round, centre = api.round, api.centre
+	fight.floor = centre
+	fight.pads, fight.puddles, fight.topBell = fight.set.pads, fight.set.puddles, fight.set.topBell
 
 	-- bells: a pad lights while someone stands on it and stays lit `latch` seconds after
 	local function latch(): number
@@ -644,6 +705,9 @@ local function tidewyrmSetup(api, fight)
 		while not api.over() do
 			task.wait(0.1)
 			local now = os.clock()
+			if api.over() then
+				break
+			end
 			local groundBells = fight.phase == 1 and not fight.stunned and not fight.stunNow
 			local allLit = true
 			for _, pad in fight.pads do
@@ -716,7 +780,7 @@ local function tailSweep(api, fight)
 	local round = api.round
 	anim(fight, "Sweep")
 	api.warnCircle(api.centre, 41)
-	round:fireNear("tailsweep", { delay = 1.3 })
+	round:fireNear("tailsweep", { delay = 1.3, centre = api.centre, radius = 41, seconds = math.pi * 2 / 2.6 })
 	if not mwait(api, fight, 1.3) then
 		api.clearWarnings()
 		anim(fight, "Idle")
@@ -757,48 +821,60 @@ end
 
 -- wave rings roll out from the tower: jump each one as it reaches you
 local function waveRings(api, fight, count: number)
-	local round, R = api.round, api.R
 	local target = api.target()
 	if target then
 		api.face(target)
 	end
 	once(fight, "Roar")
+	api.fire("roar", { pos = api.bodyCF() * Vector3.new(0, 24, -10), delay = 0.55 })
 	if not mwait(api, fight, 0.9) then
 		return
 	end
-	local START, SPEED, BAND, GAP = 10, 16, 2.2, 1.4
-	round:fireNear("waverings", { centre = api.centre, start = START, speed = SPEED, count = count, gap = GAP, maxR = R })
-	local t0 = os.clock()
-	local hit: { [number]: { [Player]: boolean } } = {}
-	for i = 1, count do
-		hit[i] = {}
+	api.ringWave({ centre = api.centre, start = 10, speed = 16, count = count, gap = 1.4 })
+end
+
+-- tide lanes (phase 2): it roars at the water and three waves crash out along warned lanes
+local function tideLanes(api, fight)
+	local round, R = api.round, api.R
+	local target = api.target()
+	if target then
+		api.face(target)
 	end
-	while not api.over() and not fight.stunNow do
-		local t = os.clock() - t0
-		local alive = false
-		for i = 1, count do
-			local r = START + SPEED * (t - (i - 1) * GAP)
-			if r < R then
-				alive = true
-			end
-			if r > START and r < R then
-				for _, p in round.players do
-					local hrp = not hit[i][p] and api.isOn(p)
-					if hrp and feetLow(api, hrp) then
-						local d = Vector3.new(hrp.Position.X - api.centre.X, 0, hrp.Position.Z - api.centre.Z).Magnitude
-						if math.abs(d - r) < BAND then
-							hit[i][p] = true
-							api.toRock(p, hrp.Position)
-						end
-					end
+	once(fight, "Storm")
+	local first = math.atan2(fight.facing.Z, fight.facing.X)
+	local WIDTH, FROM, DELAY = 13, 10, 1.6
+	local length = R - 2 - FROM
+	local dirs = {}
+	for k = 0, 2 do
+		local a = first + k * math.pi * 2 / 3
+		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+		local mid = api.centre + dir * (FROM + length / 2) + Vector3.new(0, 0.3, 0)
+		local strip = part(api.folder, "Warning", Vector3.new(WIDTH, 0.3, length), CFrame.lookAt(mid, mid + dir), rgb(255, 50, 50), Enum.Material.Neon)
+		strip.Transparency = 0.45
+		table.insert(dirs, dir)
+	end
+	local info = { centre = api.centre, dirs = dirs, width = WIDTH, from = FROM, length = length, delay = DELAY }
+	round:fireNear("tidelanes", info)
+	local ok = mwait(api, fight, DELAY)
+	api.clearWarnings()
+	if not ok or api.over() then
+		return
+	end
+	round:fireNear("tidecrash", info)
+	for _, p in round.players do
+		local hrp = api.isOn(p)
+		if hrp and feetLow(api, hrp, 6) then
+			local rel = Vector3.new(hrp.Position.X - api.centre.X, 0, hrp.Position.Z - api.centre.Z)
+			for _, dir in dirs do
+				local along = rel:Dot(dir)
+				if along > FROM and along < FROM + length and (rel - dir * along).Magnitude < WIDTH / 2 then
+					api.toRock(p, api.centre)
+					break
 				end
 			end
 		end
-		if not alive then
-			break
-		end
-		task.wait(0.03)
 	end
+	mwait(api, fight, 0.5)
 end
 
 -- lightning: some puddles glow, then the bolts land on them
@@ -814,15 +890,17 @@ local function lightning(api, fight, count: number)
 		pud.part.Color = rgb(255, 240, 90)
 		pud.part.Material = Enum.Material.Neon
 	end
-	round:fireNear("lightwarn", {})
-	local ok = mwait(api, fight, 1.3)
 	local targets = {}
+	for _, pud in picks do
+		table.insert(targets, pud.pos)
+	end
+	round:fireNear("lightwarn", { targets = targets, delay = 1.3, radius = 6.5 })
+	local ok = mwait(api, fight, 1.3)
 	for _, pud in picks do
 		pud.part.Color = rgb(70, 130, 190)
 		pud.part.Material = Enum.Material.Glass
-		table.insert(targets, pud.pos)
 	end
-	if not ok then
+	if not ok or api.over() then
 		return
 	end
 	round:fireNear("lightning", { targets = targets })
@@ -842,22 +920,6 @@ end
 
 local function tidewyrmBrain(api, fight)
 	fight.cycle = (fight.cycle or 0) + 1
-	-- phase 2 starts with the climb up the tower
-	if fight.phase == 2 and not fight.high then
-		fight.stunNow = false
-		anim(fight, "Climb")
-		api.fire("twclimb", {})
-		local t0 = os.clock()
-		while os.clock() - t0 < 2.5 and not api.over() do
-			local k = math.min(1, (os.clock() - t0) / 2.5)
-			fight.pos = fight.floor + Vector3.new(0, TW_LIFT * k, 0)
-			task.wait(0.03)
-		end
-		fight.pos = fight.floor + Vector3.new(0, TW_LIFT, 0)
-		fight.high = true
-		anim(fight, "High")
-		return
-	end
 	if fight.stunNow then
 		fight.stunNow = false
 		fight.stunned = true
@@ -889,13 +951,25 @@ local function tidewyrmBrain(api, fight)
 		if api.over() or fight.stunNow then
 			return
 		end
-		lightning(api, fight, 3)
+		tideLanes(api, fight)
 	end
 	mwait(api, fight, 1.5)
 end
 
-local function tidewyrmPhase2(fight)
-	once(fight, "Hurt")
+-- it changes by climbing the lighthouse; from now on the top bell stuns it
+local function tidewyrmTransform(api, fight, seconds: number)
+	fight.stunNow = false
+	fight.stunned = false
+	anim(fight, "Climb")
+	api.fire("twclimb", { seconds = seconds, height = TW_LIFT })
+	local t0 = os.clock()
+	while os.clock() - t0 < seconds and not api.over() do
+		fight.pos = fight.floor + Vector3.new(0, TW_LIFT * math.min(1, (os.clock() - t0) / seconds), 0)
+		task.wait(0.03)
+	end
+	fight.pos = fight.floor + Vector3.new(0, TW_LIFT, 0)
+	fight.high = true
+	anim(fight, "High")
 end
 
 local function tidewyrmEnd(fight, won: boolean)
@@ -920,7 +994,8 @@ local function standInBrain(api, fight)
 	api.weakSpot(fight.pos + look * 9 + Vector3.new(0, 2.5, 0), if fight.phase == 2 then 2.6 else 3.5)
 end
 
--- A boss = name, health, body, brain (+ optional phase-2 hook)
+-- A boss = name, health, body, brain, and if it needs them: scenery (props put up before the intro),
+-- setup (starts its own loops), onPhase2 (looks), transform (its own phase-2 change), onEnd
 local BOSSES = {
 	Clamjaw = {
 		name = "Captain Clamjaw",
@@ -939,6 +1014,7 @@ local BOSSES = {
 		body = matriarchBody,
 		brain = matriarchBrain,
 		onPhase2 = matriarchPhase2,
+		scenery = matriarchScenery,
 		setup = matriarchSetup,
 		walkClip = "Swim",
 		hint = "Carry 2 lantern jellies into her lure to stun her!",
@@ -952,10 +1028,12 @@ local BOSSES = {
 		end,
 		body = tidewyrmBody,
 		brain = tidewyrmBrain,
-		onPhase2 = tidewyrmPhase2,
+		transform = tidewyrmTransform,
+		face = Vector3.new(1, 0, 1).Unit, -- clear of the bubble elevator and the bell pads
+		scenery = tidewyrmScenery,
 		setup = tidewyrmSetup,
 		onEnd = tidewyrmEnd,
-		hint = "Light all 3 bell pads at once to stun it!",
+		hint = "Run over all 3 bell pads to stun it!",
 		tagLabel = "Bells rung",
 		tagWord = "bells",
 	},
@@ -991,18 +1069,42 @@ end
 function Boss.prepare(round)
 	local id = Boss.order[nextIndex]
 	nextIndex = nextIndex % #Boss.order + 1
-	round.bossDef = BOSSES[id]
+	local def = BOSSES[id]
+	round.bossDef, round.bossId = def, id
+	local home = round.zone.arena.Position
+	local face = def.face or Vector3.new(1, 0, 0) -- toward the last player's spawn spot (a solo player's too)
+	if def.body then
+		local m = def.body(round.folder)
+		m:PivotTo(CFrame.lookAt(home, home + face))
+		round.bossBody = m
+	end
+	if def.scenery then
+		round.bossSet = def.scenery(round)
+	end
+	round.bossFace = face
+end
+
+-- Added to the "intro" event: the cutscene has to know who surfaces, and where. `key` = everyone gets
+-- the long film once for each boss.
+function Boss.introInfo(round): { [string]: any }
+	return { key = round.bossId, boss = round.bossId, bossName = round.bossDef.name, pos = round.zone.arena.Position, face = round.bossFace }
 end
 
 ---------------------------------------------------------------------------
 -- the fight
 ---------------------------------------------------------------------------
+local TRANSFORM = 2.8 -- seconds a boss needs to change at half health
+local COMBO_GAP = 2.5 -- the team's next hit has to come this fast to keep the combo
+local ROCK_GRACE = 1.5 -- seconds nothing hits you after you come back from the rock
+
 function Boss.run(round)
 	local def = round.bossDef or BOSSES.StandIn
 	local zone = round.zone
 	local centre = zone.arena.Position
 	local R = zone.arenaRadius
-	local maxHp = def.hp(#round.players)
+	-- Studio testing: workspace attribute BossHp = a short fight
+	local testHp = game:GetService("RunService"):IsStudio() and workspace:GetAttribute("BossHp")
+	local maxHp = testHp or def.hp(#round.players)
 	local fight = {
 		hp = maxHp,
 		maxHp = maxHp,
@@ -1012,11 +1114,18 @@ function Boss.run(round)
 		onRock = {} :: { [Player]: number },
 		lastHit = {} :: { [Player]: number },
 		pos = centre,
-		facing = Vector3.new(0, 0, 1),
+		facing = def.face or Vector3.new(1, 0, 0),
 		spin = 0,
 		clawAt = nil :: Vector3?,
 		model = nil :: Model?,
+		set = round.bossSet or (def.scenery and def.scenery(round)), -- its props in the arena
 		cycle = 0,
+		combo = 0, -- the team's hits in a row
+		lastTeamHit = -math.huge,
+		changing = false, -- the phase-2 change is on: no attacks, no hits
+		changeNow = false, -- half health was just reached
+		grace = {} :: { [Player]: number }, -- nothing hits you before this time
+		hero = nil :: Player?, -- who landed the last hit
 		walkClip = def.walkClip or "Walk",
 		onToRock = nil :: ((Player) -> ())?, -- a boss's hook when someone is sent to the rock
 	}
@@ -1032,7 +1141,8 @@ function Boss.run(round)
 	-- body
 	local host: BasePart? = nil
 	if def.body then
-		fight.model = def.body(round.folder)
+		local ready = round.bossBody
+		fight.model = if ready and ready.Parent then ready else def.body(round.folder)
 	elseif def.prop then
 		host = followHost(round.folder, "BossRoot", def.prop[1], def.prop[2], CFrame.new(centre), "Idle")
 	end
@@ -1082,7 +1192,7 @@ function Boss.run(round)
 	Powerups.startSpawner(round, { "Shield", "Turbo", "Spring" }, function()
 		return round:floorPoint(0.3, 0.85)
 	end, 7, 3)
-	round:fire("boss", { name = def.name, hp = maxHp, maxHp = maxHp })
+	round:fire("boss", { name = def.name, hp = maxHp, maxHp = maxHp, id = round.bossId, hint = def.hint })
 
 	-----------------------------------------------------------------------
 	-- the API a brain uses
@@ -1090,7 +1200,7 @@ function Boss.run(round)
 	local api = { centre = centre }
 
 	function api.over(): boolean
-		return fight.hp <= 0 or round:timeLeft() <= 0
+		return fight.hp <= 0 or round.ended or round:timeLeft() <= 0 or round:activeCount() == 0
 	end
 
 	function api.wait(seconds: number)
@@ -1161,11 +1271,12 @@ function Boss.run(round)
 
 	-- hit -> the respawn rock for a few seconds (a Bubble Shield blocks it)
 	local function toRock(p: Player, from: Vector3?)
-		if not round.active[p] or fight.onRock[p] then
+		if not round.active[p] or fight.onRock[p] or fight.changing or api.over() or os.clock() < (fight.grace[p] or 0) then
 			return
 		end
 		if Powerups.has(p, "Shield") then
 			Powerups.consume(p, "Shield")
+			fight.grace[p] = os.clock() + 0.5 -- the same hit can't also land
 			Net.notify(p, "POP! Your Bubble Shield saved you!", rgb(140, 225, 255), "big")
 			return
 		end
@@ -1204,7 +1315,7 @@ function Boss.run(round)
 		for _, pos in targets do
 			warnCircle(pos, radius)
 		end
-		round:fireNear("warn", { targets = targets, delay = delay })
+		round:fireNear("warn", { targets = targets, delay = delay, radius = radius })
 		if host then
 			host:SetAttribute("FollowClip", "Cheer")
 		end
@@ -1213,7 +1324,7 @@ function Boss.run(round)
 		if api.over() then
 			return
 		end
-		round:fireNear("bossslam", { targets = targets })
+		round:fireNear("bossslam", { targets = targets, radius = radius, move = "slam" })
 		hitCircles(targets, radius)
 		if host then
 			host:SetAttribute("FollowClip", "Idle")
@@ -1237,7 +1348,7 @@ function Boss.run(round)
 		for _, pos in targets do
 			warnCircle(pos, 5)
 		end
-		round:fireNear("warn", { targets = targets, delay = 1.5 })
+		round:fireNear("warn", { targets = targets, delay = 1.5, radius = 5 })
 		once(fight, "Cannon") -- the portholes fire 1.05 s in
 		api.wait(1.05)
 		round:fireNear("cannon", { from = fight.pos + Vector3.new(0, 10, 0), targets = targets, fall = 0.45 })
@@ -1246,16 +1357,83 @@ function Boss.run(round)
 		if api.over() then
 			return
 		end
-		round:fireNear("bossslam", { targets = targets })
+		round:fireNear("bossslam", { targets = targets, radius = 5, move = "cannon" })
 		hitCircles(targets, 5)
+	end
+
+	-- rings that roll out along the floor from info.centre: jump each one as it reaches you
+	function api.ringWave(info: { centre: Vector3, start: number, speed: number, count: number, gap: number })
+		local BAND = 2.2
+		round:fireNear("waverings", { centre = info.centre, start = info.start, speed = info.speed, count = info.count, gap = info.gap, maxR = R })
+		local t0 = os.clock()
+		local hit: { [number]: { [Player]: boolean } } = {}
+		for i = 1, info.count do
+			hit[i] = {}
+		end
+		while not api.over() and not fight.stunNow do
+			local t = os.clock() - t0
+			local alive = false
+			for i = 1, info.count do
+				local r = info.start + info.speed * (t - (i - 1) * info.gap)
+				if r < R then
+					alive = true
+				end
+				if r > info.start and r < R then
+					for _, p in round.players do
+						local hrp = not hit[i][p] and api.isOn(p)
+						if hrp and feetLow(api, hrp) then
+							local d = Vector3.new(hrp.Position.X - info.centre.X, 0, hrp.Position.Z - info.centre.Z).Magnitude
+							if math.abs(d - r) < BAND then
+								hit[i][p] = true
+								toRock(p, hrp.Position)
+							end
+						end
+					end
+				end
+			end
+			if not alive then
+				break
+			end
+			task.wait(0.03)
+		end
+	end
+
+	-- the claw comes down in front of it and sends one ring across the whole floor
+	function api.quake()
+		local target = api.target()
+		if target then
+			api.face(target)
+		end
+		local spot = clamp(fight.pos + fight.facing * 13, 6)
+		if fight.model then
+			fight.model:SetAttribute("ClawAt", spot)
+		end
+		once(fight, "Slam")
+		round:fireNear("quake", { pos = spot, delay = 1.3 })
+		api.slam({ spot }, 1.3, 9)
+		if not api.over() then
+			api.ringWave({ centre = spot, start = 9, speed = 17, count = 1, gap = 1 })
+		end
+		if fight.model then
+			fight.model:SetAttribute("ClawAt", nil)
+		end
 	end
 
 	-- the weak spot glows at `pos` for `seconds`: touch it to hit the boss
 	function api.weakSpot(pos: Vector3, seconds: number, msg: string?)
 		local w = part(round.folder, "WeakSpot", Vector3.new(3.4, 3.4, 3.4), CFrame.new(pos), rgb(255, 230, 90), Enum.Material.Neon, Enum.PartType.Ball)
+		-- fair play: a weak spot that is open when the clock runs out stays open to the end
+		local short = seconds + 0.1 - round:timeLeft()
+		if short > 0 then
+			round.duration += short
+			round:fireNear("overtime", {})
+		end
 		weak = w
 		round:fireNear("stun", { pos = pos, seconds = seconds, msg = msg })
-		api.wait(seconds)
+		local t0 = os.clock()
+		while os.clock() - t0 < seconds and not api.over() and not fight.changeNow do
+			task.wait(0.05)
+		end
 		w:Destroy()
 		weak = nil
 	end
@@ -1271,7 +1449,7 @@ function Boss.run(round)
 			task.spawn(function()
 				local born = os.clock()
 				local fleeing = false
-				while crab.Parent and os.clock() - born < 12 and not api.over() do
+				while crab.Parent and os.clock() - born < 12 and not api.over() and not fight.changing do
 					local best, bestD = nil, math.huge
 					for _, p in round.players do
 						local hrp = round.active[p] and not fight.onRock[p] and Powerups.hrp(p)
@@ -1331,7 +1509,7 @@ function Boss.run(round)
 		local mid = (fight.pos + stop) / 2
 		local strip = part(folder, "Warning", Vector3.new(14, 0.3, length), CFrame.lookAt(mid + Vector3.new(0, 0.3, 0), stop + Vector3.new(0, 0.3, 0)), rgb(255, 50, 50), Enum.Material.Neon)
 		strip.Transparency = 0.45
-		round:fireNear("spin", { delay = 1.2 })
+		round:fireNear("spin", { delay = 1.2, from = fight.pos, to = stop })
 		local t0 = os.clock()
 		while os.clock() - t0 < 1.2 and not api.over() do
 			fight.spin += 0.6
@@ -1366,20 +1544,27 @@ function Boss.run(round)
 	-----------------------------------------------------------------------
 	-- referee: rock timers, weak-spot touches, falls, the HUD
 	-----------------------------------------------------------------------
+	local comboNeed = math.clamp(#round.players + 2, 3, 8) -- hits in a row for a TEAM SMASH
+	local lastCall = false
 	task.spawn(function()
 		while not round.ended and not api.over() do
 			local now = os.clock()
 			for p, untilT in fight.onRock do
 				if now >= untilT then
 					fight.onRock[p] = nil
+					fight.grace[p] = now + ROCK_GRACE
 					p:SetAttribute("OnRock", nil)
 					if round.active[p] then
 						round:respawn(p, round:ringSpot(rng:NextInteger(1, 12), 12, 46))
 					end
 				end
 			end
+			if not lastCall and round:timeLeft() <= 20 then
+				lastCall = true
+				round:fireNear("lastchance", { seconds = 20 })
+			end
 			for _, p in round.players do
-				local hrp = round.active[p] and not fight.onRock[p] and Powerups.hrp(p)
+				local hrp = fight.hp > 0 and round.active[p] and not fight.onRock[p] and Powerups.hrp(p)
 				if not hrp then
 					continue
 				end
@@ -1388,15 +1573,25 @@ function Boss.run(round)
 				elseif weak and (hrp.Position - weak.Position).Magnitude < 5.5 and now - (fight.lastHit[p] or 0) >= B.hitCooldown then
 					fight.lastHit[p] = now
 					fight.hits[p] += 1
-					fight.hp -= 1
-					round:fireNear("bosshit", { pos = weak.Position, by = p.DisplayName })
+					fight.hero = p
+					fight.combo = if now - fight.lastTeamHit <= COMBO_GAP then fight.combo + 1 else 1
+					fight.lastTeamHit = now
+					local smash = fight.combo % comboNeed == 0
+					fight.hp = math.max(0, fight.hp - (if not smash then 1 elseif #round.players > 6 then 3 else 2))
+					round:fireNear("bosshit", {
+						pos = weak.Position,
+						by = p.DisplayName,
+						userId = p.UserId,
+						combo = fight.combo,
+						need = comboNeed,
+						smash = smash,
+						kill = fight.hp <= 0,
+					})
 					once(fight, "Hurt")
-					if fight.phase == 1 and fight.hp <= fight.maxHp / 2 then
+					if fight.phase == 1 and fight.hp > 0 and fight.hp <= fight.maxHp / 2 then
 						fight.phase = 2
-						if def.onPhase2 then
-							def.onPhase2(fight)
-						end
-						round:fireNear("phase2", { name = def.name })
+						fight.changeNow = true -- closes the weak spot; the main loop runs the change
+						weak = nil
 					end
 				end
 			end
@@ -1443,27 +1638,90 @@ function Boss.run(round)
 		def.setup(api, fight)
 	end
 
+	-- half health: nothing can hit anyone (or the boss) while it changes, and the clock gets the time back
+	local function change()
+		fight.changing = true
+		fight.changeNow = false
+		fight.stunNow = false
+		fight.spin = 0
+		folder:ClearAllChildren()
+		round.duration += TRANSFORM
+		if fight.model then
+			fight.model:SetAttribute("ClawAt", nil)
+			fight.model:SetAttribute("Phase", 2) -- client/BossMob: Clamjaw's cracks, embers and a glow
+		end
+		anim(fight, "Idle")
+		if def.onPhase2 then
+			def.onPhase2(fight)
+		end
+		round:fireNear("phase2", { name = def.name, id = round.bossId, pos = fight.pos, face = fight.facing, seconds = TRANSFORM })
+		if def.transform then
+			def.transform(api, fight, TRANSFORM)
+		else
+			api.wait(TRANSFORM)
+		end
+		fight.changing = false
+	end
+
 	while not api.over() do
 		def.brain(api, fight)
+		if fight.changeNow and not api.over() then
+			change()
+		end
 		task.wait()
 	end
 	local won = fight.hp <= 0
+	local high = math.max(0, fight.pos.Y - centre.Y) -- how far up the lighthouse the last hit found it
 	if def.onEnd then
 		def.onEnd(fight, won) -- e.g. the Tidewyrm drops back to the ground before it flops
 		task.wait()
 	end
 	poseConn:Disconnect()
 	folder:ClearAllChildren()
-	if won and fight.model then
-		anim(fight, "Defeat") -- a once-clip used as the loop holds its last pose
-		-- the round folder goes right away; keep the beaten crab a few seconds to flop over
-		fight.model.Parent = workspace
-		game:GetService("Debris"):AddItem(fight.model, 4)
+	local empty = round:activeCount() == 0
+	local seconds = if won then 5 else 3.6
+	if fight.model then
+		-- the night and the storm lift; players in the round see the finale scene, everyone else
+		-- sees the boss flop over (or sink back into the lagoon)
+		fight.model:SetAttribute("Dark", nil)
+		fight.model:SetAttribute("Storm", nil)
+		fight.model:SetAttribute("ClawAt", nil)
+		if won then
+			anim(fight, "Defeat") -- a once-clip used as the loop holds its last pose
+		else
+			fight.model:SetAttribute("Exit", true)
+		end
+		if not empty then
+			fight.model.Parent = workspace -- the round folder can go before the scene is over
+			game:GetService("Debris"):AddItem(fight.model, seconds - 0.2)
+		end
 	end
-	round:fireNear(if won then "bossdown" else "bossescape", { name = def.name })
 	for p in fight.onRock do
 		p:SetAttribute("OnRock", nil)
 	end
+	if won then
+		for _, p in round.players do
+			if round.active[p] then
+				Powerups.emote(p, "Victory", seconds)
+			end
+		end
+	end
+	-- the framework fires this as "finale" and waits `seconds`; the same goes to people watching
+	local ending = {
+		won = won,
+		reason = if won then def.name .. " is beaten!" else def.name .. " got away!",
+		pos = fight.pos,
+		seconds = seconds,
+		boss = round.bossId,
+		bossName = def.name,
+		face = fight.facing,
+		high = high,
+		hero = if won and fight.hero then fight.hero.UserId else nil,
+		left = fight.hp,
+		team = round:activeCount(),
+	}
+	round.finale = ending
+	round:fireNear(if won then "bossdown" else "bossescape", ending)
 	-- gifts by how much you helped (weak-spot hits; each thief crab tagged counts as one)
 	local results = {}
 	for _, p in round.players do

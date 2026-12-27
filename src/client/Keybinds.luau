@@ -102,7 +102,7 @@ local shown = true -- the saved choice (state.keybinds), default on
 local listeners: { (boolean) -> () } = {}
 local function refresh()
 	local input = UserInputService.PreferredInput
-	gui.Enabled = input ~= Enum.PreferredInput.Touch and not player:GetAttribute("InTitle")
+	gui.Enabled = input ~= Enum.PreferredInput.Touch and not player:GetAttribute("InTitle") and player:GetAttribute("InMiniGame") == nil
 	if input == Enum.PreferredInput.Gamepad then
 		fill(GAMEPAD)
 		title.Text = "CONTROLLER"
@@ -144,6 +144,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	end
 end)
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refresh)
+player:GetAttributeChangedSignal("InMiniGame"):Connect(refresh) -- the round panel stands there
 player:GetAttributeChangedSignal("InTitle"):Connect(function()
 	-- Title puts the other guis back in this same step; look again once it's done and laid out
 	task.delay(0.1, refresh)

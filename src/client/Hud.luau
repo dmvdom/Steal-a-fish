@@ -11,10 +11,12 @@ local TextService = game:GetService("TextService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local ShopTour = require(game:GetService("ReplicatedStorage").Shared.ShopTour)
 local Format = require(ReplicatedStorage.Shared.Format)
 local BuildPath = require(ReplicatedStorage.Shared.BuildPath)
 local Ui = require(script.Parent.Ui)
 local Store = require(script.Parent.Store)
+local ShopTips = require(script.Parent.ShopTips)
 
 local player = Players.LocalPlayer
 local Hud = {}
@@ -1129,9 +1131,9 @@ end)
 ---------------------------------------------------------------------------
 -- State -> HUD
 ---------------------------------------------------------------------------
-local function nextBiome(speed: number, rebirths: number)
+local function nextBiome(state)
 	for _, b in Config.Biomes do
-		if Config.Worlds[b.world].rebirths <= rebirths and speed < b.recSpeed then
+		if state.speed < b.recSpeed and Config.worldUnlocked(state, b.world) then
 			return b
 		end
 	end
@@ -1195,7 +1197,20 @@ local function refresh(state)
 		setGoal({ kind = "tutorial", icon = tut[3], title = tut[1], sub = tut[2] })
 		return
 	end
-	local nb = nextBiome(state.speed, rebirths)
+	-- the shop tour takes turns with the other goals
+	local stop, toured = ShopTips.stop()
+	if stop and os.time() // 8 % 2 == 0 then
+		setGoal({
+			kind = "tour",
+			icon = stop.glyph,
+			title = (if stop.id == "Sail" then "VISIT THE " else "MEET ") .. string.upper(stop.keeper),
+			sub = "Follow the arrows: " .. stop.why,
+			progress = toured / #ShopTour.Tour,
+			color = stop.color,
+		})
+		return
+	end
+	local nb = nextBiome(state)
 	local build, ready = buildGoal(state)
 	if build and (ready or not nb or os.time() // 8 % 2 == 0) then
 		setGoal(build)
@@ -1266,5 +1281,17 @@ task.spawn(function()
 		task.wait(1)
 	end
 end)
+
+-- In a mini-game the round panel, hearts and boss bar stand where the menu and the goal bar are
+local function roundView()
+	local free = player:GetAttribute("InMiniGame") == nil
+	menu.Visible, boosts.Visible, top.Visible = free, free, free and not player:GetAttribute("ChestOpen")
+	if not free then
+		drawer.Visible = false
+	end
+end
+player:GetAttributeChangedSignal("InMiniGame"):Connect(roundView)
+player:GetAttributeChangedSignal("ChestOpen"):Connect(roundView)
+roundView()
 
 return Hud

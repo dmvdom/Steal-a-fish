@@ -100,7 +100,7 @@ local function placeKit(parent: Instance, deck: CFrame, e: any, accent: Color3)
 		local l = Instance.new("PointLight")
 		l.Color = rgb(e.glow[1], e.glow[2], e.glow[3])
 		l.Range = math.clamp(8 * (e.s or 1) + 6, 10, 40)
-		l.Brightness = e.bright or 1.2
+		l.Brightness = e.bright or 0.35 -- soft: about 30 of them overlap, and client/Sky nearly doubles them at night
 		l.Shadows = false
 		l.Parent = body
 	end
@@ -265,7 +265,8 @@ local function floorLook(plot: Model, own: any)
 		return
 	end
 	if own.PearlFloor then
-		floor.Color, floor.Material = rgb(245, 232, 226), Enum.Material.Marble
+		-- (not whiter: at sunset the lamps bleached it into a glare)
+		floor.Color, floor.Material = rgb(216, 200, 192), Enum.Material.Marble
 	elseif own.CrystalFloor then
 		floor.Color, floor.Material = rgb(74, 92, 150), Enum.Material.Glacier
 	else

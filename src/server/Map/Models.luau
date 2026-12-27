@@ -5,6 +5,8 @@
 -- Every caller keeps its old part-built version as a fallback when a template is missing.
 local ServerStorage = game:GetService("ServerStorage")
 
+local Util = require(script.Parent.Util)
+
 local Models = {}
 
 -- Sand tiles are squashed to this fraction of their authored height (max ripple ~0.45 studs)
@@ -37,6 +39,7 @@ function Models.place(name: string, cf: CFrame, parent: Instance?, opts: PlaceOp
 	if not tpl then
 		return nil
 	end
+	Util.breathe()
 	local m = tpl:Clone()
 	if opts then
 		if opts.scale and opts.scale ~= 1 then
@@ -94,6 +97,7 @@ function Models.tiles(name: string, cf: CFrame, sizeX: number, sizeZ: number, pa
 	for i = 0, nx - 1 do
 		for k = 0, nz - 1 do
 			local center = cf * CFrame.new(-sizeX / 2 + (i + 0.5) * sizeX / nx, 0, -sizeZ / 2 + (k + 0.5) * sizeZ / nz)
+			Util.breathe()
 			for _, src in tpl:GetChildren() do
 				if src:IsA("BasePart") then
 					local rel = pivot:ToObjectSpace(src.CFrame)

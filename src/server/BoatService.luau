@@ -19,6 +19,7 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Format = require(Shared.Format)
 local BoatKit = require(Shared.BoatKit)
+local BoatPaint = require(Shared.BoatPaint)
 local CaptainKit = require(Shared.CaptainKit)
 local DataService = require(script.Parent.DataService)
 local Net = require(script.Parent.Net)
@@ -106,22 +107,20 @@ local function hullModel(tier: number): (Model, HullDef)
 	return tpl:Clone(), { size = v3(data.size), waterline = data.waterline or 0.6, seat = v3(data.spots.seat), crane = v3(data.spots.crane) }
 end
 
--- Recolours a boat (or a workshop display) for a skin. Remembers each part's own look so
--- switching back to Classic restores it.
-function BoatService.applySkin(model: Model, skinId: string?)
-	local def = Config.BoatSkins.Defs[skinId or ""] or Config.BoatSkins.Defs.Classic
-	for _, p in model:GetDescendants() do
-		if p:IsA("BasePart") and (p.Name == "Hull" or p.Name == "Trim" or p.Name == "Accent") and not p:FindFirstAncestor("ClawCrane") then
-			if p:GetAttribute("BaseColor") == nil then
-				p:SetAttribute("BaseColor", p.Color)
-				p:SetAttribute("BaseMaterial", p.Material.Name)
-			end
-			local c = (def :: any)[p.Name]
-			local mat = (def :: any)[p.Name .. "Material"]
-			p.Color = c or p:GetAttribute("BaseColor")
-			p.Material = (Enum.Material :: any)[mat or p:GetAttribute("BaseMaterial")]
+-- Recolours a boat (or a workshop display) for a skin.
+BoatService.applySkin = BoatPaint.apply
+
+-- the garage window paints the player's own boat in its previews, so the client needs the boats too
+if ServerStorage:FindFirstChild("BoatKit") then
+	local view = Instance.new("Folder")
+	view.Name = "BoatKitView"
+	for _, tier in B.Tiers do
+		local tpl = kit(tier.id)
+		if tpl then
+			tpl:Clone().Parent = view
 		end
 	end
+	view.Parent = ReplicatedStorage
 end
 
 -- The crane on the deck and its claw (client/Boats.luau animates the claw when you grab).
@@ -241,7 +240,7 @@ local function addSubKit(model: Model, def: HullDef, pivot: CFrame)
 		return p
 	end
 	local seatAt = pivot * CFrame.new(def.seat)
-	part("Dome", Enum.PartType.Ball, Vector3.new(3.4, 3.4, 3.4), seatAt * CFrame.new(0, 1.7, 0), Color3.fromRGB(130, 225, 205), Enum.Material.Glass, 0.72)
+	part("Dome", Enum.PartType.Ball, Vector3.new(3.4, 3.4, 3.4), seatAt * CFrame.new(0, 1.7, 0), Color3.fromRGB(130, 225, 205), Enum.Material.SmoothPlastic, 0.76) -- not Glass: that hides everything see-through behind it
 	part("DomeRing", Enum.PartType.Cylinder, Vector3.new(0.25, 3.5, 3.5), seatAt * CFrame.new(0, 0.15, 0) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(196, 200, 206), Enum.Material.Metal)
 	local bow = pivot * CFrame.new(0, def.size.Y * 0.45, -def.size.Z / 2 + 0.5)
 	local lamp = part("Lamp", Enum.PartType.Cylinder, Vector3.new(0.35, 0.9, 0.9), bow * CFrame.Angles(0, math.pi / 2, 0), Color3.fromRGB(255, 236, 170), Enum.Material.Neon)
@@ -404,6 +403,36 @@ end
 function BoatService.get(player: Player): Model?
 	local b = boats[player]
 	return b and b.model
+end
+
+-- "Set Sail" (Rivet's window, the Boat Dock): puts you in your boat just off the beach you're on.
+local lastLaunch: { [Player]: number } = {}
+Players.PlayerRemoving:Connect(function(player)
+	lastLaunch[player] = nil
+end)
+function BoatService.launch(player: Player): boolean
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not humanoid or not hrp or humanoid.Health <= 0 or boats[player] or player:GetAttribute("InMiniGame") then
+		return false
+	end
+	if ClamService.getCarry(player) then
+		Net.notify(player, "Take your egg to a hatchery first!", GOLD)
+		return false
+	end
+	if os.clock() - (lastLaunch[player] or 0) < 2 then
+		return false
+	end
+	lastLaunch[player] = os.clock()
+	humanoid.Sit = false -- (a lounger or a bench)
+	local world = Config.Worlds[Config.worldAtZ(hrp.Position.Z)]
+	local x = math.clamp(hrp.Position.X, -Config.MAP_HALF_WIDTH + 20, Config.MAP_HALF_WIDTH - 20)
+	if math.abs(x) < 24 then
+		x = if x < 0 then -24 else 24 -- clear of the pier and the boats tied up there
+	end
+	local z = world.safeZ - B.EMBARK - 22
+	return spawnBoat(player, CFrame.new(x, BoatService.cruiseY(x, z), z)) ~= nil
 end
 
 ---------------------------------------------------------------------------

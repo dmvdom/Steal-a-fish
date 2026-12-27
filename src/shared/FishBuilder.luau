@@ -2,6 +2,7 @@
 -- Every model faces -Z, has an invisible PrimaryPart "Root" at its centre,
 -- and all other parts are welded to Root (unanchored, massless, no collision).
 local Config = require(script.Parent.Config)
+local FishSkins = require(script.Parent.FishSkins)
 local Voxel = require(script.Parent.Voxel)
 local Sprites = require(script.Parent.FishSprites)
 local MobSprites = require(script.Parent.MobSprites)
@@ -122,6 +123,10 @@ function FishBuilder.applyMutation(model: Model, mutation: string)
 		light.Parent = root
 		for _, p in bodyParts(model) do
 			if p.Name == "Fin" then
+				if FishSkins.isPixel(p) then
+					(p :: MeshPart).TextureContent = Content.none
+					p.Color = p.Color:Lerp(Color3.fromRGB(120, 255, 140), 0.45)
+				end
 				p.Material = Enum.Material.Neon
 			end
 		end
@@ -129,6 +134,11 @@ function FishBuilder.applyMutation(model: Model, mutation: string)
 	elseif mutation == "Golden" then
 		local gold = Color3.fromRGB(255, 195, 40)
 		for _, p in bodyParts(model) do
+			if FishSkins.isPixel(p) then
+				FishSkins.apply(p, "Golden")
+				p.Reflectance = 0.12
+				continue
+			end
 			p.Color = gold:Lerp(p.Color, 0.2)
 			p.Material = Enum.Material.Foil
 		end
@@ -136,6 +146,12 @@ function FishBuilder.applyMutation(model: Model, mutation: string)
 	elseif mutation == "Diamond" then
 		local ice = Color3.fromRGB(150, 235, 255)
 		for _, p in bodyParts(model) do
+			if FishSkins.isPixel(p) then
+				FishSkins.apply(p, "Diamond")
+				p.Reflectance = 0.2
+				p.Transparency = math.max(p.Transparency, 0.08)
+				continue
+			end
 			p.Color = ice:Lerp(p.Color, 0.15)
 			p.Material = Enum.Material.Glass
 			p.Transparency = math.max(p.Transparency, 0.15)
@@ -144,10 +160,19 @@ function FishBuilder.applyMutation(model: Model, mutation: string)
 		sparkles(root, Color3.fromRGB(220, 250, 255), 10)
 	elseif mutation == "Rainbow" then
 		model:SetAttribute("Rainbow", true) -- clients cycle the hue
+		for _, p in bodyParts(model) do
+			if FishSkins.isPixel(p) then
+				FishSkins.apply(p, "Rainbow")
+			end
+		end
 		sparkles(root, Color3.fromRGB(255, 120, 220), 10)
 	elseif mutation == "Cosmic" then
 		local purple = Color3.fromRGB(140, 70, 255)
 		for _, p in bodyParts(model) do
+			if FishSkins.isPixel(p) then
+				FishSkins.apply(p, "Cosmic")
+				continue
+			end
 			p.Color = purple:Lerp(p.Color, 0.25)
 			p.Material = Enum.Material.ForceField
 		end
@@ -222,7 +247,15 @@ local function buildMesh(template: Model, spec, mutation: string?, extraScale: n
 	local tcf, tsize = template:GetBoundingBox()
 	local baseSize = template:GetAttribute("BaseSize") or 7
 	local scale = baseSize * (spec.scale or 1) * (extraScale or 1) / math.max(tsize.X, tsize.Y, tsize.Z)
-	local turn = if needsFlip(template, tcf) then CFrame.Angles(0, math.pi, 0) else CFrame.new()
+	local pixel = template:GetAttribute("Pixel") == true -- made by assets/voxel: coloured by the shared picture
+	local turn = CFrame.identity
+	if pixel then
+		-- the nose always points to -z in the template, but Roblox hands out the box in the frame of the parts, which
+		-- the upload turned round
+		tcf = CFrame.new(tcf.Position)
+	elseif needsFlip(template, tcf) then
+		turn = CFrame.Angles(0, math.pi, 0)
+	end
 	for _, src in template:GetDescendants() do
 		if not src:IsA("BasePart") then
 			continue
@@ -252,11 +285,14 @@ local function buildMesh(template: Model, spec, mutation: string?, extraScale: n
 		-- "Spine1_2" or "Spine1_2_stripe": limb Spine1, segment 2 (several parts can share a segment)
 		local limb, seg = base:match("^(%a+%d+)_(%d+)")
 		p:SetAttribute("Piece", base)
+		if pixel then
+			p:SetAttribute("Pixel", true)
+		end
 		if limb then
 			p:SetAttribute("Arm", limb)
 			p:SetAttribute("Seg", tonumber(seg))
 		end
-		p.Name = if base:match("^Eye") then "Eye" elseif base:match("^Pupil") then "Pupil" elseif base:match("^Fin") then "Fin" else "Body"
+		p.Name = if base:match("^Eye") then "Eye" elseif base:match("^Pupil") then "Pupil" elseif base:match("^Fin") or (pixel and base:match("_fin$")) then "Fin" else "Body"
 		if w then
 			p:SetAttribute("Weight", tonumber(w) / 100)
 		end
@@ -414,6 +450,19 @@ end
 function FishBuilder.extents(model: Model): Vector3
 	local _, size = model:GetBoundingBox()
 	return size
+end
+
+-- how far to turn a fish so a camera on its -Z side sees its best side
+function FishBuilder.cardYaw(model: Model): number
+	local mesh = model:GetAttribute("Mesh")
+	if model:GetAttribute("FaceOn") then
+		return if mesh then 0 else 180 -- (the pixel ones are mirrored)
+	elseif mesh then
+		-- nose towards you; round ones (crabs, jellies, puffers) further, as their face is only on the front
+		local _, size = model:GetBoundingBox()
+		return if size.X > size.Z * 0.6 then 40 else 65
+	end
+	return 115
 end
 
 return FishBuilder

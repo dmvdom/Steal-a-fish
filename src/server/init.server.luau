@@ -1,37 +1,69 @@
 -- Steal a Fish server entry point: loads services and routes client requests.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+-- nobody spawns until there is ground to stand on (the map is built in small steps, so a slow server
+-- can have players waiting already)
+Players.CharacterAutoLoads = false
+local spawned = false
+local function letPlayersIn()
+	if spawned then
+		return
+	end
+	spawned = true
+	Players.CharacterAutoLoads = true
+	for _, player in Players:GetPlayers() do
+		task.spawn(player.LoadCharacterAsync, player)
+	end
+end
+task.delay(90, letPlayersIn) -- even if building the map went wrong
+
 local Config = require(ReplicatedStorage.Shared.Config)
+local FishSize = require(ReplicatedStorage.Shared.FishSize)
 
 -- Build the map first (no-op if Workspace.Map was already built and saved in the place).
 require(script.Map).build()
 require(script.Map.Plaza).ensure(workspace:WaitForChild("Map")) -- Shell Square at spawn (mini-games chat)
 require(script.Map.VipCabana).ensure(workspace.Map) -- VIP pass hangout by Shell Square (store chat)
 require(script.Map.SpinWheelProp).ensure(workspace.Map) -- the Daily Spin wheel on the sand by the arch
+require(script.Map.BoatDock).ensure(workspace.Map) -- Set Sail sign and show boats at the pier
 require(script.SkyClock) -- the day cycle's clock (shared/Look, client/Sky)
+letPlayersIn()
 -- boardwalk, beach spots, sea set pieces, lighthouse: after the wheel (it is routed round it); it yields
 task.spawn(function()
 	require(script.Map.Dressing).ensure(workspace.Map)
 end)
 
+-- Roblox stops any script that works 10 seconds without a break, and on a busy machine loading all of
+-- these back to back can take that long: so a frame's rest before each one that builds things.
 local DataService = require(script.DataService)
 local Net = require(script.Net)
+task.wait()
 local ClamService = require(script.ClamService)
+task.wait()
 local PlotService = require(script.PlotService)
+task.wait()
 local SpeedService = require(script.SpeedService)
 local Format = require(ReplicatedStorage.Shared.Format)
+local DimensionService = require(script.DimensionService)
 local WorldService = require(script.WorldService)
+task.wait()
 local MiniGameService = require(script.MiniGameService)
+task.wait()
 local LobbyService = require(script.LobbyService) -- Shell Square boards, top-thief hat, Daily Chest
+task.wait()
 local DecorService = require(script.DecorService)
 local TankSkinService = require(script.TankSkinService) -- Big Tank skins (skins chat)
 local StoreService = require(script.StoreService) -- Robux store: passes + products (store chat)
 local SeashellService = require(script.SeashellService) -- rare Seashell pickups in the sea
+task.wait()
 local BoatService = require(script.BoatService) -- boats, claw grabs, boat skins (boats chat)
 local PerkService = require(script.PerkService) -- fish perks (perks chat)
 require(script.TankTierService) -- Big Tank look tiers + upgrade pad (tank tiers chat)
 local CaptainService = require(script.CaptainService) -- creature boat parts + captain outfits (shared/CaptainKit)
+task.wait()
 local BuildService = require(script.BuildService) -- tycoon base: buy pads + pieces (shared/BuildPath)
+local ShopTourService = require(script.ShopTourService) -- shop how-to cards, tour gift, Set Sail (shared/ShopTour)
 local SpinService = require(script.SpinService) -- Daily Spin wheel (shared/DailySpin)
 local RunService = game:GetService("RunService")
 
@@ -56,10 +88,11 @@ function handlers.SellAllCommon(player: Player)
 	PlotService.sellWhere(player, function(f)
 		local spec = Config.FishByName[f.name]
 		return spec ~= nil and spec.rarity == "Common" and f.mutation == "Normal"
-	end)
+	end, true)
 end
 
 -- Sells every unlocked, unfollowed fish below `rarity` (e.g. "Rare" sells Commons + Uncommons).
+-- Fish of size Big or more are kept.
 function handlers.SellBelow(player: Player, rarity: any)
 	if type(rarity) ~= "string" or not Config.Rarities[rarity] then
 		return
@@ -68,7 +101,7 @@ function handlers.SellBelow(player: Player, rarity: any)
 	PlotService.sellWhere(player, function(f)
 		local spec = Config.FishByName[f.name]
 		return spec ~= nil and Config.rarityIndex(spec.rarity) < cap
-	end)
+	end, true)
 end
 
 function handlers.LockFish(player: Player, id: any)
@@ -80,7 +113,7 @@ end
 function handlers.SellInventory(player: Player)
 	PlotService.sellWhere(player, function(f)
 		return f.where == "inv"
-	end)
+	end, true)
 end
 
 function handlers.MoveFish(player: Player, id: any)
@@ -173,7 +206,17 @@ function handlers.Home(player: Player)
 		-- teleporting at once gets snapped straight back to the sea
 		task.wait(0.25)
 	end
-	PlotService.teleportHome(player)
+	local at = PlotService.teleportHome(player)
+	if onBoat and at then
+		-- on a slow frame it still gets snapped back, and the sea puts you straight into a new boat
+		task.wait(0.5)
+		local character = player.Character
+		if character and (character:GetPivot().Position - at).Magnitude > 80 then
+			BoatService.remove(player)
+			task.wait(0.4)
+			PlotService.teleportHome(player)
+		end
+	end
 end
 
 function handlers.BuyPotion(player: Player, id: any)
@@ -222,14 +265,37 @@ function handlers.Rebirth(player: Player)
 	local r = profile.rebirths
 	Net.notifyAll(player.DisplayName .. " reached Rebirth " .. r .. "!", Color3.fromRGB(255, 220, 90), "global")
 	Net.notify(player, string.format("REBIRTH %d!  x%.1f cash, x%.2f Speed gains", r, Config.rebirthIncomeMult(r), Config.rebirthSpeedMult(r)), Color3.fromRGB(255, 220, 90), "banner")
-	for _, w in Config.Worlds do
+	local wait = 1.5
+	for wi, w in Config.Worlds do
 		if w.rebirths == r then
-			task.delay(1.5, function()
-				Net.notify(player, "New world unlocked: " .. w.name .. "! Find its portal on the beach.", w.color, "big")
+			local open, why = Config.worldUnlocked(profile, wi)
+			if open and w.needs then
+				continue -- its gate opens in its own big scene (client/Dimension)
+			end
+			task.delay(wait, function()
+				if open then
+					Net.notify(player, "New world unlocked: " .. w.name .. "! Find its portal on the beach.", w.color, "big")
+				else
+					Net.notify(player, w.name .. ": " .. (why :: string), w.color)
+				end
 			end)
+			wait += 3.2 -- two worlds can open at once: one message after the other
 		end
 	end
 	Net.dirty(player)
+end
+
+-- The Lost Dimension's opening show (client/Dimension)
+function handlers.Dimension(player: Player, what: any)
+	if what == "unlocked" then
+		DimensionService.unlocked(player)
+	elseif what == "enter" then
+		WorldService.travel(player, 4)
+	elseif what == "arrived" then
+		DimensionService.arrived(player)
+	elseif what == "replay" then
+		DimensionService.replay(player)
+	end
 end
 
 -- Studio-only testing helpers (ignored in a published game)
@@ -243,6 +309,8 @@ function handlers.Debug(player: Player, what: any, arg: any)
 	end
 	if what == "cash" then
 		profile.cash += tonumber(arg) or 10000000
+	elseif what == "tutorial" then
+		profile.tutorial = tonumber(arg) or 7 -- 7 = finished
 	elseif what == "gems" then
 		profile.gems += tonumber(arg) or 1000
 	elseif what == "shell" then
@@ -254,6 +322,16 @@ function handlers.Debug(player: Player, what: any, arg: any)
 		PlotService.renderAll(player)
 	elseif what == "build" then
 		BuildService.debugSet(player, tonumber(arg) or 0) -- arg = how many build path pieces to own
+	elseif what == "zones" then
+		-- arg = how many areas of The Ocean count as done (7 opens The Lost Dimension after a rebirth)
+		profile.zonesDone = {}
+		for z = 1, tonumber(arg) or 7 do
+			profile.zonesDone[tostring(z)] = true
+		end
+	elseif what == "dimension" then
+		profile.dimension = tonumber(arg) or 0 -- 0 = play the gate scene and the arrival again
+	elseif what == "rebirths" then
+		profile.rebirths = tonumber(arg) or 1
 	elseif what == "escapes" then
 		profile.escapes = tonumber(arg) or 50
 	elseif what == "kit" then
@@ -268,15 +346,15 @@ function handlers.Debug(player: Player, what: any, arg: any)
 	elseif what == "minigame" then
 		MiniGameService.debugStart(player, arg) -- arg = "Dodge" | "Pearl" | "Treasure" | "Tiles" | "Race"
 	elseif what == "tank" and type(arg) == "table" then
-		-- arg = { n, "fish", fishName } or { n, "clam", rarity }
+		-- arg = { n, "fish", fishName, quality, size } or { n, "clam", rarity }
 		local n = tonumber(arg[1]) or 1
 		profile.tanks = math.max(profile.tanks, n)
 		if arg[2] == "clam" then
 			-- arg[5] = zone index (Config.Biomes) for zone hatch times
 			local biome = tonumber(arg[5])
-			profile.tankContent[tostring(n)] = { kind = "clam", rarity = arg[3], variant = "Normal", placedAt = os.time() - (tonumber(arg[4]) or 0), world = if biome then Config.Biomes[biome].world else 1, biome = biome }
+			profile.tankContent[tostring(n)] = { kind = "clam", rarity = arg[3], variant = "Normal", placedAt = os.time() - (tonumber(arg[4]) or 0), world = if biome then Config.eggSet(biome) else 1, biome = biome }
 		elseif arg[2] == "fish" then
-			Net.addFish(profile, arg[3], arg[4] or "Normal")
+			Net.addFish(profile, arg[3], arg[4] or "Normal", tonumber(arg[5]))
 		else
 			profile.tankContent[tostring(n)] = nil
 		end
@@ -295,12 +373,20 @@ function handlers.Debug(player: Player, what: any, arg: any)
 		StoreService.debugProduct(player, arg) -- arg = product key, e.g. "Gems150"
 	elseif what == "roll" then
 		-- arg = fish name: plays the hatch reveal for that fish (perks chat testing)
-		-- (or arg = { fish name, quality } for a special quality, e.g. { "Clownfish", "Rainbow" })
-		local mut = if type(arg) == "table" and type(arg[2]) == "string" then arg[2] else "Normal"
-		local spec = Config.FishByName[tostring(if type(arg) == "table" then arg[1] else arg)]
+		-- (or arg = { fish name, quality, size }, e.g. { "Clownfish", "Rainbow", 20 }, or the same with the
+		-- keys fish, quality, size; size = ratio, see shared/FishSize, 1 when left out)
+		local a = if type(arg) == "table" then arg else { arg }
+		local spec = Config.FishByName[tostring(a.fish or a[1])]
+		local mut = Config.mutation(tostring(a.quality or a[2] or "Normal")).name
+		local size = FishSize.clean(tonumber(a.size or a[3])) or 1
 		if spec then
-			Net.Roll:FireClient(player, { fish = spec.name, rarity = spec.rarity, chance = Config.fishChance(spec.rarity, spec.name), mutation = mut, mutationOdds = Config.mutation(mut).odds or 1, luck = 1, clam = spec.rarity, clamWorld = spec.world or 1, isNew = false, income = spec.income })
+			local info = PlotService.rollInfo(profile, spec.name, mut, size, spec.rarity, spec.world or 1, 1)
+			info.isNew = a.isNew == true -- a test show isn't a first find, unless asked
+			info.clamVariant = a.egg -- "Golden" / "Diamond" egg shell
+			Net.Roll:FireClient(player, info)
 		end
+	elseif what == "hatchsize" then
+		PlotService.debugNextSize(player, FishSize.clean(tonumber(arg))) -- arg = size ratio of your next real hatch
 	elseif what == "steal" then
 		-- steals the egg nearest the player (or arg = world position table) and starts a real chase
 		local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -335,6 +421,16 @@ end
 -- Boat skins: ("buy", id) | ("equip", id); buying one you own just puts it on
 function handlers.BoatSkin(player: Player, action: any, id: any)
 	BoatService.skin(player, action, id)
+end
+
+-- Rivet's "Set Sail" button: into your boat, off the beach you're on
+function handlers.Sail(player: Player)
+	ShopTourService.sail(player)
+end
+
+-- Settings > Show tips: take the shop tour again
+function handlers.ShopTour(player: Player)
+	ShopTourService.replay(player)
 end
 
 -- Creature boat parts + outfits: ("wear", id) | ("off", id)

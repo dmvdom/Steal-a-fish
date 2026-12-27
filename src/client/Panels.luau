@@ -7,6 +7,7 @@ local Config = require(Shared.Config)
 local TankTiers = require(Shared.TankTiers)
 local Format = require(Shared.Format)
 local FishBuilder = require(Shared.FishBuilder)
+local FishSize = require(Shared.FishSize)
 local Decor = require(Shared.Decor)
 local TankSkins = require(Shared.TankSkins)
 local ClamBuilder = require(Shared.ClamBuilder)
@@ -62,24 +63,18 @@ end
 -- A 3D thumbnail of a fish (Blender box-mob or voxel), turned to show its best side.
 local function fishModel(fishName: string, mutation: string?): (Model, number)
 	local m = FishBuilder.build(fishName, mutation or "Normal")
-	local yaw = 115
-	if m:GetAttribute("TopView") then
-		return m, 20
-	end
-	-- voxel front sprites are mirrored, so they turn round; Blender models already face the camera
-	local faceOn = m:GetAttribute("FaceOn")
-	if faceOn and m:GetAttribute("Mesh") then
-		yaw = 0
-	elseif faceOn then
-		yaw = 180
-	end
-	return m, yaw
+	return m, if m:GetAttribute("TopView") then 20 else FishBuilder.cardYaw(m)
 end
 
-local function fishViewport(props: { [string]: any }, fishName: string, mutation: string?, silhouette: boolean?): ViewportFrame
+-- Small kinds are drawn smaller and big ones (`ratio`, shared/FishSize) bigger, as far as the frame has room.
+local function fishViewport(props: { [string]: any }, fishName: string, mutation: string?, silhouette: boolean?, ratio: number?): ViewportFrame
 	local m, yaw = fishModel(fishName, mutation)
 	local pitch = if m:GetAttribute("TopView") then -65 else 0
-	return Ui.viewport(props, m, { yaw = yaw, pitch = pitch, zoom = 1.75, lift = 0.15, silhouette = silhouette })
+	local _, size = m:GetBoundingBox()
+	local tall = size.Y >= math.max(size.X, size.Z)
+	local zoom = if tall then 2.1 else 1.75 -- tall ones need more room
+	zoom /= math.clamp(FishSize.look(ratio) * FishSize.kindLook(fishName), 0.72, if tall then 1.1 else 1.2)
+	return Ui.viewport(props, m, { yaw = yaw, pitch = pitch, zoom = zoom, lift = 0.15, silhouette = silhouette })
 end
 
 -- Perk / tank-theme pills on a fish card (Shared/FishPerks). `bottom` = y of the lowest pill.
@@ -113,6 +108,15 @@ local function perkPills(card: Instance, spec, bottom: number, width: UDim)
 	end
 end
 
+-- "HUGE" etc. in the size's own colours (Shared/FishSize)
+local function sizeTag(props: { [string]: any }, tier: FishSize.Tier)
+	local tag = Ui.tag(props, string.upper(tier.name), Color3.new(1, 1, 1))
+	local gradient = tag:FindFirstChildOfClass("UIGradient")
+	if gradient then
+		gradient.Color = ColorSequence.new(tier.top, tier.bottom)
+	end
+end
+
 local function clear(scroll: Instance)
 	for _, c in scroll:GetChildren() do
 		if not c:IsA("UIGridLayout") and not c:IsA("UIListLayout") and not c:IsA("UIPadding") then
@@ -143,12 +147,12 @@ do
 
 	-- toolbar: earnings chips on the left, actions on the right
 	local bar = Ui.well({ Position = UDim2.fromOffset(0, 60), Size = UDim2.new(1, 0, 0, 56), Parent = body })
-	local earnChip, earnText = Ui.chip({ Position = UDim2.fromOffset(10, 11), Size = UDim2.fromOffset(150, 34), Parent = bar }, "💵", "", T.CASH)
-	local followChip, followText = Ui.chip({ Position = UDim2.fromOffset(168, 11), Size = UDim2.fromOffset(150, 34), Parent = bar }, "⭐", "", T.GOLD)
-	local actions = Ui.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.new(1, -340, 0, 40), Parent = bar })
+	local earnChip, earnText = Ui.chip({ Position = UDim2.fromOffset(10, 11), Size = UDim2.fromOffset(140, 34), Parent = bar }, "💵", "", T.CASH)
+	local followChip, followText = Ui.chip({ Position = UDim2.fromOffset(158, 11), Size = UDim2.fromOffset(120, 34), Parent = bar }, "⭐", "", T.GOLD)
+	local actions = Ui.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.new(1, -290, 0, 40), Parent = bar })
 	Ui.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = actions })
 	-- fish tank theme on/off (only shown when a theme fish is in the Big Tank)
-	local themeBtn = Ui.button({ LayoutOrder = 0, Size = UDim2.fromOffset(130, 40), Text = "Theme: On", Visible = false, Parent = actions }, T.SKY, function()
+	local themeBtn = Ui.button({ LayoutOrder = 0, Size = UDim2.fromOffset(84, 40), Text = "🎨 On", Visible = false, Parent = actions }, T.SKY, function()
 		if Store.state then
 			Store.request("TankSkin", "fishTheme", not Store.state.fishTheme)
 		end
@@ -181,7 +185,7 @@ do
 		sellBelow.Text = "Sell below " .. BELOW[belowIdx]
 		sellBelow:SetAttribute("Armed", nil)
 	end
-	sellBelow = Ui.button({ LayoutOrder = 2, Size = UDim2.fromOffset(170, 40), Text = "", Parent = actions }, T.ORANGE, function()
+	sellBelow = Ui.button({ LayoutOrder = 2, Size = UDim2.fromOffset(160, 40), Text = "", Parent = actions }, T.ORANGE, function()
 		local r = BELOW[belowIdx]
 		-- selling below Legendary would sell Epics: ask first
 		confirmTap(sellBelow, Config.rarityIndex(r) - 1 >= confirmIdx, "Sell Epics too? Tap again", function()
@@ -194,14 +198,14 @@ do
 		belowText()
 	end)
 	belowText()
-	local upgrade = Ui.button({ LayoutOrder = 3, Size = UDim2.fromOffset(196, 40), Text = "", Parent = actions }, T.CASH, function()
+	local upgrade = Ui.button({ LayoutOrder = 3, Size = UDim2.fromOffset(180, 40), Text = "", Parent = actions }, T.CASH, function()
 		Store.request("Upgrade", fishTab)
 	end)
 
 	-- the grid sits in a darker well; the empty state shows in the same well
 	local well = Ui.well({ Position = UDim2.fromOffset(0, 126), Size = UDim2.new(1, 0, 1, -126), Parent = body })
 	local scroll = Ui.scroll({ Size = UDim2.fromScale(1, 1), Parent = well })
-	Ui.new("UIGridLayout", { CellSize = UDim2.fromOffset(170, 240), CellPadding = UDim2.fromOffset(10, 10), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Parent = scroll })
+	Ui.new("UIGridLayout", { CellSize = UDim2.fromOffset(170, 258), CellPadding = UDim2.fromOffset(10, 10), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Parent = scroll })
 	local emptyHolder = Ui.new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false, Parent = well })
 	local emptyTank = Ui.empty(emptyHolder, Ui.viewport({}, ClamBuilder.build("Common"), { yaw = 25, zoom = 1.6, lift = 0.3 }), "Your Big Tank is empty", "Hatch eggs at your base to fill it")
 	local emptyInv = Ui.empty(emptyHolder, "🎒", "Nothing in your Inventory", "Fish you move here wait for a spot")
@@ -244,7 +248,7 @@ do
 		local themeId = FishPerks.themeOf(tankSpecs)
 		themeBtn.Visible = fishTab == "tank" and themeId ~= nil
 		if themeId then
-			themeBtn.Text = if state.fishTheme then "🎨 Theme: On" else "🎨 Theme: Off"
+			themeBtn.Text = if state.fishTheme then "🎨 On" else "🎨 Off"
 			Ui.tint(themeBtn, if state.fishTheme then T.SKY else T.GREY)
 		end
 		local cost = if fishTab == "tank" then state.bigTankCost else state.invCost
@@ -259,7 +263,7 @@ do
 		earnText.Text = Format.cash(state.income) .. "/s"
 		followText.Text = "Following " .. #state.equipped .. "/" .. Config.MAX_EQUIPPED
 		earnChip.Visible = fishTab == "tank"
-		followChip.Position = UDim2.fromOffset(if fishTab == "tank" then 168 else 10, 11)
+		followChip.Position = UDim2.fromOffset(if fishTab == "tank" then 158 else 10, 11)
 		if fishTab == "tank" then
 			header.Text = "Big Tank"
 			win.subtitle.Text = "Fish in here earn cash for you"
@@ -301,7 +305,7 @@ do
 				local card = Ui.card({ LayoutOrder = order, Parent = scroll }, if equipped then T.GREEN else color)
 				local thumb = Ui.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 120), Parent = card })
 				Ui.glow(thumb, color)
-				fishViewport({ Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = thumb }, entry.name, entry.mutation)
+				fishViewport({ Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = thumb }, entry.name, entry.mutation, false, entry.size)
 				Ui.tag({ Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(76, 22), Parent = card }, string.upper(spec.rarity), color)
 				if entry.mutation ~= "Normal" then
 					local mc = Color3.fromRGB(230, 230, 230)
@@ -312,6 +316,10 @@ do
 					end
 					Ui.tag({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 6), Size = UDim2.fromOffset(70, 22), Parent = card }, entry.mutation, mc)
 				end
+				local sizeTier = FishSize.tier(entry.size)
+				if sizeTier.index > 0 then
+					sizeTag({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 32), Size = UDim2.fromOffset(if sizeTier.index >= 5 then 104 else 70, 22), Parent = card }, sizeTier)
+				end
 				if equipped then
 					local star = Ui.new("Frame", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -6, 0, 118), Size = UDim2.fromOffset(30, 30), BackgroundColor3 = T.GOLD, ZIndex = 4, Parent = card })
 					Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = star })
@@ -320,15 +328,16 @@ do
 				end
 				perkPills(card, spec, 94, UDim.new(1, -46))
 				Ui.label({ Position = UDim2.fromOffset(8, 120), Size = UDim2.new(1, -16, 0, 24), Text = entry.name, TextColor3 = color:Lerp(T.CREAM, 0.25), Parent = card })
+				Ui.label({ Name = "Weight", Position = UDim2.fromOffset(8, 144), Size = UDim2.new(1, -16, 0, 17), Text = FishSize.lengthText(FishSize.metres(entry.name, entry.size)) .. "  •  " .. FishSize.text(entry.kg or FishSize.kg(entry.name, entry.size)), TextColor3 = if sizeTier.index > 0 then sizeTier.top else T.SAND, StrokeThickness = 1.5, Parent = card })
 				local inTank = fishTab == "tank"
-				local chip = Ui.chip({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 146), Size = UDim2.fromOffset(120, 24), Parent = card }, "💵", Format.cash(entry.income) .. "/s", if inTank then T.CASH else T.GREY:Lerp(T.CREAM, 0.4))
+				local chip = Ui.chip({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 164), Size = UDim2.fromOffset(120, 24), Parent = card }, "💵", Format.cash(entry.income) .. "/s", if inTank then T.CASH else T.GREY:Lerp(T.CREAM, 0.4))
 				if not inTank then
 					chip.BackgroundTransparency = 0.5
 				end
-				Ui.button({ Position = UDim2.fromOffset(8, 176), Size = UDim2.new(1, -16, 0, 26), Text = if inTank then "To Inventory" else "To Big Tank" }, if inTank then T.ORANGE else T.SKY, function()
+				Ui.button({ Position = UDim2.fromOffset(8, 194), Size = UDim2.new(1, -16, 0, 26), Text = if inTank then "To Inventory" else "To Big Tank" }, if inTank then T.ORANGE else T.SKY, function()
 					Store.request("MoveFish", id)
 				end).Parent = card
-				Ui.button({ Position = UDim2.fromOffset(8, 206), Size = UDim2.new(0.5, -11, 0, 26), Text = if equipped then "Unequip" else "Equip" }, if equipped then T.GREY else T.PURPLE, function()
+				Ui.button({ Position = UDim2.fromOffset(8, 224), Size = UDim2.new(0.5, -11, 0, 26), Text = if equipped then "Unequip" else "Equip" }, if equipped then T.GREY else T.PURPLE, function()
 					Store.request("Equip", id)
 				end).Parent = card
 				-- lock toggle: locked fish can't be sold (the server checks too)
@@ -336,11 +345,11 @@ do
 					Store.request("LockFish", id)
 				end).Parent = card
 				local sellBtn: TextButton
-				sellBtn = Ui.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 206), Size = UDim2.new(0.5, -11, 0, 26), Text = if entry.locked then "Locked" else "Sell " .. Format.cash(entry.sell) }, if entry.locked then T.GREY else T.RED, function()
+				sellBtn = Ui.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 224), Size = UDim2.new(0.5, -11, 0, 26), Text = if entry.locked then "Locked" else "Sell " .. Format.cash(entry.sell) }, if entry.locked then T.GREY else T.RED, function()
 					if entry.locked then
 						return
 					end
-					confirmTap(sellBtn, Config.rarityIndex(spec.rarity) >= confirmIdx, "Sure?", function()
+					confirmTap(sellBtn, Config.rarityIndex(spec.rarity) >= confirmIdx or sizeTier.index >= 3, "Sure?", function()
 						Store.request("Sell", id)
 					end)
 				end)
@@ -438,8 +447,15 @@ do
 		local r = state.rebirths or 0
 		local unlock = ""
 		for _, w in Config.Worlds do
-			if w.rebirths == r + 1 then
-				unlock = "  Unlocks " .. w.name .. "!"
+			if w.rebirths == r + 1 and not w.needs then
+				unlock ..= "  Unlocks " .. w.name .. "!"
+			elseif w.needs and w.rebirths <= r + 1 then
+				local done, all = Config.zonesDone(state, w.needs)
+				if done < all then
+					unlock ..= string.format("  %s: %d of %d Ocean zones done.", w.name, done, all)
+				elseif w.rebirths == r + 1 then
+					unlock ..= "  Unlocks " .. w.name .. "!"
+				end
 			end
 		end
 		local rc = state.rebirthCost or Config.rebirthCost(r)
@@ -498,7 +514,7 @@ do
 
 	---------------------------------------------------------------------------
 	-- Decor tab: today's Featured cards (25% off, changes daily, same on every server), then
-	-- every item, tank skins and boat skins. Cards are built once per day and only their texts
+	-- every item and tank skins (boat paint is at Rivet's: CaptainLocker). Cards are built once per day and only their texts
 	-- change on refresh (cash ticks every second, so rebuilding the 3D previews would flicker).
 	---------------------------------------------------------------------------
 	local GEM_C, CASH_C = Color3.fromRGB(60, 180, 255), T.CASH
@@ -595,51 +611,10 @@ do
 		table.insert(skinRows, row)
 	end
 
-	-- Boat skins (boats chat): recolour your boat and the one on your Boat Workshop. Cosmetic only.
-	local boatRows: { any } = {}
-	local function boatCard(parent: Instance, order: number, id: string)
-		local def = Config.BoatSkins.Defs[id]
-		local hull = def.Hull or Color3.fromRGB(255, 122, 112)
-		local trim = def.Trim or Color3.fromRGB(250, 236, 210)
-		local accent = def.Accent or T.CREAM
-		local card, sub, buy = shopCard(parent, order, hull:Lerp(T.CREAM, 0.2), def.name, function(thumb)
-			-- a little boat: sail, trim stripe and hull in the skin's colours
-			local sail = Ui.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 4, 0.62, 0), Size = UDim2.fromOffset(34, 46), BackgroundColor3 = accent, ZIndex = 2, Parent = thumb })
-			Ui.corner(6).Parent = sail
-			Ui.stroke(2).Parent = sail
-			Ui.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, -16, 0.64, 0), Size = UDim2.fromOffset(5, 56), BackgroundColor3 = T.INK, BorderSizePixel = 0, ZIndex = 2, Parent = thumb })
-			local body = Ui.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.62), Size = UDim2.fromOffset(104, 30), BackgroundColor3 = hull, ZIndex = 3, Parent = thumb })
-			Ui.new("UICorner", { CornerRadius = UDim.new(0, 14), Parent = body })
-			Ui.stroke(3).Parent = body
-			Ui.new("Frame", { Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 8), BackgroundColor3 = trim, BorderSizePixel = 0, ZIndex = 4, Parent = body })
-		end)
-		local s = if def.pass then "Boat Skin Pack pass" elseif def.price then "Fits every boat" else (def.desc or "")
-		if def.pass then
-			Ui.tag({ Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(60, 22), Parent = card }, "PASS", T.SHELL)
-		end
-		local row = { id = id, price = def.price, pass = def.pass, info = sub, sub = s, default = id == Config.BoatSkins.DEFAULT, buy = buy }
-		buy.Activated:Connect(function()
-			local st = Store.state
-			if not st then
-				return
-			end
-			local owned = row.default or (st.boatSkinsOwned and st.boatSkinsOwned[id]) or (row.pass and st.passes and st.passes[row.pass])
-			if owned then
-				Store.request("BoatSkin", "equip", id)
-			elseif row.price then
-				Store.request("BoatSkin", "buy", id)
-			elseif row.pass then
-				Store.request("StorePrompt", "pass", row.pass)
-			end
-		end)
-		table.insert(boatRows, row)
-	end
-
 	local function buildDecor()
 		builtDay = today()
 		table.clear(rows)
 		table.clear(skinRows)
-		table.clear(boatRows)
 		clear(decorScroll)
 		local featured = Config.decorFeatured(builtDay)
 		local _, ftl = Ui.section({ LayoutOrder = 0, Parent = decorScroll }, "🔥", "FEATURED TODAY  -  25% OFF", T.GOLD)
@@ -661,11 +636,6 @@ do
 			if TankSkins[id] then
 				skinCard(g, i, id)
 			end
-		end
-		header(30, "⛵", "BOAT SKINS  -  paint your boat (looks only)", Color3.fromRGB(90, 200, 255), decorScroll)
-		g = grid(31)
-		for i, id in Config.BoatSkins.Order do
-			boatCard(g, i, id)
 		end
 	end
 
@@ -710,33 +680,13 @@ do
 			Ui.tint(row.buy, if active or on then color else T.GREY)
 			row.info.Text = if on then "On your tank" elseif owned and not row.default then "Owned" else row.sub
 		end
-		for _, row in boatRows do
-			local owned = row.default or (state.boatSkinsOwned and state.boatSkinsOwned[row.id]) or (row.pass and state.passes and state.passes[row.pass])
-			local on = (state.boatSkin or Config.BoatSkins.DEFAULT) == row.id
-			local text, color, active
-			if on then
-				text, color, active = "On your boat", CASH_C, false
-			elseif owned then
-				text, color, active = "Put on", CASH_C, true
-			elseif row.price then
-				local gems = row.price.gems
-				text = if gems then Ui.SHELL .. " " .. gems else Format.cash(row.price.cash)
-				color = if gems then GEM_C else CASH_C
-				active = if gems then (state.gems or 0) >= gems else (state.cash or 0) >= row.price.cash
-			else
-				text, color, active = "Get Pass", GEM_C, true
-			end
-			row.buy.Text = text
-			Ui.tint(row.buy, if active or on then color else T.GREY)
-			row.info.Text = if on then "On your boat" elseif owned and not row.default then "Owned" else row.sub
-		end
 	end
 
 	refreshAll = function(state)
 		tabs.set(shopTab)
 		scroll.Visible = shopTab == "main"
 		decorScroll.Visible = shopTab == "decor"
-		win.subtitle.Text = if shopTab == "decor" then "Decorate your base, Big Tank and boat" else "Make your base earn more"
+		win.subtitle.Text = if shopTab == "decor" then "Decorate your base and Big Tank" else "Make your base earn more"
 		win.medal:FindFirstChildWhichIsA("TextLabel").Text = if shopTab == "decor" then "🎨" else "🛒"
 		if shopTab == "decor" then
 			refreshDecor(state)
@@ -745,6 +695,29 @@ do
 		end
 	end
 	panels.Shop.refresh = refreshAll
+
+	-- the smoothie bar on the beach: the Upgrades tab, scrolled down to the potions
+	function Panels.openPotions()
+		shopTab = "main"
+		if openName ~= "Shop" then
+			Panels.toggle("Shop")
+		elseif Store.state then
+			refreshAll(Store.state)
+		end
+		task.delay(0.1, function()
+			local top = math.huge
+			for _, c in scroll:GetChildren() do
+				if c:IsA("GuiObject") and c.LayoutOrder == 20 then
+					top = c.AbsolutePosition.Y
+				end
+			end
+			if top < math.huge then
+				-- (the window may be scaled down on a phone)
+				local scale = scroll.AbsoluteSize.Y / math.max(scroll.AbsoluteWindowSize.Y, 1)
+				scroll.CanvasPosition = Vector2.new(0, scroll.CanvasPosition.Y + (top - scroll.AbsolutePosition.Y) * scale)
+			end
+		end)
+	end
 end
 
 -- Opens the Shop on the Decor tab (base Decor stands, and the Decor hut in Shell Square).
@@ -762,7 +735,7 @@ end
 ---------------------------------------------------------------------------
 do
 	local _, body, _, win = makePanel("Index", "Fish Index", Color3.fromRGB(40, 190, 170), "📖")
-	local WORLDS = { { "1", "🌊", "Ocean", T.SKY }, { "2", "🌌", "Cosmic", Color3.fromRGB(150, 90, 255) }, { "3", "💤", "Dream", Color3.fromRGB(255, 120, 200) } }
+	local WORLDS = { { "1", "🌊", "Ocean", T.SKY }, { "2", "🌌", "Cosmic", Color3.fromRGB(150, 90, 255) }, { "4", "🦴", "Lost", Color3.fromRGB(255, 170, 60) }, { "5", "👽", "Galactic", Color3.fromRGB(110, 210, 50) }, { "3", "💤", "Dream", Color3.fromRGB(255, 120, 200) } }
 	local RARITY_ORDER = { "All", "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Secret" }
 	local SHORT = { All = "All", Common = "Com", Uncommon = "Unc", Rare = "Rare", Epic = "Epic", Legendary = "Leg", Mythic = "Myth", Secret = "Sec" }
 	local worldSel, raritySel = 1, "All"
@@ -788,7 +761,7 @@ do
 	local _, setProgress = Ui.progress({ Position = UDim2.new(0, 286, 0.5, -11), Size = UDim2.new(1, -302, 0, 22), Parent = bar }, Color3.fromRGB(80, 230, 200))
 	local well = Ui.well({ Position = UDim2.fromOffset(0, 156), Size = UDim2.new(1, 0, 1, -156), Parent = body })
 	local scroll = Ui.scroll({ Size = UDim2.fromScale(1, 1), Parent = well })
-	Ui.new("UIGridLayout", { CellSize = UDim2.fromOffset(138, 184), CellPadding = UDim2.fromOffset(10, 10), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Parent = scroll })
+	Ui.new("UIGridLayout", { CellSize = UDim2.fromOffset(138, 200), CellPadding = UDim2.fromOffset(10, 10), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Parent = scroll })
 	local built = false
 	local cards: { [string]: any } = {}
 
@@ -802,6 +775,10 @@ do
 			c.vp.ImageColor3 = if seen then Color3.new(1, 1, 1) else Color3.fromRGB(8, 20, 32)
 		end
 		c.name.Text = if seen then f.name else "???"
+		local best = lastState and lastState.biggest and lastState.biggest[f.name]
+		c.best.Text = if seen then (if best then "Best: " else "") .. FishSize.lengthText(FishSize.metres(f.name, best)) .. "  •  " .. FishSize.text(FishSize.kg(f.name, best)) else ""
+		local bestTier = FishSize.tier(best)
+		c.best.TextColor3 = if bestTier.index > 0 then bestTier.top else T.SAND
 		c.q.Visible = not seen
 		c.glow.Visible = seen
 		c.card.Border.Color = if seen then c.color else c.color:Lerp(T.GLASS_DEEP, 0.6)
@@ -843,9 +820,10 @@ do
 				local glow = Ui.glow(thumb, color)
 				local q = Ui.label({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(50, 50), Text = "?", TextColor3 = T.CREAM, ZIndex = 3, Parent = thumb })
 				local name = Ui.label({ Position = UDim2.fromOffset(6, 114), Size = UDim2.new(1, -12, 0, 26), Text = "???", Parent = card })
-				Ui.tag({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 146), Size = UDim2.fromOffset(100, 24), Parent = card }, string.upper(f.rarity), color)
+				local best = Ui.label({ Name = "Best", Position = UDim2.fromOffset(6, 141), Size = UDim2.new(1, -12, 0, 17), StrokeThickness = 1.5, Parent = card })
+				Ui.tag({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 163), Size = UDim2.fromOffset(100, 24), Parent = card }, string.upper(f.rarity), color)
 				perkPills(card, f, 88, UDim.new(1, -12))
-				cards[f.name] = { thumb = thumb, name = name, q = q, glow = glow, card = card, color = color }
+				cards[f.name] = { thumb = thumb, name = name, best = best, q = q, glow = glow, card = card, color = color }
 			end
 			applyFilter()
 		else

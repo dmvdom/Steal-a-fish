@@ -14,7 +14,18 @@ local FLOOR_LOOK = {
 	{ Color3.fromRGB(60, 50, 50), Enum.Material.Basalt },
 	{ Color3.fromRGB(55, 50, 70), Enum.Material.Slate },
 	{ Color3.fromRGB(25, 25, 45), Enum.Material.Slate },
+	-- The Lost Dimension (8-13 are nil: Cosmic Depths and Dream Rift use their floor colour)
+	[14] = { Color3.fromRGB(96, 86, 128), Enum.Material.Slate },
+	[15] = { Color3.fromRGB(196, 160, 104), Enum.Material.Sand },
+	[16] = { Color3.fromRGB(226, 240, 250), Enum.Material.Snow },
+	[17] = { Color3.fromRGB(214, 202, 176), Enum.Material.Sandstone },
+	[18] = { Color3.fromRGB(86, 98, 94), Enum.Material.Mud },
+	[19] = { Color3.fromRGB(66, 74, 112), Enum.Material.Slate },
+	[20] = { Color3.fromRGB(70, 48, 50), Enum.Material.Basalt },
+	[21] = { Color3.fromRGB(46, 34, 88), Enum.Material.Slate },
 }
+
+local LOST_SEA_PORTAL = Vector2.new(-150, 40) -- x, z on the home beach: where the second walk meets the promenade
 
 return function(map: Folder)
 	local HALF = Config.MAP_HALF_WIDTH
@@ -87,8 +98,8 @@ return function(map: Folder)
 
 	-- Oceans: a water surface per world; worlds 2+ also get their own small beach with a safe
 	-- zone line, a portal home and a back wall.
-	local WATER_COLORS = { Color3.fromRGB(40, 160, 215), Color3.fromRGB(130, 80, 220), Color3.fromRGB(255, 160, 215) }
-	local SAND_COLORS = { sandColor, Color3.fromRGB(70, 55, 120), Color3.fromRGB(255, 220, 240) }
+	local WATER_COLORS = { Color3.fromRGB(40, 160, 215), Color3.fromRGB(130, 80, 220), Color3.fromRGB(255, 160, 215), Color3.fromRGB(46, 176, 150) }
+	local SAND_COLORS = { sandColor, Color3.fromRGB(70, 55, 120), Color3.fromRGB(255, 220, 240), Color3.fromRGB(104, 92, 88) } -- the last one: dark volcanic sand
 	local portals = map:FindFirstChild("Portals") or Util.folder("Portals", map)
 	-- themed Blender palms for the Cosmic Depths and Dream Rift beaches
 	local rgb = Color3.fromRGB
@@ -101,8 +112,11 @@ return function(map: Folder)
 		local top = w.safeZ - 2
 		local len = top - w.zBottom
 		local surfaceCF = CFrame.new(0, Config.WATER_Y, top - len / 2)
-		if not Models.tiles("WaterTile", surfaceCF, W, len, water, { Water = { Color = WATER_COLORS[wi], Transparency = 0.55 } }) then
-			P({ Name = "Surface", Size = Vector3.new(W, 0.4, len), Position = Vector3.new(0, Config.WATER_Y, top - len / 2), Color = WATER_COLORS[wi], Material = Enum.Material.Glass, Transparency = 0.5, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Parent = water })
+		-- Roblox draws nothing see-through behind Glass. The Lost Dimension is full of ice, amber and
+		-- plasma that sticks out of the sea, so its water is plain.
+		local clear = wi == 4
+		if not Models.tiles("WaterTile", surfaceCF, W, len, water, { Water = { Color = WATER_COLORS[wi], Transparency = if clear then 0.6 else 0.55, Material = if clear then Enum.Material.SmoothPlastic else nil }, Foam = { Color = WATER_COLORS[wi]:Lerp(Color3.new(1, 1, 1), 0.55), Transparency = 0.72 } }) then
+			P({ Name = "Surface", Size = Vector3.new(W, 0.4, len), Position = Vector3.new(0, Config.WATER_Y, top - len / 2), Color = WATER_COLORS[wi], Material = if clear then Enum.Material.SmoothPlastic else Enum.Material.Glass, Transparency = 0.5, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Parent = water })
 		end
 		if Models.has("ShoreFoam") then
 			for x = -W / 2 + 30, W / 2 - 30, 60 do
@@ -131,8 +145,10 @@ return function(map: Folder)
 				Util.surfaceText(plate, Enum.NormalId.Top, "SAFE ZONE", Color3.new(1, 1, 1), 20, 180)
 			end
 			P({ Name = "BackWall", Size = Vector3.new(2 * HALF, 120, 4), Position = Vector3.new(0, 40, w.zTop + 2), Transparency = 1, Parent = bounds })
-			local sign = Util.D({ Name = "WorldSign", Size = Vector3.new(60, 12, 1), Position = Vector3.new(0, 22, w.zTop - 6), Color = Color3.fromRGB(20, 15, 40), Parent = beach })
-			Util.surfaceText(sign, Enum.NormalId.Front, string.upper(w.name), w.color, 16)
+			if not w.beach then -- the Lost Dimension has a carved gate instead (Map/LostSea)
+				local sign = Util.D({ Name = "WorldSign", Size = Vector3.new(60, 12, 1), Position = Vector3.new(0, 22, w.zTop - 6), Color = Color3.fromRGB(20, 15, 40), Parent = beach })
+				Util.surfaceText(sign, Enum.NormalId.Front, string.upper(w.name), w.color, 16)
+			end
 		end
 	end
 
@@ -168,8 +184,11 @@ return function(map: Folder)
 	end
 	portal(Vector3.new(-90, 0, 48), Vector3.new(0, 0, -1), 2, "COSMIC DEPTHS\n1 Rebirth")
 	portal(Vector3.new(90, 0, 48), Vector3.new(0, 0, -1), 3, "DREAM RIFT\n3 Rebirths")
+	-- its sign counts the zones you still need (client LostSeaFx)
+	portal(Vector3.new(LOST_SEA_PORTAL.X, 0, LOST_SEA_PORTAL.Y), Vector3.new(0, 0, -1), 4, "THE LOST DIMENSION\n1 Rebirth + every zone")
 	for wi = 2, #Config.Worlds do
-		portal(Vector3.new(0, 0, Config.Worlds[wi].safeZ + 50), Vector3.new(0, 0, 1), 1, "BACK HOME")
+		-- the Lost Dimension's stands beside the path, so the walk down from the dragon's ribs stays open
+		portal(Vector3.new(if wi == 4 then 46 else 0, 0, Config.Worlds[wi].safeZ + 50), Vector3.new(0, 0, 1), 1, "BACK HOME")
 	end
 
 	-- Areas
@@ -292,8 +311,12 @@ return function(map: Folder)
 
 	-- Bounds: side walls along everything, an end wall after each world
 	local lastZ = Config.Worlds[#Config.Worlds].zBottom
+	local pieces = math.ceil((270 - lastZ) / 1800) -- a part can't be longer than 2048 studs
+	local wallLen = (270 - lastZ) / pieces
 	for _, side in { -1, 1 } do
-		P({ Name = "Wall", Size = Vector3.new(4, 260, 270 - lastZ), Position = Vector3.new(side * (HALF + 2), -20, (270 + lastZ) / 2), Transparency = 1, Parent = bounds })
+		for k = 1, pieces do
+			P({ Name = "Wall", Size = Vector3.new(4, 260, wallLen), Position = Vector3.new(side * (HALF + 2), -20, 270 - (k - 0.5) * wallLen), Transparency = 1, Parent = bounds })
+		end
 	end
 	for _, w in Config.Worlds do
 		P({ Name = "Wall", Size = Vector3.new(2 * HALF, 260, 4), Position = Vector3.new(0, -20, w.zBottom - 2), Transparency = 1, Parent = bounds })

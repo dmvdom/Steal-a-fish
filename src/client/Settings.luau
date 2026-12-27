@@ -291,6 +291,7 @@ end
 helpButton(-16, "Show tips", T.ORANGE, function()
 	win.close()
 	Hud.replayTips()
+	Store.request("ShopTour") -- and the walk round the shops
 end)
 local keysButton = helpButton(-176, "Keys: On", T.SKY, function()
 	Keybinds.setShown(not Keybinds.isShown())

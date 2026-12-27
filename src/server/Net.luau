@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local FishPerks = require(ReplicatedStorage.Shared.FishPerks)
+local FishSize = require(ReplicatedStorage.Shared.FishSize)
 local BuildPath = require(ReplicatedStorage.Shared.BuildPath)
 local CaptainKit = require(ReplicatedStorage.Shared.CaptainKit)
 local DailySpin = require(ReplicatedStorage.Shared.DailySpin)
@@ -40,7 +41,7 @@ function Net.fishIncome(entry): number
 	if not spec then
 		return 0
 	end
-	return spec.income * Config.mutation(entry.mutation).mult
+	return spec.income * Config.mutation(entry.mutation).mult * FishSize.tier(entry.size).mult
 end
 
 -- Fish storage: the Big Tank (earns cash) and the inventory (kept aside).
@@ -171,16 +172,28 @@ function Net.hasRoom(profile, where: string): boolean
 end
 
 -- Adds a fish to the Big Tank, or to the inventory when the tank is full.
--- Returns (id, where), or nil when both are full.
-function Net.addFish(profile, name: string, mutation: string): (string?, string?)
+-- `size` is its ratio (shared/FishSize); nil = normal. Returns (id, where), or nil when both are full.
+function Net.addFish(profile, name: string, mutation: string, size: number?): (string?, string?)
 	local where = if Net.hasRoom(profile, "tank") then "tank" elseif Net.hasRoom(profile, "inv") then "inv" else nil
 	if not where then
 		return nil, nil
 	end
 	local id = "f" .. profile.nextFish
 	profile.nextFish += 1
-	profile.fish[id] = { name = name, mutation = mutation, where = where }
+	profile.fish[id] = { name = name, mutation = mutation, where = where, size = FishSize.clean(size) }
 	return id, where
+end
+
+-- Is this size the heaviest of its kind for this player? The very first of a kind is no record.
+-- One hatched before sizes existed counts as a normal one (ratio 1).
+function Net.isRecord(profile, name: string, size: number): boolean
+	return profile.discovered[name] == true and size > (profile.biggest[name] or 1)
+end
+
+-- Remembers the biggest of each kind. Call before the fish is marked as discovered.
+function Net.noteBiggest(profile, name: string, size: number)
+	local before = profile.biggest[name] or (if profile.discovered[name] then 1 else 0)
+	profile.biggest[name] = math.max(before, size)
 end
 
 function Net.totalIncome(profile): number
@@ -253,7 +266,16 @@ local function snapshot(player: Player, profile)
 	local fish = {}
 	for id, f in profile.fish do
 		local income = Net.fishIncome(f)
-		fish[id] = { name = f.name, mutation = f.mutation, where = f.where, locked = f.locked == true, income = income, sell = income * Config.SELL_MULT }
+		fish[id] = {
+			name = f.name,
+			mutation = f.mutation,
+			where = f.where,
+			locked = f.locked == true,
+			income = income,
+			sell = income * Config.SELL_MULT,
+			size = f.size, -- nil on fish from before sizes
+			kg = FishSize.kg(f.name, f.size),
+		}
 	end
 	local tl, il = profile.bigTankLevel, profile.invLevel
 	local potions = {}
@@ -302,12 +324,16 @@ local function snapshot(player: Player, profile)
 		keybinds = profile.keybinds ~= false, -- on-screen keybind list (client Keybinds)
 		tankTheme = Net.tankTheme(profile),
 		discovered = profile.discovered,
+		biggest = profile.biggest, -- [fishName] = best size ratio
 		potions = potions,
 		settings = profile.settings or {},
 		spin = DailySpin.view(profile, os.time()), -- Daily Spin: spins ready, streak, bonus goals
 		streak = profile.streak,
 		tutorial = profile.tutorial,
+		shopTour = profile.shopTour or {},
 		rebirths = profile.rebirths or 0,
+		zonesDone = profile.zonesDone or {},
+		dimension = profile.dimension or 0,
 		build = profile.build or {}, -- tycoon base pieces (shared/BuildPath)
 		rebirthCost = Config.rebirthCost(profile.rebirths or 0),
 		plot = player:GetAttribute("PlotIndex"),

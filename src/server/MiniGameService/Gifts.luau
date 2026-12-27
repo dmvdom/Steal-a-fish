@@ -4,6 +4,7 @@
 -- profile.giftEggs until one is free (press an empty hatchery to place it).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local ClamBuilder = require(ReplicatedStorage.Shared.ClamBuilder)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local DataService = require(script.Parent.Parent.DataService)
@@ -35,7 +36,7 @@ end
 local function bestWorld(profile): number
 	local best = 1
 	for i, w in Config.Worlds do
-		if (profile.rebirths or 0) >= w.rebirths then
+		if w.rank > Config.Worlds[best].rank and Config.worldUnlocked(profile, i) then
 			best = i
 		end
 	end
@@ -108,7 +109,7 @@ function Gifts.grant(player: Player, tier: string, quiet: boolean?)
 		if not quiet then
 			player:SetAttribute("GiftEggs", #profile.giftEggs)
 		end
-		local name = Config.ClamNames[g.rarity] or (g.rarity .. " Egg")
+		local name = ClamBuilder.displayName(g.rarity, nil, g.world)
 		local prefix = if g.variant ~= "Normal" then g.variant .. " " else ""
 		g.text = prefix .. g.rarity .. " " .. name .. "!"
 		g.where = if placed then "It's hatching at your base!" else "Hatcheries full: press an empty hatchery to place it"

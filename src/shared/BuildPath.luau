@@ -72,7 +72,7 @@ end
 local function torches()
 	local list = {}
 	for _, x in { -43, -36, -26, -21, 21, 38, 43 } do -- the claim sign stands at x 30
-		table.insert(list, { kit = DECOR, model = "DecorTikiTorch", x = x, y = G, z = -48.6, s = 1.25, glow = { 255, 160, 70 }, bright = 0.35 })
+		table.insert(list, { kit = DECOR, model = "DecorTikiTorch", x = x, y = G, z = -48.6, s = 1.25, glow = { 255, 160, 70 }, bright = 0.2 })
 	end
 	return list
 end
@@ -85,10 +85,12 @@ local function glowStalks()
 	return both(list)
 end
 
+-- darker than they look: neon draws them about 1.6 times brighter, and the kit colours burned out to white
+local JELLY = { Glow = { 172, 96, 150 }, Glow2 = { 84, 150, 168 } }
 local function jellies()
 	local list = {}
 	for i, p in { { -13, 15, -20 }, { 13, 17, -20 }, { -24, 19, -4 }, { 24, 18, -4 }, { -17, 16, 12 }, { 18, 19, 12 } } do
-		table.insert(list, { kit = DECOR, model = "DecorGlowJellies", x = p[1], y = p[2], z = p[3], yaw = i * 60, s = 1.9, bob = true, drop = { "Rock" }, fx = "glow", glow = { 200, 150, 255 } })
+		table.insert(list, { kit = DECOR, model = "DecorGlowJellies", c = JELLY, x = p[1], y = p[2], z = p[3], yaw = i * 60, s = 1.9, bob = true, drop = { "Rock" }, fx = "glow", glow = { 200, 150, 255 } })
 	end
 	return list
 end
@@ -130,9 +132,10 @@ local P = {
 		{ kit = LAND, model = "LandmarkCoralArch", x = 0, y = G - 1, z = 56, s = 1.2 },
 	} },
 	-- 3 Shipwreck Cove
+	-- hung from the awnings (always built earlier): on their poles they hid the eggs in the hatcheries
 	{ id = "Lanterns", name = "Lantern Strings", place = both({
-		{ kit = LAND, model = "LandmarkLanternString", x = 30.8, y = 0, z = -20, yaw = 90, s = 1.05 },
-		{ kit = LAND, model = "LandmarkLanternString", x = 30.8, y = 0, z = 8, yaw = 90, s = 1.05 },
+		{ kit = LAND, model = "LandmarkLanternString", x = 29.2, y = 8.2, z = -20, yaw = 90, s = 1.05, drop = { "Poles" } },
+		{ kit = LAND, model = "LandmarkLanternString", x = 29.2, y = 8.2, z = 8, yaw = 90, s = 1.05, drop = { "Poles" } },
 	}) },
 	{ id = "Cannons", name = "Gate Cannons", place = both({
 		{ kit = REEF, model = "ReefCannon", x = 11.5, y = 22.6, z = -45, yaw = 90, s = 1.25 },

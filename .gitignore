@@ -10,3 +10,10 @@ __pycache__/
 # OS clutter
 Thumbs.db
 desktop.ini
+
+# temporary render tiles from assets/blender/mob_sheet.py
+assets/previews/mobs/_tiles/
+
+# Pixel fish: shapes and pictures that the tools make again
+assets/voxel/cache/
+assets/voxel/out/

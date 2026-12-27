@@ -19,6 +19,8 @@ local FishPerks = require(Shared.FishPerks)
 
 local ClamService = {}
 
+local ATTACK_HOLD = 2 -- seconds a guardian stays where it caught someone: client/MobAttack plays its attack there
+
 local map = workspace:WaitForChild("Map")
 local biomesFolder = map:WaitForChild("Biomes")
 local rng = Random.new()
@@ -44,6 +46,7 @@ type Guardian = {
 	pos: Vector3,
 	half: number, -- half height (keeps it resting on the sea floor)
 	reach: number, -- catch distance
+	holdUntil: number?, -- stays put after a catch until its attack is over (os.clock)
 }
 type Nest = { biome: number, home: CFrame, spots: { any }, guardian: Guardian?, boss: string? }
 type Spot = { part: BasePart, nest: Nest, biome: number, clam: Model?, rarity: string?, variant: string?, respawnAt: number }
@@ -193,9 +196,9 @@ local function clamBillboard(model: Model, rarity: string, variant: string, worl
 end
 
 local function makeEgg(spot: Spot, r: string, v: string, cf: CFrame, withPrompt: boolean): Model
-	local model = ClamBuilder.build(r, v, 1, true, Config.Biomes[spot.biome].world)
+	local model = ClamBuilder.build(r, v, 1, true, Config.eggSet(spot.biome))
 	model:PivotTo(cf)
-	clamBillboard(model, r, v, Config.Biomes[spot.biome].world)
+	clamBillboard(model, r, v, Config.eggSet(spot.biome))
 	model:SetAttribute("Biome", spot.biome)
 	model:SetAttribute("Special", isSpecial(r, v))
 	model:SetAttribute("Lair", spot.nest ~= nil and spot.nest.boss ~= nil) -- boss-lair egg (lobby What's On board)
@@ -220,7 +223,7 @@ function ClamService.addPrompt(spot: Spot)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "StealPrompt"
 	prompt.ActionText = "Steal"
-	prompt.ObjectText = ClamBuilder.displayName(r, v, Config.Biomes[spot.biome].world)
+	prompt.ObjectText = ClamBuilder.displayName(r, v, Config.eggSet(spot.biome))
 	prompt.HoldDuration = 0.8 + Config.rarityIndex(r) * 0.15
 	prompt.MaxActivationDistance = 12
 	prompt.RequiresLineOfSight = false
@@ -243,6 +246,7 @@ end
 
 -- Read the nests from the map and put a sleeping guardian next to each one.
 for i = 1, #Config.Biomes do
+	task.wait() -- one area per frame: see the note in init.server
 	local folder = biomesFolder:FindFirstChild("Biome" .. i)
 	local nestFolder = folder and folder:FindFirstChild("Nests")
 	if nestFolder then
@@ -374,7 +378,7 @@ function ClamService.trySteal(player: Player, spot: Spot)
 	-- picking an egg back up on the beach (after dropping it there) doesn't wake anything up
 	local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local onBeach = hrp ~= nil and hrp.Position.Z > Config.safeZAt(hrp.Position.Z)
-	local world = Config.Biomes[spot.biome].world
+	local world = Config.eggSet(spot.biome)
 	carries[player] = { rarity = rarity, variant = variant, chased = not onBeach, biome = spot.biome, nest = spot.nest, world = world }
 	player:SetAttribute("Carrying", ClamBuilder.displayName(rarity, variant, world))
 	attachCarried(player, rarity, variant)
@@ -396,11 +400,13 @@ local dropParams = RaycastParams.new()
 dropParams.FilterType = Enum.RaycastFilterType.Exclude
 dropParams.RespectCanCollide = true -- land on the sea floor, not on see-through decorations
 
-local function dropEgg(player: Player, carry: Carry)
+local dropCount = 0
+-- returns where the egg comes to rest and its number (the egg model has it as DropId)
+local function dropEgg(player: Player, carry: Carry): (Vector3?, number?)
 	local character = player.Character
 	local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not hrp or not carry.nest then
-		return
+		return nil, nil
 	end
 	local nest = carry.nest :: Nest
 	local start = hrp.Position + Vector3.new(0, 2.5, 0)
@@ -418,6 +424,9 @@ local function dropEgg(player: Player, carry: Carry)
 	local yaw = CFrame.Angles(0, rng:NextNumber() * math.pi * 2, 0)
 	local drop: Spot = { part = hrp, nest = nest, biome = nest.biome, clam = nil, respawnAt = 0 }
 	local model = makeEgg(drop, carry.rarity, carry.variant, CFrame.new(start) * yaw, false)
+	dropCount += 1
+	local dropId = dropCount
+	model:SetAttribute("DropId", dropId) -- so whoever was caught can swap it for the egg out of their hands
 	-- tumble down and bounce on the floor, then it can be grabbed again
 	local cfv = Instance.new("CFrameValue")
 	cfv.Value = CFrame.new(start) * yaw
@@ -445,6 +454,7 @@ local function dropEgg(player: Player, carry: Carry)
 			table.remove(dropped, i)
 		end
 	end)
+	return landing, dropId
 end
 
 -- The egg a boat's claw can reach: the nearest one (flat distance) within `radius` of `pos`,
@@ -474,6 +484,34 @@ function ClamService.findGrabbable(pos: Vector3, radius: number): (Spot?, Vector
 	return best, bestPos
 end
 
+-- An egg from this area made it home: remember the area. Finishing a world opens the one that needs it.
+local function markZone(player: Player, profile, biome: number?)
+	local b = biome and Config.Biomes[biome]
+	if not b then
+		return
+	end
+	profile.zonesDone = profile.zonesDone or {}
+	local key = tostring(biome)
+	if profile.zonesDone[key] then
+		return
+	end
+	profile.zonesDone[key] = true
+	for wi, w in Config.Worlds do
+		if w.needs == b.world then
+			local done, all = Config.zonesDone(profile, b.world)
+			task.delay(2.5, function() -- after the escape message
+				if Config.worldUnlocked(profile, wi) then
+					return -- the gate opens in its own big scene (client/Dimension)
+				elseif done >= all then
+					Net.notify(player, string.format("Every zone of %s done! Rebirth to open %s", Config.Worlds[b.world].name, w.name), w.color, "big")
+				else
+					Net.notify(player, string.format("%s done! %d of %d zones to open %s", b.name, done, all, w.name), w.color)
+				end
+			end)
+		end
+	end
+end
+
 local function escaped(player: Player)
 	local carry = carries[player]
 	local profile = DataService.get(player)
@@ -482,6 +520,7 @@ local function escaped(player: Player)
 		return
 	end
 	carry.chased = false
+	markZone(player, profile, carry.biome)
 	profile.streak += 1
 	profile.bestStreak = math.max(profile.bestStreak, profile.streak)
 	profile.escapes += 1
@@ -494,11 +533,13 @@ local function escaped(player: Player)
 	Net.dirty(player)
 end
 
-local function caught(player: Player, from: Vector3)
+local function caught(player: Player, g: Guardian)
 	local profile = DataService.get(player)
 	local carry = carries[player]
+	local drop, dropId, egg = nil, nil, nil
 	if carry then
-		dropEgg(player, carry) -- the egg falls where you got hit
+		drop, dropId = dropEgg(player, carry) -- the egg falls where you got hit
+		egg = { rarity = carry.rarity, variant = carry.variant, world = carry.world }
 	end
 	ClamService.clearCarry(player)
 	if profile then
@@ -508,7 +549,7 @@ local function caught(player: Player, from: Vector3)
 		end
 		Net.dirty(player)
 	end
-	Net.Chase:FireClient(player, "caught", { from = from })
+	Net.Chase:FireClient(player, "caught", { from = g.pos, guardian = g.part, species = g.species, egg = egg, drop = drop, dropId = dropId })
 end
 
 function ClamService.drop(player: Player)
@@ -584,7 +625,8 @@ RunService.Heartbeat:Connect(function(dt)
 			if dist <= g.reach then
 				-- clients play the guardian's attack (box-mobs have a Blender "Attack" clip)
 				g.part:SetAttribute("Attacks", (g.part:GetAttribute("Attacks") or 0) + 1)
-				caught(player, g.pos)
+				g.holdUntil = os.clock() + ATTACK_HOLD
+				caught(player, g)
 				continue
 			end
 			-- ramp up to full speed over the first second of the chase
@@ -597,6 +639,9 @@ RunService.Heartbeat:Connect(function(dt)
 	for i = #guardians, 1, -1 do
 		local g = guardians[i]
 		if g.state == "Return" then
+			if g.holdUntil and os.clock() < g.holdUntil then
+				continue
+			end
 			local home = homePose(g)
 			local delta = home.Position - g.pos
 			local dist = delta.Magnitude
@@ -651,7 +696,12 @@ end)
 
 local function resetAll(announce: boolean)
 	local specials = {}
+	local since = os.clock()
 	for _, spot in spots do
+		if os.clock() - since > 0.02 then -- hundreds of eggs: spread over frames, so nobody feels it
+			task.wait()
+			since = os.clock()
+		end
 		spawnClam(spot)
 		local r, v = spot.rarity :: string, spot.variant :: string
 		if Config.rarityIndex(r) >= 6 or v == "Golden" or v == "Diamond" then

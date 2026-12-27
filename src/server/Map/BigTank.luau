@@ -4,6 +4,7 @@
 -- Runtime code relies on: BigTank(Water, Header.Count, PromptPart), SellStand(PromptPart).
 local Util = require(script.Parent.Util)
 local Models = require(script.Parent.Models)
+local SeaPlants = require(script.Parent.SeaPlants)
 local P, D = Util.P, Util.D
 
 local DARKWOOD = Color3.fromRGB(130, 90, 55)
@@ -39,9 +40,10 @@ local function buildTank(plot: Model, at: (number, number, number) -> Vector3, a
 	D({ Name = "Water", Size = Vector3.new(W - 0.6, H - 0.6, Dp - 0.8), Position = at(0, midY - 0.3, cz), Color = Color3.fromRGB(70, 180, 235), Transparency = 0.86, CanQuery = false, CanTouch = false, Parent = m })
 
 	-- glass front and sides (solid, so players can't walk in)
-	P({ Name = "Glass", Size = Vector3.new(W, H, 0.4), Position = at(0, midY, Z0), Color = Color3.fromRGB(160, 225, 255), Material = Enum.Material.Glass, Transparency = 0.65, CastShadow = false, Parent = m })
+	-- plastic, not Glass: Roblox draws nothing see-through behind Glass, so the jellyfish were invisible
+	P({ Name = "Glass", Size = Vector3.new(W, H, 0.4), Position = at(0, midY, Z0), Color = Color3.fromRGB(160, 225, 255), Material = Enum.Material.SmoothPlastic, Transparency = 0.9, CastShadow = false, Parent = m })
 	for _, sx in { -1, 1 } do
-		P({ Name = "SideGlass", Size = Vector3.new(0.4, H, Dp), Position = at(sx * X1, midY, cz), Color = Color3.fromRGB(160, 225, 255), Material = Enum.Material.Glass, Transparency = 0.65, CastShadow = false, Parent = m })
+		P({ Name = "SideGlass", Size = Vector3.new(0.4, H, Dp), Position = at(sx * X1, midY, cz), Color = Color3.fromRGB(160, 225, 255), Material = Enum.Material.SmoothPlastic, Transparency = 0.9, CastShadow = false, Parent = m })
 	end
 
 	-- frame: corner pillars and a top rim in the base's accent colour
@@ -69,8 +71,14 @@ local function buildTank(plot: Model, at: (number, number, number) -> Vector3, a
 	local deco = Util.folder("Decor", m)
 	local rng = Random.new(5)
 	local rockCol = Color3.fromRGB(120, 115, 135)
-	for _, x in { -20, -9, 4, 17 } do
+	local rockColors = { Rock = rockCol, RockDark = rockCol:Lerp(Color3.new(0, 0, 0), 0.3), Crust = Color3.fromRGB(235, 130, 150), Moss = Color3.fromRGB(80, 160, 110) }
+	for k, x in { -20, -9, 4, 17 } do
 		local s = rng:NextNumber(1.6, 2.6)
+		-- in front of the kelp, every other one turned round so they don't look copied
+		local stand = CFrame.new(at(x, FLOOR_Y - 0.1, Z1 - 4.5)) * CFrame.Angles(0, if k % 2 == 0 then 0 else math.pi, 0)
+		if SeaPlants.place("RockCluster", stand, Vector3.new(s * 2.2, s * 1.15, 2.8), k, deco, nil, rockColors) then
+			continue
+		end
 		local base = at(x, FLOOR_Y, Z1 - 3)
 		Util.cube(deco, base.X, base.Y, base.Z, s, rockCol)
 		Util.cube(deco, base.X + s * 0.6, base.Y, base.Z + 0.6, s * 0.6, rockCol:Lerp(Color3.new(0, 0, 0), 0.15))
@@ -78,13 +86,38 @@ local function buildTank(plot: Model, at: (number, number, number) -> Vector3, a
 	for k = 0, 9 do
 		local x = X0 + 3 + k * 4.8 + rng:NextNumber(-1, 1)
 		local h = rng:NextInteger(5, 11)
+		-- tall kelp and low sea grass take turns along the back wall
+		local tall = k % 3 ~= 1
+		local stand = CFrame.new(at(x, FLOOR_Y, Z1 - 1.75)) * CFrame.Angles(0, if k % 2 == 0 then 0 else math.pi, 0)
+		local size = if tall then Vector3.new(3.6, 4 + h * 0.85, 2.5) else Vector3.new(3, 3.4, 2.4)
+		if SeaPlants.place(if tall then "KelpTall" else "SeaGrass", stand, size, k, deco, if tall then 2.2 else 6) then
+			continue
+		end
 		for s = 0, h do
 			local p = at(x + math.sin(s * 0.7 + k) * 0.35, FLOOR_Y + s * 1.2, Z1 - 1.4)
 			D({ Name = "Kelp", Size = Vector3.new(0.9, 1.2, 0.9), Position = p + Vector3.new(0, 0.6, 0), Color = Color3.fromRGB(50, 150 + (s * 6) % 60, 70), Parent = deco })
 		end
 	end
 	local corals = { Color3.fromRGB(255, 110, 150), Color3.fromRGB(255, 160, 70), Color3.fromRGB(180, 110, 255) }
-	for k = 1, 7 do
+	-- smooth coral, kept clear of the chest, the bubblers and the rocks: { id, x, z, size }
+	local bushes = {
+		{ "TubeCoral", -21.5, 32, Vector3.new(2.3, 2.7, 2.3) },
+		{ "BranchCoral", -9.5, 31, Vector3.new(2.6, 2.9, 2.6) },
+		{ "FanCoral", -2, 36.5, Vector3.new(4, 3.4, 1.3) },
+		{ "TubeCoral", 2.5, 30.5, Vector3.new(1.9, 2, 1.9) },
+		{ "BranchCoral", 7, 35, Vector3.new(2.3, 2.5, 2.3) },
+		{ "FanCoral", 15, 33.5, Vector3.new(3.4, 3, 1.2) },
+		{ "TubeCoral", 21.5, 34.5, Vector3.new(2.5, 3, 2.5) },
+	}
+	local planted = 0
+	for k, b in bushes do
+		local c = corals[(k % #corals) + 1]
+		local tones = { Coral = c, CoralDeep = c:Lerp(Color3.new(0, 0, 0), 0.35), CoralTip = c:Lerp(Color3.new(1, 1, 1), 0.55), Rock = rockCol }
+		if SeaPlants.place(b[1], CFrame.new(at(b[2], FLOOR_Y - 0.05, b[3])) * CFrame.Angles(0, if b[1] == "FanCoral" then (if k == 3 then -0.35 else 0.3) else k * 0.9, 0), b[4], k, deco, 2, tones) then
+			planted += 1
+		end
+	end
+	for k = 1, if planted > 0 then 0 else 7 do
 		local x = rng:NextNumber(X0 + 3, X1 - 3)
 		local z = rng:NextNumber(Z0 + 3, Z1 - 4)
 		local c = corals[(k % #corals) + 1]
@@ -94,10 +127,38 @@ local function buildTank(plot: Model, at: (number, number, number) -> Vector3, a
 		Util.cube(deco, b.X - 0.5, b.Y + 1.4, b.Z + 0.3, 0.7, c)
 	end
 	local chest = at(-14, FLOOR_Y, cz + 2)
-	D({ Name = "Chest", Size = Vector3.new(3, 1.8, 2), Position = chest + Vector3.new(0, 0.9, 0), Color = Color3.fromRGB(140, 85, 40), Material = Enum.Material.WoodPlanks, Parent = deco })
-	D({ Name = "ChestLid", Size = Vector3.new(3.1, 0.6, 2.1), Position = chest + Vector3.new(0, 2, 0), Color = Color3.fromRGB(255, 200, 50), Material = Enum.Material.Foil, Parent = deco })
+	-- the same chest the decor shop sells; two plain blocks only if its model isn't in the place
+	local templates = game:GetService("ReplicatedStorage"):FindFirstChild("DecorTemplates")
+	local hoard = templates and templates:FindFirstChild("DecorTreasureChest")
+	if hoard then
+		local model = hoard:Clone() :: Model
+		model.Name = "Chest"
+		for _, p in model:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.Anchored = true
+				p.CanCollide = false
+				p.CanQuery = false
+				p.CanTouch = false
+				p.CastShadow = false
+				if p:GetAttribute("Accent") then
+					p.Color = accent
+				end
+			end
+		end
+		local box, size = model:GetBoundingBox()
+		local stand = CFrame.new(chest + Vector3.new(0, size.Y / 2 - 0.05, 0)) * CFrame.Angles(0, math.rad(14), 0)
+		model:PivotTo(stand * box:ToObjectSpace(model:GetPivot()))
+		model.Parent = deco
+	else
+		D({ Name = "Chest", Size = Vector3.new(3, 1.8, 2), Position = chest + Vector3.new(0, 0.9, 0), Color = Color3.fromRGB(140, 85, 40), Material = Enum.Material.WoodPlanks, Parent = deco })
+		D({ Name = "ChestLid", Size = Vector3.new(3.1, 0.6, 2.1), Position = chest + Vector3.new(0, 2, 0), Color = Color3.fromRGB(255, 200, 50), Material = Enum.Material.Foil, Parent = deco })
+	end
 	for _, x in { -6, 11 } do
 		local bub = D({ Name = "Bubbler", Size = Vector3.new(1.2, 0.6, 1.2), Position = at(x, FLOOR_Y + 0.3, cz), Color = Color3.fromRGB(90, 90, 100), Parent = deco })
+		-- a little vent of stones; the block only blows the bubbles then
+		if SeaPlants.place("RockCluster", CFrame.new(at(x, FLOOR_Y - 0.1, cz)), Vector3.new(2.1, 0.8, 1.8), if x < 0 then 1 else 2, deco, nil, rockColors) then
+			bub.Transparency = 1
+		end
 		local e = Instance.new("ParticleEmitter")
 		e.Color = ColorSequence.new(Color3.fromRGB(220, 245, 255))
 		e.Transparency = NumberSequence.new(0.3, 0.9)
@@ -332,9 +393,11 @@ function BigTank.applySkin(plot: Model, id: string?): boolean
 			if d.Name == "Glass" or d.Name == "SideGlass" or d.Name == "PortholeGlass" then
 				d.CastShadow = false
 				d.CanQuery = false
-				if tint and d.Name ~= "PortholeGlass" then
-					d.Color = tint
-					d.Transparency = def.glassTransparency or d.Transparency
+				if d.Name ~= "PortholeGlass" then
+					-- plastic (see the stock panes); it covers more than Glass did, so much clearer
+					d.Material = Enum.Material.SmoothPlastic
+					d.Transparency = 1 - (1 - (def.glassTransparency or d.Transparency)) * 0.3
+					d.Color = tint or d.Color
 				end
 			end
 		end
@@ -423,10 +486,10 @@ function BigTank.applyTheme(plot: Model, theme: string?)
 		return
 	end
 	water.Color = rgb(def.water)
-	water.Transparency = 0.7
+	water.Transparency = 0.92
 	if light then
 		light.Color = rgb(def.glow)
-		light.Brightness = 2
+		light.Brightness = 0.6 -- 2 washed the fish and the back wall out
 	end
 	local fx = Instance.new("ParticleEmitter")
 	fx.Name = "ThemeFx"

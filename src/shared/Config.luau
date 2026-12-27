@@ -194,20 +194,109 @@ Config.Biomes = {
 		water = rgb(230, 230, 240),
 		clams = { Legendary = 50, Mythic = 40, Secret = 10 },
 	},
+	-- World 4: The Lost Dimension, where everything lost ends up (1 rebirth + an egg brought home from
+	-- every zone of The Ocean). eggs = 5: its eggs are the galactic set (see Config.eggSet).
+	-- New areas always go at the END of this list: eggs in saves remember their area by number.
+	{
+		name = "Starship Graveyard",
+		world = 4,
+		eggs = 5,
+		recSpeed = 5000,
+		guardSpeed = 47.3,
+		floor = rgb(84, 74, 112),
+		accent = rgb(150, 255, 70),
+		water = rgb(44, 30, 96),
+		clams = { Common = 42, Uncommon = 33, Rare = 18, Epic = 7 },
+	},
+	{
+		name = "Fossil Lagoon",
+		world = 4,
+		recSpeed = 40000,
+		guardSpeed = 55.5,
+		floor = rgb(196, 160, 104),
+		accent = rgb(255, 170, 60),
+		water = rgb(96, 176, 120),
+		clams = { Common = 50, Uncommon = 35, Rare = 15 },
+	},
+	{
+		name = "Frostbite Bay",
+		world = 4,
+		recSpeed = 250000,
+		guardSpeed = 62.8,
+		floor = rgb(226, 240, 250),
+		accent = rgb(120, 220, 255),
+		water = rgb(110, 190, 235),
+		clams = { Uncommon = 40, Rare = 40, Epic = 20 },
+	},
+	{
+		name = "Sunken City",
+		world = 4,
+		recSpeed = 1200000,
+		guardSpeed = 69.1,
+		floor = rgb(214, 202, 176),
+		accent = rgb(255, 208, 90),
+		water = rgb(30, 130, 160),
+		clams = { Rare = 45, Epic = 40, Legendary = 15 },
+	},
+	{
+		name = "Ghost Harbor",
+		world = 4,
+		recSpeed = 5000000,
+		guardSpeed = 74.9,
+		floor = rgb(62, 74, 72),
+		accent = rgb(110, 255, 170),
+		water = rgb(28, 64, 62),
+		clams = { Epic = 45, Legendary = 40, Mythic = 15 },
+	},
+	{
+		name = "Thunder Reef",
+		world = 4,
+		recSpeed = 18000000,
+		guardSpeed = 80,
+		floor = rgb(44, 50, 78),
+		accent = rgb(255, 236, 80),
+		water = rgb(36, 50, 104),
+		clams = { Epic = 15, Legendary = 45, Mythic = 35, Secret = 5 },
+	},
+	{
+		name = "Dragon's Deep",
+		world = 4,
+		recSpeed = 50000000,
+		guardSpeed = 84.1,
+		floor = rgb(52, 26, 30),
+		accent = rgb(255, 110, 50),
+		water = rgb(70, 18, 34),
+		clams = { Legendary = 40, Mythic = 45, Secret = 15 },
+	},
+	{
+		name = "Galaxy's Edge",
+		world = 4,
+		eggs = 5,
+		recSpeed = 150000000,
+		guardSpeed = 88.6,
+		floor = rgb(34, 24, 66),
+		accent = rgb(80, 230, 255),
+		water = rgb(18, 8, 54),
+		clams = { Epic = 10, Legendary = 35, Mythic = 38, Secret = 17 },
+	},
 }
 
 ---------------------------------------------------------------------------
 -- Worlds. Each world is its own ocean with a small beach (its safe zone) and is reached
 -- through a portal on the home beach. Escaping means reaching that world's beach.
+-- rebirths = how many you need; needs = a world you must finish first (an egg brought home from
+-- every one of its areas); rank = how good its eggs are next to the other worlds (gift eggs come
+-- from the best world you have); beach = its beach's name.
 ---------------------------------------------------------------------------
 Config.Worlds = {
-	{ name = "The Ocean", rebirths = 0, originZ = 0, safeZ = 8, zTop = 270, color = rgb(80, 200, 255) },
-	{ name = "Cosmic Depths", rebirths = 1, originZ = -1700, safeZ = -1692, zTop = -1620, color = rgb(190, 90, 255), eggPrefix = "Cosmic" },
-	{ name = "Dream Rift", rebirths = 3, originZ = -2500, safeZ = -2492, zTop = -2420, color = rgb(255, 120, 200), eggPrefix = "Dream" },
+	{ name = "The Ocean", rank = 1, rebirths = 0, originZ = 0, safeZ = 8, zTop = 270, color = rgb(80, 200, 255) },
+	{ name = "Cosmic Depths", rank = 2, rebirths = 1, originZ = -1700, safeZ = -1692, zTop = -1620, color = rgb(190, 90, 255), eggPrefix = "Cosmic" },
+	{ name = "Dream Rift", rank = 4, rebirths = 3, originZ = -2500, safeZ = -2492, zTop = -2420, color = rgb(255, 120, 200), eggPrefix = "Dream" },
+	{ name = "The Lost Dimension", rank = 3, rebirths = 1, needs = 1, beach = "Dragonbone Beach", originZ = -3560, safeZ = -3552, zTop = -3380, color = rgb(255, 180, 80), eggPrefix = "Ancient" },
 }
 
 -- Sea floor height of each area (the ocean gets deeper the further out you go).
-local FLOOR_Y = { -16, -28, -40, -54, -68, -80, -96, -16, -32, -50, -16, -30, -46 }
+local FLOOR_Y = { -16, -28, -40, -54, -68, -80, -96, -16, -32, -50, -16, -30, -46, -20, -28, -38, -48, -60, -73, -88, -102 }
 local perWorld: { [number]: number } = {}
 for i, b in Config.Biomes do
 	b.world = b.world or 1
@@ -223,6 +312,16 @@ for wi, w in Config.Worlds do
 	w.zBottom = w.originZ - (perWorld[wi] or 0) * Config.BIOME_DEPTH
 end
 
+-- Which eggs an area has: a world number, or 5 for the galactic eggs of The Lost Dimension's first and last
+-- area. It is saved with the egg (as `world`) and decides its look, its name and the fish inside.
+Config.GALACTIC = 5
+-- once, when the gate to The Lost Dimension opens (server: DimensionService)
+Config.DimensionGift = { gems = 100, egg = "Epic" }
+function Config.eggSet(biome: number): number
+	local b = Config.Biomes[biome] :: any
+	return if b then b.eggs or b.world else 1
+end
+
 -- Which world a Z position belongs to (worlds are laid out one after another along -Z).
 function Config.worldAtZ(z: number): number
 	for i = #Config.Worlds, 1, -1 do
@@ -231,6 +330,36 @@ function Config.worldAtZ(z: number): number
 		end
 	end
 	return 1
+end
+
+-- How many areas of a world someone has brought an egg home from, and how many it has.
+-- `data` = a save on the server, or the client's state (both carry rebirths and zonesDone).
+function Config.zonesDone(data: any, world: number): (number, number)
+	local done, all = 0, 0
+	for i, b in Config.Biomes do
+		if b.world == world then
+			all += 1
+			if data.zonesDone and data.zonesDone[tostring(i)] then
+				done += 1
+			end
+		end
+	end
+	return done, all
+end
+
+-- May this player enter the world? If not, also what is still missing.
+function Config.worldUnlocked(data: any, world: number): (boolean, string?)
+	local w = Config.Worlds[world]
+	if (data.rebirths or 0) < w.rebirths then
+		return false, w.name .. " needs " .. w.rebirths .. " rebirth" .. (if w.rebirths == 1 then "" else "s")
+	end
+	if w.needs then
+		local done, all = Config.zonesDone(data, w.needs)
+		if done < all then
+			return false, string.format("Bring home an egg from every zone of %s first (%d of %d done)", Config.Worlds[w.needs].name, done, all)
+		end
+	end
+	return true, nil
 end
 
 -- The safe-zone line of the world at this Z (the beach is on the +Z side of it).
@@ -350,6 +479,7 @@ Config.Fish = {
 	-- Secret
 	{ name = "Megalodon", sprite = "Great White Shark", rarity = "Secret", income = 25000, weight = 60, shape = "shark", mega = true, c1 = rgb(50, 55, 68), c2 = rgb(205, 205, 215), c3 = rgb(255, 30, 30), scale = 1.8 },
 	{ name = "Crystal Whale", rarity = "Secret", income = 40000, weight = 40, shape = "whale", crystal = true, c1 = rgb(150, 230, 255), c2 = rgb(220, 250, 255), c3 = rgb(255, 255, 255), scale = 1.6 },
+	{ name = "Chronosail", rarity = "Secret", income = 45000, weight = 8, sprite = "Swordfish", c1 = rgb(14, 84, 92), c2 = rgb(224, 128, 84), c3 = rgb(255, 110, 120), scale = 1.65 },
 
 	-- World 2: Cosmic Depths
 	{ name = "Star Guppy", world = 2, rarity = "Common", income = 40, weight = 10, c1 = rgb(60, 40, 140), c2 = rgb(255, 240, 120), c3 = rgb(255, 120, 255) },
@@ -442,6 +572,10 @@ Config.Fish = {
 	{ name = "Sunken Sun Turtle", rarity = "Secret", income = 27000, weight = 15, sprite = "Sea Turtle", c1 = rgb(255, 176, 32), c2 = rgb(255, 240, 160), c3 = rgb(255, 90, 16), scale = 1.55 },
 	{ name = "Phantom Megalodon", rarity = "Secret", income = 31000, weight = 12, sprite = "Great White Shark", c1 = rgb(192, 232, 255), c2 = rgb(255, 255, 255), c3 = rgb(64, 240, 255), scale = 1.55 },
 	{ name = "Golden Kraken", rarity = "Secret", income = 36000, weight = 10, sprite = "Kraken", c1 = rgb(232, 176, 32), c2 = rgb(255, 240, 160), c3 = rgb(255, 255, 255), scale = 1.55 },
+	{ name = "Vampire Squid", rarity = "Epic", income = 250, weight = 12, sprite = "Eyeball Squid", c1 = rgb(122, 30, 46), c2 = rgb(42, 16, 32), c3 = rgb(111, 216, 240), scale = 1.05 },
+	{ name = "Mermaid Manatee", rarity = "Legendary", income = 1400, weight = 11, sprite = "Orca", c1 = rgb(159, 167, 180), c2 = rgb(255, 107, 74), c3 = rgb(47, 196, 168), scale = 1.2 },
+	{ name = "Surf Stallion", rarity = "Mythic", income = 7200, weight = 12, sprite = "Narwhal", c1 = rgb(44, 143, 214), c2 = rgb(245, 252, 255), c3 = rgb(127, 232, 224), scale = 1.35 },
+	{ name = "Lighthouse Angler", rarity = "Secret", income = 42000, weight = 10, sprite = "Anglerfish", c1 = rgb(47, 72, 88), c2 = rgb(229, 72, 59), c3 = rgb(255, 226, 138), scale = 1.55 },
 	-- Expansion: Cosmic Depths
 	{ name = "Meteor Minnow", world = 2, rarity = "Common", income = 24, weight = 22, sprite = "Comet Minnow", c1 = rgb(255, 122, 48), c2 = rgb(255, 224, 160), c3 = rgb(255, 58, 16), scale = 0.85 },
 	{ name = "Space Krill", world = 2, rarity = "Common", income = 28, weight = 20, sprite = "Giant Lobster", c1 = rgb(255, 176, 208), c2 = rgb(255, 255, 255), c3 = rgb(255, 96, 160), scale = 0.85 },
@@ -476,6 +610,12 @@ Config.Fish = {
 	{ name = "Star Kraken", world = 2, rarity = "Mythic", income = 240000, weight = 10, sprite = "Kraken", c1 = rgb(32, 10, 64), c2 = rgb(255, 224, 96), c3 = rgb(255, 128, 255), scale = 1.45 },
 	{ name = "Big Bang Whale", world = 2, rarity = "Secret", income = 480000, weight = 22, sprite = "Crystal Whale", c1 = rgb(255, 224, 160), c2 = rgb(255, 255, 255), c3 = rgb(255, 96, 192), scale = 1.65 },
 	{ name = "Starmaker Ray", world = 2, rarity = "Secret", income = 1300000, weight = 10, sprite = "Mirror Manta", c1 = rgb(42, 16, 96), c2 = rgb(255, 224, 96), c3 = rgb(255, 255, 255), scale = 1.65 },
+	{ name = "Moo-Moon Cowfish", world = 2, rarity = "Uncommon", income = 300, weight = 13, sprite = "Cube Puffer", c1 = rgb(245, 243, 255), c2 = rgb(59, 46, 114), c3 = rgb(255, 179, 207), scale = 0.95 },
+	{ name = "Spyglass Squid", world = 2, rarity = "Rare", income = 1450, weight = 12, sprite = "Giant Squid", c1 = rgb(201, 143, 62), c2 = rgb(60, 78, 158), c3 = rgb(154, 240, 255), scale = 1.05 },
+	{ name = "Eclipse Penguin", world = 2, rarity = "Epic", income = 6800, weight = 12, sprite = "Orca", c1 = rgb(23, 21, 43), c2 = rgb(255, 241, 194), c3 = rgb(255, 158, 61), scale = 1.15 },
+	{ name = "Nebula Dancer", world = 2, rarity = "Legendary", income = 41000, weight = 12, sprite = "Blobfish", c1 = rgb(224, 64, 138), c2 = rgb(106, 61, 232), c3 = rgb(255, 196, 107), scale = 1.3 },
+	{ name = "Nine-Comet Fox Shark", world = 2, rarity = "Mythic", income = 195000, weight = 12, sprite = "Tiger Shark", c1 = rgb(255, 122, 53), c2 = rgb(255, 243, 224), c3 = rgb(88, 216, 255), scale = 1.45 },
+	{ name = "Day and Night Koi", world = 2, rarity = "Secret", income = 1100000, weight = 10, sprite = "Koi Dragon", c1 = rgb(255, 233, 176), c2 = rgb(30, 35, 96), c3 = rgb(255, 154, 60), scale = 1.65 },
 	-- Expansion: Dream Rift
 	{ name = "Pillow Puffer", world = 3, rarity = "Common", income = 360, weight = 22, sprite = "Pufferfish", c1 = rgb(240, 232, 255), c2 = rgb(255, 255, 255), c3 = rgb(192, 176, 255), scale = 0.95 },
 	{ name = "Bubblegum Guppy", world = 3, rarity = "Common", income = 420, weight = 20, sprite = "Guppy", c1 = rgb(255, 144, 192), c2 = rgb(255, 255, 255), c3 = rgb(128, 224, 255), scale = 0.95 },
@@ -510,6 +650,92 @@ Config.Fish = {
 	{ name = "Fever Dream Dragon", world = 3, rarity = "Mythic", income = 4000000, weight = 10, sprite = "Koi Dragon", c1 = rgb(128, 64, 255), c2 = rgb(64, 255, 224), c3 = rgb(255, 64, 128), scale = 1.55 },
 	{ name = "The Sleepwalker", world = 3, rarity = "Secret", income = 9000000, weight = 22, sprite = "Eye of the Void", c1 = rgb(240, 232, 255), c2 = rgb(128, 96, 255), c3 = rgb(255, 224, 96), scale = 1.75 },
 	{ name = "Endless Serpent", world = 3, rarity = "Secret", income = 24000000, weight = 10, sprite = "Leviathan", c1 = rgb(255, 255, 255), c2 = rgb(255, 224, 96), c3 = rgb(128, 96, 255), scale = 1.75 },
+	{ name = "Pop-Pop Turtle", world = 3, rarity = "Uncommon", income = 5000, weight = 13, sprite = "Sea Turtle", c1 = rgb(255, 111, 145), c2 = rgb(255, 209, 102), c3 = rgb(79, 195, 247), scale = 1.05 },
+	{ name = "Umbrella Jelly", world = 3, rarity = "Rare", income = 24500, weight = 13, sprite = "Jellyfish", c1 = rgb(232, 69, 60), c2 = rgb(255, 244, 228), c3 = rgb(62, 123, 214), scale = 1.15 },
+	{ name = "Merry-Go-Seahorse", world = 3, rarity = "Epic", income = 120000, weight = 12, sprite = "Seahorse", c1 = rgb(255, 242, 246), c2 = rgb(255, 126, 182), c3 = rgb(244, 192, 74), scale = 1.25 },
+	{ name = "Storybook Ray", world = 3, rarity = "Legendary", income = 650000, weight = 12, sprite = "Manta Ray", c1 = rgb(178, 58, 72), c2 = rgb(255, 243, 214), c3 = rgb(231, 184, 74), scale = 1.4 },
+	{ name = "Rollercoaster Eel", world = 3, rarity = "Mythic", income = 3200000, weight = 12, sprite = "Leviathan", c1 = rgb(255, 79, 154), c2 = rgb(255, 210, 63), c3 = rgb(53, 198, 216), scale = 1.55 },
+	{ name = "Under-the-Bed Monster", world = 3, rarity = "Secret", income = 20000000, weight = 10, sprite = "Eye of the Void", c1 = rgb(90, 70, 184), c2 = rgb(243, 166, 208), c3 = rgb(255, 224, 122), scale = 1.75 },
+	-- The Lost Dimension (world 4): ancient eggs
+	{ name = "Amber Minnow", world = 4, rarity = "Common", income = 90, weight = 22, sprite = "Sardine", c1 = rgb(255, 166, 40), c2 = rgb(255, 220, 120), c3 = rgb(110, 60, 20), scale = 0.95 },
+	{ name = "Fern Guppy", world = 4, rarity = "Common", income = 110, weight = 20, sprite = "Guppy", c1 = rgb(96, 170, 70), c2 = rgb(180, 220, 110), c3 = rgb(60, 110, 50), scale = 0.95 },
+	{ name = "Snowflake Tetra", world = 4, rarity = "Common", income = 130, weight = 17, sprite = "Blue Tang", c1 = rgb(130, 205, 255), c2 = rgb(245, 252, 255), c3 = rgb(70, 130, 220), scale = 0.95 },
+	{ name = "Mosaic Goby", world = 4, rarity = "Common", income = 155, weight = 15, sprite = "Clownfish", c1 = rgb(40, 160, 170), c2 = rgb(255, 214, 110), c3 = rgb(240, 236, 224), scale = 0.95 },
+	{ name = "Wisp Fry", world = 4, rarity = "Common", income = 180, weight = 12, sprite = "Star Guppy", c1 = rgb(90, 240, 160), c2 = rgb(210, 255, 230), c3 = rgb(40, 120, 90), scale = 0.95 },
+	{ name = "Spark Sardine", world = 4, rarity = "Common", income = 220, weight = 10, sprite = "Sardine", c1 = rgb(60, 80, 160), c2 = rgb(255, 226, 60), c3 = rgb(120, 190, 255), scale = 0.95 },
+	{ name = "Trilobite Pup", world = 4, rarity = "Uncommon", income = 600, weight = 22, sprite = "Crab", c1 = rgb(150, 110, 70), c2 = rgb(214, 176, 120), c3 = rgb(70, 48, 34), scale = 1.05 },
+	{ name = "Penguin Puffer", world = 4, rarity = "Uncommon", income = 750, weight = 19, sprite = "Pufferfish", c1 = rgb(44, 56, 84), c2 = rgb(250, 250, 250), c3 = rgb(255, 160, 50), scale = 1.05 },
+	{ name = "Vase Hermit", world = 4, rarity = "Uncommon", income = 950, weight = 16, sprite = "Crab", c1 = rgb(206, 110, 64), c2 = rgb(40, 36, 44), c3 = rgb(250, 214, 150), scale = 1.05 },
+	{ name = "Lantern Ghostfish", world = 4, rarity = "Uncommon", income = 1200, weight = 13, sprite = "Anglerfish", c1 = rgb(180, 220, 210), c2 = rgb(90, 255, 160), c3 = rgb(70, 100, 96), scale = 1.05 },
+	{ name = "Battery Blowfish", world = 4, rarity = "Uncommon", income = 1500, weight = 10, sprite = "Pufferfish", c1 = rgb(60, 66, 90), c2 = rgb(255, 220, 50), c3 = rgb(200, 110, 60), scale = 1.05 },
+	{ name = "Baby Ammonite", world = 4, rarity = "Rare", income = 3000, weight = 22, sprite = "Octopus", c1 = rgb(214, 150, 96), c2 = rgb(250, 220, 170), c3 = rgb(150, 70, 60), scale = 1.15 },
+	{ name = "Icicle Seahorse", world = 4, rarity = "Rare", income = 3800, weight = 19, sprite = "Seahorse", c1 = rgb(120, 205, 255), c2 = rgb(235, 250, 255), c3 = rgb(70, 120, 220), scale = 1.15 },
+	{ name = "Centurion Crab", world = 4, rarity = "Rare", income = 4700, weight = 16, sprite = "Crab", c1 = rgb(190, 60, 50), c2 = rgb(236, 190, 80), c3 = rgb(120, 30, 34), scale = 1.15 },
+	{ name = "Phantom Betta", world = 4, rarity = "Rare", income = 5800, weight = 13, sprite = "Guppy", c1 = rgb(70, 210, 150), c2 = rgb(190, 255, 224), c3 = rgb(40, 90, 84), scale = 1.15 },
+	{ name = "Thundercloud Jelly", world = 4, rarity = "Rare", income = 7200, weight = 10, sprite = "Jellyfish", c1 = rgb(90, 100, 140), c2 = rgb(255, 226, 70), c3 = rgb(190, 200, 230), scale = 1.15 },
+	{ name = "Fossil Coelacanth", world = 4, rarity = "Epic", income = 13000, weight = 22, sprite = "Blue Tang", c1 = rgb(70, 120, 150), c2 = rgb(196, 176, 140), c3 = rgb(120, 100, 80), scale = 1.25 },
+	{ name = "Glacier Axolotl", world = 4, rarity = "Epic", income = 17000, weight = 18, sprite = "Axolotl Royale", c1 = rgb(190, 232, 255), c2 = rgb(90, 190, 255), c3 = rgb(250, 250, 255), scale = 1.25 },
+	{ name = "Treasure Chest Turtle", world = 4, rarity = "Epic", income = 22000, weight = 14, sprite = "Sea Turtle", c1 = rgb(140, 90, 50), c2 = rgb(255, 206, 70), c3 = rgb(70, 140, 110), scale = 1.25 },
+	{ name = "Stormwing Ray", world = 4, rarity = "Epic", income = 29000, weight = 10, sprite = "Manta Ray", c1 = rgb(48, 58, 112), c2 = rgb(255, 226, 60), c3 = rgb(120, 190, 255), scale = 1.25 },
+	{ name = "Frost Dragonet", world = 4, rarity = "Legendary", income = 70000, weight = 22, sprite = "Koi Dragon", c1 = rgb(130, 214, 255), c2 = rgb(245, 252, 255), c3 = rgb(80, 110, 220), scale = 1.4 },
+	{ name = "Poseidon's Koi", world = 4, rarity = "Legendary", income = 110000, weight = 16, sprite = "Koi Dragon", c1 = rgb(250, 250, 244), c2 = rgb(255, 200, 60), c3 = rgb(40, 150, 170), scale = 1.4 },
+	{ name = "Ghost Galleon Whale", world = 4, rarity = "Legendary", income = 170000, weight = 10, sprite = "Galaxy Whale", c1 = rgb(70, 130, 120), c2 = rgb(120, 255, 180), c3 = rgb(110, 90, 70), scale = 1.4 },
+	{ name = "Skeleton Leviathan", world = 4, rarity = "Mythic", income = 380000, weight = 22, sprite = "Leviathan", c1 = rgb(236, 226, 200), c2 = rgb(90, 255, 160), c3 = rgb(120, 110, 96), scale = 1.55 },
+	{ name = "Thunder Drake", world = 4, rarity = "Mythic", income = 620000, weight = 16, sprite = "Leviathan", c1 = rgb(50, 60, 120), c2 = rgb(255, 226, 50), c3 = rgb(120, 200, 255), scale = 1.55 },
+	{ name = "Atlantean Sea Dragon", world = 4, rarity = "Mythic", income = 1000000, weight = 10, sprite = "Koi Dragon", c1 = rgb(240, 236, 224), c2 = rgb(255, 204, 80), c3 = rgb(40, 170, 180), scale = 1.55 },
+	{ name = "Ancient One", world = 4, rarity = "Secret", income = 2200000, weight = 22, sprite = "Sea Turtle", c1 = rgb(70, 120, 90), c2 = rgb(255, 190, 70), c3 = rgb(90, 80, 66), scale = 1.75 },
+	{ name = "Egg-Keeper Dragon", world = 4, rarity = "Secret", income = 6000000, weight = 10, sprite = "Koi Dragon", c1 = rgb(50, 150, 110), c2 = rgb(255, 150, 50), c3 = rgb(36, 34, 44), scale = 1.75 },
+	{ name = "Eggshell Fry", world = 4, rarity = "Common", income = 140, weight = 16, sprite = "Goldfish", c1 = rgb(143, 214, 160), c2 = rgb(255, 244, 220), c3 = rgb(224, 138, 90), scale = 0.95 },
+	{ name = "Snowball Blenny", world = 4, rarity = "Common", income = 200, weight = 13, sprite = "Pufferfish", c1 = rgb(244, 250, 255), c2 = rgb(143, 200, 240), c3 = rgb(242, 138, 58), scale = 0.95 },
+	{ name = "Stego Snapper", world = 4, rarity = "Uncommon", income = 700, weight = 16, sprite = "Goldfish", c1 = rgb(111, 168, 79), c2 = rgb(240, 138, 60), c3 = rgb(242, 227, 168), scale = 1.05 },
+	{ name = "Foghorn Fish", world = 4, rarity = "Uncommon", income = 1000, weight = 14, sprite = "Goldfish", c1 = rgb(217, 164, 65), c2 = rgb(91, 127, 134), c3 = rgb(233, 245, 238), scale = 1.05 },
+	{ name = "Toga Shrimp", world = 4, rarity = "Uncommon", income = 1400, weight = 12, sprite = "Giant Lobster", c1 = rgb(255, 154, 122), c2 = rgb(250, 246, 234), c3 = rgb(138, 95, 192), scale = 1.05 },
+	{ name = "Igloo Snail", world = 4, rarity = "Rare", income = 3400, weight = 16, sprite = "Crab", c1 = rgb(234, 246, 255), c2 = rgb(111, 183, 232), c3 = rgb(255, 182, 90), scale = 1.15 },
+	{ name = "Champion Discus", world = 4, rarity = "Rare", income = 5200, weight = 14, sprite = "Blue Tang", c1 = rgb(201, 138, 60), c2 = rgb(63, 167, 154), c3 = rgb(255, 230, 160), scale = 1.15 },
+	{ name = "Peg-Fin Pirate", world = 4, rarity = "Rare", income = 7700, weight = 11, sprite = "Angelfish", c1 = rgb(35, 181, 143), c2 = rgb(227, 71, 63), c3 = rgb(255, 210, 87), scale = 1.15 },
+	{ name = "T-Rex Trout", world = 4, rarity = "Epic", income = 18500, weight = 15, sprite = "Great White Shark", c1 = rgb(194, 86, 47), c2 = rgb(244, 194, 122), c3 = rgb(91, 43, 36), scale = 1.25 },
+	{ name = "Storm Drummer", world = 4, rarity = "Epic", income = 31000, weight = 11, sprite = "Octopus", c1 = rgb(75, 79, 168), c2 = rgb(255, 225, 74), c3 = rgb(217, 80, 63), scale = 1.25 },
+	{ name = "Woolly Mammoth Whale", world = 4, rarity = "Legendary", income = 90000, weight = 15, sprite = "Orca", c1 = rgb(138, 90, 60), c2 = rgb(234, 223, 203), c3 = rgb(158, 216, 245), scale = 1.4 },
+	{ name = "Trojan Seahorse", world = 4, rarity = "Legendary", income = 185000, weight = 10, sprite = "Seahorse", c1 = rgb(181, 122, 66), c2 = rgb(233, 194, 122), c3 = rgb(47, 163, 155), scale = 1.4 },
+	{ name = "Sabertooth Sea Lion", world = 4, rarity = "Mythic", income = 920000, weight = 12, sprite = "Orca", c1 = rgb(224, 169, 78), c2 = rgb(247, 243, 232), c3 = rgb(95, 200, 245), scale = 1.55 },
+	{ name = "Dragonskull King", world = 4, rarity = "Secret", income = 7000000, weight = 9, sprite = "Coconut Crab", c1 = rgb(232, 221, 194), c2 = rgb(201, 58, 44), c3 = rgb(255, 176, 46), scale = 1.75 },
+	-- The galactic eggs (egg set 5, Config.eggSet): aliens, robots and living planets
+	{ name = "Gloop Fry", world = 5, rarity = "Common", income = 140, weight = 22, sprite = "Glitch Fish", c1 = rgb(130, 240, 40), c2 = rgb(210, 255, 120), c3 = rgb(40, 90, 30), scale = 0.95 },
+	{ name = "Jetpack Guppy", world = 5, rarity = "Common", income = 190, weight = 18, sprite = "Guppy", c1 = rgb(255, 140, 60), c2 = rgb(190, 200, 214), c3 = rgb(255, 80, 30), scale = 0.95 },
+	{ name = "Tri-Eye Tetra", world = 5, rarity = "Common", income = 240, weight = 14, sprite = "Blue Tang", c1 = rgb(255, 70, 190), c2 = rgb(120, 255, 230), c3 = rgb(80, 30, 140), scale = 0.95 },
+	{ name = "Helmet Goldfish", world = 5, rarity = "Uncommon", income = 1000, weight = 20, sprite = "Goldfish", c1 = rgb(255, 150, 40), c2 = rgb(240, 244, 250), c3 = rgb(90, 200, 255), scale = 1.05 },
+	{ name = "Martian Crab", world = 5, rarity = "Uncommon", income = 1500, weight = 14, sprite = "Crab", c1 = rgb(224, 60, 50), c2 = rgb(170, 180, 200), c3 = rgb(150, 255, 70), scale = 1.05 },
+	{ name = "UFO Flounder", world = 5, rarity = "Rare", income = 4500, weight = 20, sprite = "Star Guppy", c1 = rgb(170, 180, 200), c2 = rgb(150, 255, 70), c3 = rgb(255, 70, 200), scale = 1.15 },
+	{ name = "Laser Swordfish", world = 5, rarity = "Rare", income = 6000, weight = 16, sprite = "Swordfish", c1 = rgb(60, 66, 90), c2 = rgb(255, 50, 70), c3 = rgb(190, 200, 220), scale = 1.15 },
+	{ name = "Blorp", world = 5, rarity = "Rare", income = 8000, weight = 12, sprite = "Eyeball Squid", c1 = rgb(170, 90, 255), c2 = rgb(255, 190, 240), c3 = rgb(90, 255, 210), scale = 1.15 },
+	{ name = "Tiny Planet Puffer", world = 5, rarity = "Epic", income = 20000, weight = 20, sprite = "Pufferfish", c1 = rgb(50, 130, 230), c2 = rgb(90, 200, 90), c3 = rgb(250, 250, 255), scale = 1.25 },
+	{ name = "Robo Shark", world = 5, rarity = "Epic", income = 30000, weight = 14, sprite = "Narwhal", c1 = rgb(180, 190, 206), c2 = rgb(80, 230, 255), c3 = rgb(50, 54, 70), scale = 1.25 },
+	{ name = "Alien Queen Jelly", world = 5, rarity = "Legendary", income = 110000, weight = 20, sprite = "Jellyfish", c1 = rgb(120, 60, 210), c2 = rgb(110, 255, 220), c3 = rgb(255, 90, 220), scale = 1.4 },
+	{ name = "Starship Whale", world = 5, rarity = "Legendary", income = 180000, weight = 14, sprite = "Galaxy Whale", c1 = rgb(210, 216, 230), c2 = rgb(255, 150, 50), c3 = rgb(60, 80, 140), scale = 1.4 },
+	{ name = "Galaxy Serpent", world = 5, rarity = "Mythic", income = 600000, weight = 20, sprite = "Leviathan", c1 = rgb(24, 16, 60), c2 = rgb(120, 210, 255), c3 = rgb(255, 200, 90), scale = 1.55 },
+	{ name = "Antimatter Dragon", world = 5, rarity = "Mythic", income = 1100000, weight = 12, sprite = "Koi Dragon", c1 = rgb(14, 12, 20), c2 = rgb(245, 245, 255), c3 = rgb(255, 50, 200), scale = 1.55 },
+	{ name = "Cosmic Overlord", world = 5, rarity = "Secret", income = 3500000, weight = 20, sprite = "Kraken", c1 = rgb(90, 40, 170), c2 = rgb(110, 255, 220), c3 = rgb(255, 200, 70), scale = 1.75 },
+	{ name = "First Star", world = 5, rarity = "Secret", income = 8000000, weight = 9, sprite = "Eye of the Void", c1 = rgb(255, 220, 120), c2 = rgb(255, 255, 240), c3 = rgb(255, 130, 60), scale = 1.75 },
+	{ name = "Mooncheese Minnow", world = 5, rarity = "Common", income = 155, weight = 16, sprite = "Sardine", c1 = rgb(255, 210, 74), c2 = rgb(255, 240, 168), c3 = rgb(217, 138, 30), scale = 0.95 },
+	{ name = "Spudnik", world = 5, rarity = "Common", income = 175, weight = 15, sprite = "Comet Minnow", c1 = rgb(185, 133, 73), c2 = rgb(230, 196, 138), c3 = rgb(200, 210, 222), scale = 0.95 },
+	{ name = "Wi-Fish", world = 5, rarity = "Common", income = 205, weight = 14, sprite = "Sardine", c1 = rgb(244, 247, 251), c2 = rgb(53, 182, 255), c3 = rgb(43, 58, 103), scale = 0.95 },
+	{ name = "Toaster Tetra", world = 5, rarity = "Common", income = 255, weight = 12, sprite = "Cube Puffer", c1 = rgb(213, 220, 230), c2 = rgb(232, 165, 82), c3 = rgb(255, 90, 74), scale = 0.95 },
+	{ name = "Pickle Jar Alien", world = 5, rarity = "Uncommon", income = 1050, weight = 16, sprite = "Eyeball Squid", c1 = rgb(155, 216, 74), c2 = rgb(216, 246, 255), c3 = rgb(224, 178, 74), scale = 1.05 },
+	{ name = "Wingnut Snail", world = 5, rarity = "Uncommon", income = 1200, weight = 15, sprite = "Crab", c1 = rgb(174, 185, 200), c2 = rgb(240, 138, 60), c3 = rgb(90, 100, 120), scale = 1.05 },
+	{ name = "Vacuum Catfish", world = 5, rarity = "Uncommon", income = 1350, weight = 14, sprite = "Giant Catfish", c1 = rgb(216, 67, 78), c2 = rgb(242, 211, 75), c3 = rgb(58, 63, 85), scale = 1.05 },
+	{ name = "Boing Eel", world = 5, rarity = "Uncommon", income = 1600, weight = 12, sprite = "Electric Eel", c1 = rgb(108, 92, 255), c2 = rgb(255, 122, 217), c3 = rgb(255, 228, 92), scale = 1.05 },
+	{ name = "Two-Way Tuna", world = 5, rarity = "Rare", income = 4900, weight = 15, sprite = "Sardine", c1 = rgb(63, 123, 224), c2 = rgb(255, 176, 59), c3 = rgb(234, 243, 255), scale = 1.15 },
+	{ name = "Big-Brain Blobfish", world = 5, rarity = "Rare", income = 5700, weight = 14, sprite = "Blobfish", c1 = rgb(242, 167, 181), c2 = rgb(255, 111, 160), c3 = rgb(168, 244, 255), scale = 1.15 },
+	{ name = "Rover Lobster", world = 5, rarity = "Rare", income = 6800, weight = 13, sprite = "Giant Lobster", c1 = rgb(233, 237, 243), c2 = rgb(242, 160, 58), c3 = rgb(39, 64, 126), scale = 1.15 },
+	{ name = "Disco Jelly", world = 5, rarity = "Rare", income = 8600, weight = 11, sprite = "Jellyfish", c1 = rgb(201, 212, 232), c2 = rgb(255, 79, 200), c3 = rgb(69, 224, 255), scale = 1.15 },
+	{ name = "Star-Cracker Otter", world = 5, rarity = "Epic", income = 21500, weight = 16, sprite = "Narwhal", c1 = rgb(46, 42, 107), c2 = rgb(185, 166, 255), c3 = rgb(255, 226, 122), scale = 1.25 },
+	{ name = "Arcade Hermit", world = 5, rarity = "Epic", income = 25500, weight = 14, sprite = "Crab", c1 = rgb(255, 79, 123), c2 = rgb(42, 212, 232), c3 = rgb(43, 35, 80), scale = 1.25 },
+	{ name = "Solar Sailfish", world = 5, rarity = "Epic", income = 32000, weight = 11, sprite = "Swordfish", c1 = rgb(232, 178, 58), c2 = rgb(42, 62, 140), c3 = rgb(255, 240, 184), scale = 1.25 },
+	{ name = "Knockout Shrimp", world = 5, rarity = "Legendary", income = 125000, weight = 16, sprite = "Giant Lobster", c1 = rgb(24, 184, 154), c2 = rgb(255, 86, 48), c3 = rgb(255, 210, 74), scale = 1.4 },
+	{ name = "Fake-Out Shark", world = 5, rarity = "Legendary", income = 190000, weight = 12, sprite = "Great White Shark", c1 = rgb(67, 217, 255), c2 = rgb(232, 255, 255), c3 = rgb(255, 138, 60), scale = 1.4 },
+	{ name = "Planet Juggler", world = 5, rarity = "Mythic", income = 820000, weight = 14, sprite = "Orca", c1 = rgb(38, 51, 122), c2 = rgb(255, 201, 77), c3 = rgb(242, 108, 167), scale = 1.55 },
+	{ name = "Shortcut Eel", world = 5, rarity = "Mythic", income = 1250000, weight = 11, sprite = "Leviathan", c1 = rgb(92, 240, 138), c2 = rgb(28, 35, 80), c3 = rgb(255, 92, 200), scale = 1.55 },
+	{ name = "Infinity Nautilus", world = 5, rarity = "Secret", income = 9500000, weight = 8, sprite = "Octopus", c1 = rgb(58, 42, 140), c2 = rgb(255, 198, 90), c3 = rgb(125, 242, 255), scale = 1.75 },
 }
 for _, f in Config.Fish do
 	f.world = f.world or 1
@@ -621,7 +847,7 @@ Config.REPEL_MULT = 0.75
 Config.Hatchery = {
 	MAX_TIER = 7,
 	-- zone index (Config.Biomes) -> tier that hatches its eggs at normal speed
-	ZoneTier = { 1, 2, 3, 4, 5, 6, 7, 3, 5, 7, 4, 6, 7 },
+	ZoneTier = { 1, 2, 3, 4, 5, 6, 7, 3, 5, 7, 4, 6, 7, 3, 3, 4, 5, 6, 6, 7, 7 },
 	-- price of going up to each tier (index = the new tier)
 	Cost = { 0, 1500, 12000, 90000, 600000, 3500000, 18000000 },
 	-- hatch time when the hatchery is under the zone's tier: minutes by zone tier...
@@ -669,8 +895,8 @@ end
 -- with no shell out rolls its chance (by depth inside its world) to wash one up.
 Config.SeashellPickups = {
 	CHECK = 30,
-	CHANCE = { 0.015, 0.025, 0.04, 0.055, 0.07, 0.085, 0.1 }, -- by zone position in its world
-	VALUE = { 1, 1, 2, 2, 2, 3, 3 }, -- Seashells per pickup, by zone position
+	CHANCE = { 0.015, 0.025, 0.04, 0.055, 0.07, 0.085, 0.1, 0.1 }, -- by zone position in its world
+	VALUE = { 1, 1, 2, 2, 2, 3, 3, 3 }, -- Seashells per pickup, by zone position
 	LIFETIME = 240, -- seconds before an unclaimed shell washes away
 	DAILY_CAP = 25, -- most Seashells one player can pick up per day
 }

@@ -1,8 +1,37 @@
 -- Small part-building helpers shared by the map builders.
 local Util = {}
 
+-- Roblox stops a script that runs too long without a pause, and the whole map is far more work than
+-- that on a slow or busy machine. So a thread that builds a big piece calls startPacing(), and until
+-- stopPacing() every part it makes may take a short break (one frame, at most every PACE seconds of
+-- work). Other threads never pause here, so runtime code can use P / D as before.
+local PACE = 0.4
+local paced: { [thread]: number } = {} -- thread -> when it last took a break
+
+function Util.startPacing()
+	paced[coroutine.running()] = os.clock()
+end
+
+function Util.stopPacing()
+	paced[coroutine.running()] = nil
+end
+
+-- take a break if this thread has worked long enough (call it in loops that clone models)
+function Util.breathe()
+	if next(paced) == nil then
+		return
+	end
+	local me = coroutine.running()
+	local last = paced[me]
+	if last and os.clock() - last > PACE then
+		task.wait()
+		paced[me] = os.clock()
+	end
+end
+
 -- P{ Name=, Size=, Position=/CFrame=, Color=, Material=, Class=, Parent=, ... }
 function Util.P(props: { [string]: any }): BasePart
+	Util.breathe()
 	local p = Instance.new(props.Class or "Part") :: BasePart
 	p.Anchored = true
 	p.TopSurface = Enum.SurfaceType.Smooth

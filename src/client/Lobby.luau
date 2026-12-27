@@ -1,13 +1,16 @@
 -- Shell Square on the client (Fun lobby step 3):
 --   * spins and bobs the egg on the Golden Egg Fountain (the server picks which egg)
 --   * the Egg Odds Wall: highlights one egg row at a time and shows the fish that egg can
---     hatch (pictures, rarest first) with each fish's chance, from Config.fishChance
+--     hatch (pictures, rarest first) with each fish's chance, from Config.fishChance, and the
+--     chance of every fish size, from FishSize.Tiers
 -- Everything is rebuilt if the plaza streams out and back in.
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local FishBuilder = require(ReplicatedStorage.Shared.FishBuilder)
+local FishSize = require(ReplicatedStorage.Shared.FishSize)
 
 local Lobby = {}
 
@@ -95,12 +98,11 @@ local function fishViewport(parent: Instance, fishName: string): ViewportFrame
 	if m:GetAttribute("TopView") then
 		m:PivotTo(CFrame.Angles(math.rad(-65), math.rad(20), 0))
 	else
-		local faceOn = m:GetAttribute("FaceOn")
-		m:PivotTo(CFrame.Angles(0, math.rad(if faceOn and m:GetAttribute("Mesh") then 0 elseif faceOn then 180 else 115), 0))
+		m:PivotTo(CFrame.Angles(0, math.rad(FishBuilder.cardYaw(m)), 0))
 	end
 	m.Parent = vp
 	local _, size = m:GetBoundingBox()
-	local d = math.max(size.X, size.Y, size.Z) * 1.7 + 1
+	local d = math.max(size.X, size.Y, size.Z) * 1.45 + 1
 	cam.CFrame = CFrame.lookAt(Vector3.new(0, size.Y * 0.2, -d), Vector3.zero)
 	return vp
 end
@@ -149,6 +151,46 @@ local function buildPage(holder: Instance, rarity: string): Frame
 	return page
 end
 
+-- a strip under the egg table: the size chances, the same for every egg
+local function buildSizes(parent: Instance)
+	local row = Instance.new("Frame")
+	row.Name = "Sizes"
+	row.BackgroundColor3 = Color3.fromRGB(12, 18, 36)
+	row.BackgroundTransparency = 0.25
+	row.BorderSizePixel = 0
+	row.Position = UDim2.fromScale(0.02, 0.619)
+	row.Size = UDim2.fromScale(0.96, 0.076)
+	row.Parent = parent
+	local cells: { { any } } = { { "FISH SIZE", "or bigger", Color3.fromRGB(150, 210, 255) } }
+	for _, tier in FishSize.Tiers do
+		if tier.shout then
+			table.insert(cells, { tier.shout, "1 in " .. tier.odds, tier.top })
+		end
+	end
+	for i, c in cells do
+		local cell = Instance.new("Frame")
+		cell.BackgroundTransparency = 1
+		cell.Position = UDim2.fromScale((i - 1) / #cells + 0.004, 0)
+		cell.Size = UDim2.fromScale(1 / #cells - 0.008, 1)
+		cell.Parent = row
+		text(cell, c[1], 0.02, 0.5, c[3])
+		text(cell, c[2], 0.5, 0.48, Color3.new(1, 1, 1))
+	end
+end
+
+-- The pictures get their own SurfaceGui in PlayerGui, laid over the wall's screen: a ViewportFrame
+-- inside a SurfaceGui that lives in the map draws nothing. (Also sharper than the wall's own text.)
+local pics = Instance.new("SurfaceGui")
+pics.Name = "OddsWallPictures"
+pics.ResetOnSpawn = false
+pics.Active = false
+pics.LightInfluence = 0
+pics.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+pics.PixelsPerStud = 90
+pics.ZOffset = 0.5
+pics.MaxDistance = 90
+pics.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+
 local current = 1
 local lastSwitch = 0
 
@@ -163,14 +205,21 @@ task.spawn(function()
 			if not gui then
 				return
 			end
-			local holder = gui:FindFirstChild("Pictures")
+			pics.Adornee = screen :: BasePart -- the wall can stream out and come back as a new part
+			pics.Face = (gui :: SurfaceGui).Face
+			local hint = gui:FindFirstChild("Hint") :: TextLabel?
+			if hint then
+				hint.Visible = false -- the size chances go there
+			end
+			local holder = pics:FindFirstChild("Pictures")
 			if not holder then
 				holder = Instance.new("Frame")
 				holder.Name = "Pictures"
 				holder.BackgroundTransparency = 1
-				holder.Position = UDim2.fromScale(0.02, 0.665)
-				holder.Size = UDim2.fromScale(0.96, 0.325)
-				holder.Parent = gui
+				holder.Position = UDim2.fromScale(0.02, 0.7)
+				holder.Size = UDim2.fromScale(0.96, 0.29)
+				holder.Parent = pics
+				buildSizes(pics)
 				lastSwitch = 0
 			end
 			local now = os.clock()
@@ -214,6 +263,10 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt)
 	elseif opens == "Shop" then
 		Panels.close()
 		Panels.toggle("Shop")
+	elseif opens == "Smoothies" then
+		Panels.openPotions()
+	elseif opens == "SellFish" then
+		Panels.openFish("inv")
 	end
 end)
 

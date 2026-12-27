@@ -13,6 +13,8 @@ local HubLayout = require(ReplicatedStorage.Shared.HubLayout)
 local Util = require(script.Parent.Util)
 local Models = require(script.Parent.Models)
 local FishermanStall = require(script.Parent.FishermanStall)
+local RivetStand = require(script.Parent.RivetStand)
+local ShopHut = require(script.Parent.ShopHut)
 
 local P, D = Util.P, Util.D
 local rgb = Color3.fromRGB
@@ -78,9 +80,19 @@ local function spot(f: Instance, name: string, cf: CFrame, size: Vector2, label:
 	local m = Instance.new("Model")
 	m.Name = name
 	local base = cf + Vector3.new(0, y, 0)
+	m.WorldPivot = base -- foot of the spot, front = -Z
 	-- the kit's model for this spot (huts, statue), with the label beside it
 	local spec = SPOT_KIT[name]
-	if spec and kit(spec.model, base, m) then
+	local built = spec and kit(spec.model, base, m)
+	if built and (name == "GemHut" or name == "DecorHut") then
+		ShopHut.roomy(built, 1.2, 3) -- room for the keeper behind the counter (Shopkeepers.server)
+		local at, board = ShopHut.signSpot(built)
+		local _, t = sign(m, at or base * CFrame.new(0, 9, -4.4), if at then board else Vector3.new(7, 1.5, 0.12), label, rgb(30, 40, 70), rgb(255, 240, 180), 40)
+		t.Parent.Parent.CanCollide = false
+		m:SetAttribute("Spot", name)
+		m.Parent = f
+		return
+	elseif built then
 		local _, t = sign(m, base * CFrame.new(0, 1.2, -(spec.size[3] / 2) - 1.2), Vector3.new(math.min(size.X, 8), 1.6, 0.2), label, rgb(30, 40, 70), rgb(255, 240, 180), 30)
 		t.Parent.Parent.CanCollide = false
 		m:SetAttribute("Spot", name)
@@ -260,6 +272,7 @@ function Plaza.ensure(map: Instance): Folder
 			end
 		end
 		FishermanStall.ensure(existing, HubLayout.deckTop + Models.groundLift()) -- added after the square was saved
+		RivetStand.ensure(existing, HubLayout.deckTop + Models.groundLift())
 		return existing :: Folder
 	end
 	local f = Instance.new("Folder")
@@ -420,7 +433,7 @@ function Plaza.ensure(map: Instance): Folder
 		LeaderFast = "FASTEST (soon)",
 		WhatsOn = "WHAT'S ON (soon)",
 		OddsWall = "EGG ODDS WALL (soon)",
-		GemHut = "GEM SHOP",
+		GemHut = "SEASHELL SHOP",
 		DecorHut = "DECOR SHOP",
 		RebirthStatue = "REBIRTH STATUE",
 	}
@@ -436,8 +449,8 @@ function Plaza.ensure(map: Instance): Folder
 	for name, cf in spots do
 		if BOARDS[name] then
 			board(f, name, cf, BOARDS[name][1], BOARDS[name][2], y)
-		elseif name == "FishermanStall" then
-			continue -- built by FishermanStall.ensure below
+		elseif name == "FishermanStall" or name == "RivetStand" then
+			continue -- built by FishermanStall / RivetStand.ensure below
 		elseif name == "OddsWall" then
 			oddsWall(f, cf, y)
 		else
@@ -470,6 +483,7 @@ function Plaza.ensure(map: Instance): Folder
 	end
 
 	FishermanStall.ensure(f, y)
+	RivetStand.ensure(f, y)
 	f.Parent = map
 	return f
 end

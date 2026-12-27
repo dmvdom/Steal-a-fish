@@ -17,7 +17,9 @@ local ServerStorage = game:GetService("ServerStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local ReefModels = require(ReplicatedStorage.Shared.ReefModels)
 local Util = require(script.Parent.Util)
+local FishermanStall = require(script.Parent.FishermanStall)
 local Models = require(script.Parent.Models)
+local ShopHut = require(script.Parent.ShopHut)
 
 local Dressing = {}
 Dressing.spots = {} :: { { name: string, pos: Vector3 } } -- where every set piece ended up (for playtests)
@@ -582,10 +584,22 @@ local function sandcastle(f: Instance)
 	note("Giant sandcastle", Vector3.new(131, 3, 40))
 end
 
-local function hut(m: Model, model: string, cf: CFrame, s: number, paint: { [string]: Color3 }, title: string, bg: Color3)
-	if kit(m, PLAZA, model, cf, { s = s, paint = paint, shadow = true }) then
-		sign(m, cf * CFrame.new(0, 6 * s, -3.75 * s), Vector3.new(5.6 * s, 1.35 * s, 0.25), title, bg, CREAM)
+local function hut(m: Model, model: string, cf: CFrame, s: number, paint: { [string]: Color3 }, title: string, bg: Color3, talk: { string })
+	local h = kit(m, PLAZA, model, cf, { s = s, paint = paint, shadow = true })
+	if h then
+		ShopHut.roomy(h, 1.15, 2.4) -- room for the keeper behind the counter (Shopkeepers.server)
+		for _, name in { "Counter", "Walls", "Floor" } do
+			local p = firstNamed(h, { name })
+			if p then
+				p.CanCollide = true
+			end
+		end
+		local at, board = ShopHut.signSpot(h)
+		if at then
+			sign(m, at, board, title, bg, CREAM)
+		end
 	end
+	FishermanStall.prompt(m, cf * CFrame.new(0, 4.2, -7), talk[1], talk[2], talk[3])
 end
 
 local function cabana(m: Model, cf: CFrame, color: Color3)
@@ -607,7 +621,7 @@ end
 local function beachBar(f: Instance)
 	local m = group("SaltySeahorseBar", f)
 	local cf = beachAt(205, 84)
-	hut(m, "PlazaGemHut", cf, 1.5, { Thatch = rgb(226, 184, 104) }, "SALTY SEAHORSE", rgb(40, 120, 130))
+	hut(m, "PlazaGemHut", cf, 1.3, { Thatch = rgb(226, 184, 104) }, "SALTY SEAHORSE", rgb(40, 120, 130), { "Smoothies", "Sandy", "Smoothies" })
 	for k = -2, 1 do
 		local at = cf * CFrame.new(k * 2.7 + 1.35, 0, -8.6)
 		post(m, "StoolLeg", at, 0.25, 2.2, WOOD_D, M.Wood)
@@ -779,7 +793,7 @@ local function fishingPier(f: Instance)
 
 	-- Bait & Bubbles shack with its nets and catch
 	local s = group("BaitShack", f)
-	hut(s, "PlazaDecorHut", beachAt(-208, 84), 1.45, { Accent = TEAL }, "BAIT & BUBBLES", rgb(40, 84, 130))
+	hut(s, "PlazaDecorHut", beachAt(-208, 84), 1.3, { Accent = TEAL }, "BAIT & BUBBLES", rgb(40, 84, 130), { "Sell Fish", "Captain Gulp", "SellFish" })
 	for _, sx in { -1, 1 } do
 		post(s, "RackPole", beachAt(-222 + sx * 4, 76), 0.28, 6.4, WOOD_D, M.Wood)
 	end
@@ -799,20 +813,21 @@ end
 
 local function treasureDig(f: Instance)
 	local m = group("TreasureDig", f)
-	ellipsoid(m, "DugSand", Vector3.new(15, 2.2, 12), CFrame.new(-132, 0.2, 29), rgb(226, 190, 132), M.Sand)
-	ellipsoid(m, "DugHole", Vector3.new(8, 1.2, 6), CFrame.new(-131, 1, 28), rgb(150, 112, 76), M.Sand)
-	local chest = kit(m, DECOR, "DecorTreasureChest", CFrame.new(-131, 0.8, 28) * CFrame.Angles(0.12, 0.5, -0.1), { s = 1.6, paint = { Accent = CORAL } })
+	local X = -119 -- (left of it stands the dragon gate, Map/LostSea)
+	ellipsoid(m, "DugSand", Vector3.new(15, 2.2, 12), CFrame.new(X - 1, 0.2, 29), rgb(226, 190, 132), M.Sand)
+	ellipsoid(m, "DugHole", Vector3.new(8, 1.2, 6), CFrame.new(X, 1, 28), rgb(150, 112, 76), M.Sand)
+	local chest = kit(m, DECOR, "DecorTreasureChest", CFrame.new(X, 0.8, 28) * CFrame.Angles(0.12, 0.5, -0.1), { s = 1.6, paint = { Accent = CORAL } })
 	local gold = firstNamed(chest, { "Gold" })
 	if gold then
 		light(gold, GOLD, 12, 1.2)
 	end
 	for _, a in { 45, -45 } do
-		part(m, "XMark", Vector3.new(6, 0.14, 1.1), CFrame.new(-125, Models.groundLift() + 0.12 + a / 3000, 36) * yaw(a), rgb(230, 60, 60), M.Fabric)
+		part(m, "XMark", Vector3.new(6, 0.14, 1.1), CFrame.new(X + 6, Models.groundLift() + 0.12 + a / 3000, 36) * yaw(a), rgb(230, 60, 60), M.Fabric)
 	end
-	post(m, "Shovel", beachAt(-137, 27) * CFrame.Angles(0.2, 0, 0.3), 0.18, 4.6, WOOD_D, M.Wood)
-	part(m, "ShovelGrip", Vector3.new(1.4, 0.3, 0.3), beachAt(-137, 27) * CFrame.Angles(0.2, 0, 0.3) * CFrame.new(0, 4.6, 0), CORAL)
-	kit(m, DECOR, "DecorPalmTree", beachAt(-138.5, 36), { s = 0.8, paint = { Accent = TEAL } })
-	note("Treasure dig", Vector3.new(-125, 3, 38))
+	post(m, "Shovel", beachAt(X - 6, 27) * CFrame.Angles(0.2, 0, 0.3), 0.18, 4.6, WOOD_D, M.Wood)
+	part(m, "ShovelGrip", Vector3.new(1.4, 0.3, 0.3), beachAt(X - 6, 27) * CFrame.Angles(0.2, 0, 0.3) * CFrame.new(0, 4.6, 0), CORAL)
+	kit(m, DECOR, "DecorPalmTree", beachAt(X - 4, 38), { s = 0.8, paint = { Accent = TEAL } })
+	note("Treasure dig", Vector3.new(X + 6, 3, 38))
 end
 
 local function campfire(f: Instance)
@@ -1275,6 +1290,15 @@ local SEA: { [string]: { { any } } } = {
 	["Candy Lagoon"] = { { "lollipops", "Lollipop grove", 13 }, { "giantClam", "Giant pearl clam", 14 }, { "lollipops", "Lollipop grove", 13 } },
 	["Glitch Fields"] = { { "glitch", "Glitch stack", 13 }, { "arch", "Glitched arch", 20 }, { "glitch", "Glitch stack", 13 } },
 	["The Void"] = { { "crystals", "White crystals", 14 }, { "glitch", "Broken blocks", 13 }, { "jellies", "Void jellyfish", 13 } },
+	-- The Lost Dimension's big pieces come from Map/LostSea; here only its sand banks, ripples and silhouettes
+	["Starship Graveyard"] = {},
+	["Fossil Lagoon"] = {},
+	["Frostbite Bay"] = {},
+	["Sunken City"] = {},
+	["Ghost Harbor"] = {},
+	["Thunder Reef"] = {},
+	["Dragon's Deep"] = {},
+	["Galaxy's Edge"] = {},
 }
 -- big pieces Map/Reefs already stands on the floor: keep set pieces off them
 local BIG = { ReefShipwreck = 26, ReefRibcage = 19, ReefWhaleSkull = 9, ReefCoralArch = 10 }

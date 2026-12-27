@@ -1,0 +1,636 @@
+{
+ "version": 1,
+ "facing": "+Z once uploaded (the glb itself looks to -Z)",
+ "models": {
+  "SmoothieKeeper": {
+   "title": "Sandy",
+   "size": [
+    4.556,
+    7.438,
+    3.194
+   ],
+   "tris": 1836,
+   "parts": {
+    "SmoothieKeeper_Belly": {
+     "size": [
+      1.364,
+      2.7,
+      0.525
+     ],
+     "centre": [
+      0.0,
+      3.47,
+      0.617
+     ],
+     "color": [
+      255,
+      236,
+      200
+     ],
+     "material": "SmoothPlastic",
+     "tris": 84
+    },
+    "SmoothieKeeper_BellyLine": {
+     "size": [
+      1.232,
+      2.72,
+      0.425
+     ],
+     "centre": [
+      0.0,
+      3.5,
+      0.608
+     ],
+     "color": [
+      240,
+      200,
+      150
+     ],
+     "material": "SmoothPlastic",
+     "tris": 84
+    },
+    "SmoothieKeeper_Coral": {
+     "size": [
+      4.019,
+      6.926,
+      2.784
+     ],
+     "centre": [
+      -0.109,
+      3.479,
+      0.111
+     ],
+     "color": [
+      255,
+      122,
+      84
+     ],
+     "material": "SmoothPlastic",
+     "tris": 348
+    },
+    "SmoothieKeeper_CoralDark": {
+     "size": [
+      4.118,
+      7.063,
+      2.939
+     ],
+     "centre": [
+      -0.128,
+      3.531,
+      0.135
+     ],
+     "color": [
+      226,
+      84,
+      62
+     ],
+     "material": "SmoothPlastic",
+     "tris": 192
+    },
+    "SmoothieKeeper_Eyes": {
+     "size": [
+      1.536,
+      0.816,
+      1.593
+     ],
+     "centre": [
+      0.716,
+      6.063,
+      0.747
+     ],
+     "color": [
+      24,
+      24,
+      38
+     ],
+     "material": "SmoothPlastic",
+     "tris": 36
+    },
+    "SmoothieKeeper_Fin": {
+     "size": [
+      4.556,
+      4.838,
+      2.81
+     ],
+     "centre": [
+      0.001,
+      5.019,
+      -0.185
+     ],
+     "color": [
+      255,
+      190,
+      70
+     ],
+     "material": "SmoothPlastic",
+     "tris": 288
+    },
+    "SmoothieKeeper_Glass": {
+     "size": [
+      0.866,
+      1.557,
+      0.86
+     ],
+     "centre": [
+      1.688,
+      4.489,
+      1.04
+     ],
+     "color": [
+      205,
+      240,
+      248
+     ],
+     "material": "SmoothPlastic",
+     "tris": 36
+    },
+    "SmoothieKeeper_Leaf": {
+     "size": [
+      2.164,
+      0.771,
+      1.963
+     ],
+     "centre": [
+      0.018,
+      4.667,
+      -0.105
+     ],
+     "color": [
+      52,
+      158,
+      88
+     ],
+     "material": "SmoothPlastic",
+     "tris": 108
+    },
+    "SmoothieKeeper_Lens": {
+     "size": [
+      1.254,
+      0.392,
+      1.092
+     ],
+     "centre": [
+      0.416,
+      6.824,
+      0.372
+     ],
+     "color": [
+      58,
+      44,
+      98
+     ],
+     "material": "SmoothPlastic",
+     "tris": 24
+    },
+    "SmoothieKeeper_Pink": {
+     "size": [
+      2.228,
+      1.498,
+      2.01
+     ],
+     "centre": [
+      -0.043,
+      5.107,
+      -0.106
+     ],
+     "color": [
+      255,
+      92,
+      150
+     ],
+     "material": "SmoothPlastic",
+     "tris": 132
+    },
+    "SmoothieKeeper_Shades": {
+     "size": [
+      3.024,
+      0.92,
+      1.906
+     ],
+     "centre": [
+      -0.404,
+      6.659,
+      0.016
+     ],
+     "color": [
+      30,
+      176,
+      180
+     ],
+     "material": "SmoothPlastic",
+     "tris": 72
+    },
+    "SmoothieKeeper_Smoothie": {
+     "size": [
+      0.777,
+      0.873,
+      0.74
+     ],
+     "centre": [
+      1.667,
+      4.747,
+      1.04
+     ],
+     "color": [
+      150,
+      232,
+      72
+     ],
+     "material": "SmoothPlastic",
+     "tris": 24
+    },
+    "SmoothieKeeper_Steel": {
+     "size": [
+      0.887,
+      1.696,
+      0.794
+     ],
+     "centre": [
+      -1.625,
+      6.338,
+      0.556
+     ],
+     "color": [
+      200,
+      210,
+      222
+     ],
+     "material": "Metal",
+     "tris": 48
+    },
+    "SmoothieKeeper_Straw": {
+     "size": [
+      0.301,
+      0.785,
+      0.13
+     ],
+     "centre": [
+      1.801,
+      5.726,
+      0.94
+     ],
+     "color": [
+      236,
+      62,
+      72
+     ],
+     "material": "SmoothPlastic",
+     "tris": 24
+    },
+    "SmoothieKeeper_White": {
+     "size": [
+      2.916,
+      2.555,
+      2.46
+     ],
+     "centre": [
+      0.564,
+      5.682,
+      0.13
+     ],
+     "color": [
+      250,
+      250,
+      246
+     ],
+     "material": "SmoothPlastic",
+     "tris": 168
+    },
+    "SmoothieKeeper_Yellow": {
+     "size": [
+      3.305,
+      1.051,
+      2.357
+     ],
+     "centre": [
+      0.533,
+      4.93,
+      0.067
+     ],
+     "color": [
+      255,
+      222,
+      72
+     ],
+     "material": "SmoothPlastic",
+     "tris": 168
+    }
+   }
+  },
+  "MarketKeeper": {
+   "title": "Captain Gulp",
+   "size": [
+    4.571,
+    7.434,
+    3.189
+   ],
+   "tris": 1764,
+   "parts": {
+    "MarketKeeper_Band": {
+     "size": [
+      1.874,
+      0.415,
+      1.861
+     ],
+     "centre": [
+      0.023,
+      6.749,
+      -0.35
+     ],
+     "color": [
+      214,
+      56,
+      62
+     ],
+     "material": "SmoothPlastic",
+     "tris": 48
+    },
+    "MarketKeeper_Beak": {
+     "size": [
+      2.722,
+      1.65,
+      1.837
+     ],
+     "centre": [
+      0.441,
+      4.985,
+      0.671
+     ],
+     "color": [
+      255,
+      200,
+      66
+     ],
+     "material": "SmoothPlastic",
+     "tris": 60
+    },
+    "MarketKeeper_Cream": {
+     "size": [
+      3.012,
+      6.126,
+      0.975
+     ],
+     "centre": [
+      -0.494,
+      3.993,
+      0.292
+     ],
+     "color": [
+      255,
+      244,
+      220
+     ],
+     "material": "SmoothPlastic",
+     "tris": 228
+    },
+    "MarketKeeper_Eyes": {
+     "size": [
+      2.966,
+      1.191,
+      0.887
+     ],
+     "centre": [
+      -0.47,
+      6.305,
+      0.159
+     ],
+     "color": [
+      24,
+      24,
+      38
+     ],
+     "material": "SmoothPlastic",
+     "tris": 36
+    },
+    "MarketKeeper_Face": {
+     "size": [
+      1.658,
+      1.844,
+      1.138
+     ],
+     "centre": [
+      0.288,
+      6.512,
+      0.113
+     ],
+     "color": [
+      255,
+      176,
+      160
+     ],
+     "material": "SmoothPlastic",
+     "tris": 36
+    },
+    "MarketKeeper_Feather": {
+     "size": [
+      4.252,
+      5.69,
+      2.29
+     ],
+     "centre": [
+      0.043,
+      3.595,
+      -0.402
+     ],
+     "color": [
+      248,
+      248,
+      244
+     ],
+     "material": "SmoothPlastic",
+     "tris": 408
+    },
+    "MarketKeeper_FeatherGrey": {
+     "size": [
+      4.414,
+      4.482,
+      1.961
+     ],
+     "centre": [
+      0.07,
+      3.33,
+      -0.619
+     ],
+     "color": [
+      206,
+      214,
+      224
+     ],
+     "material": "SmoothPlastic",
+     "tris": 48
+    },
+    "MarketKeeper_Fish": {
+     "size": [
+      3.813,
+      1.778,
+      0.723
+     ],
+     "centre": [
+      -0.239,
+      6.212,
+      0.179
+     ],
+     "color": [
+      58,
+      132,
+      232
+     ],
+     "material": "SmoothPlastic",
+     "tris": 36
+    },
+    "MarketKeeper_FishDark": {
+     "size": [
+      4.263,
+      2.027,
+      0.935
+     ],
+     "centre": [
+      -0.163,
+      5.698,
+      0.032
+     ],
+     "color": [
+      34,
+      88,
+      184
+     ],
+     "material": "SmoothPlastic",
+     "tris": 96
+    },
+    "MarketKeeper_Pencil": {
+     "size": [
+      0.229,
+      0.72,
+      0.328
+     ],
+     "centre": [
+      -0.47,
+      6.931,
+      0.344
+     ],
+     "color": [
+      255,
+      220,
+      60
+     ],
+     "material": "SmoothPlastic",
+     "tris": 12
+    },
+    "MarketKeeper_Pouch": {
+     "size": [
+      2.891,
+      5.52,
+      2.242
+     ],
+     "centre": [
+      0.321,
+      2.76,
+      0.421
+     ],
+     "color": [
+      255,
+      138,
+      38
+     ],
+     "material": "SmoothPlastic",
+     "tris": 192
+    },
+    "MarketKeeper_PouchLine": {
+     "size": [
+      1.587,
+      1.17,
+      1.665
+     ],
+     "centre": [
+      0.969,
+      5.045,
+      0.727
+     ],
+     "color": [
+      232,
+      100,
+      26
+     ],
+     "material": "SmoothPlastic",
+     "tris": 48
+    },
+    "MarketKeeper_Straw": {
+     "size": [
+      2.513,
+      0.996,
+      2.494
+     ],
+     "centre": [
+      0.004,
+      6.784,
+      -0.333
+     ],
+     "color": [
+      238,
+      204,
+      118
+     ],
+     "material": "SmoothPlastic",
+     "tris": 48
+    },
+    "MarketKeeper_StrawDark": {
+     "size": [
+      1.946,
+      0.84,
+      1.935
+     ],
+     "centre": [
+      0.012,
+      6.879,
+      -0.34
+     ],
+     "color": [
+      212,
+      168,
+      82
+     ],
+     "material": "SmoothPlastic",
+     "tris": 48
+    },
+    "MarketKeeper_Teal": {
+     "size": [
+      3.24,
+      4.065,
+      2.375
+     ],
+     "centre": [
+      0.0,
+      2.963,
+      -0.382
+     ],
+     "color": [
+      24,
+      158,
+      160
+     ],
+     "material": "SmoothPlastic",
+     "tris": 348
+    },
+    "MarketKeeper_WingTip": {
+     "size": [
+      3.992,
+      3.156,
+      1.18
+     ],
+     "centre": [
+      -0.145,
+      4.079,
+      -0.1
+     ],
+     "color": [
+      62,
+      68,
+      88
+     ],
+     "material": "SmoothPlastic",
+     "tris": 72
+    }
+   }
+  }
+ }
+}

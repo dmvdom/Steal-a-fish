@@ -1,10 +1,16 @@
--- The Captain's Locker (menu button "Locker"): creature boat parts and outfits from
--- shared/CaptainKit. Each card shows the 3D piece, how far you are to unlocking it, and a button to
--- put it on or take it off. The server (CaptainService) checks everything.
+-- The boat customizing window. Rivet, the penguin mechanic, opens it as "Rivet's Boat Garage" (his
+-- prompts have Opens = "Rivet": the stand in Shell Square, Map/RivetStand, and his bench at every base,
+-- Shopkeepers.server); the menu button "Locker" opens the same window as the "Captain's Locker".
+--   Boat Parts, Outfits: shared/CaptainKit; each card shows the 3D piece, how far you are to unlocking
+--     it, and a button to put it on or take it off (server: CaptainService)
+--   Paint: Config.BoatSkins on your own boat; this is the only place that sells it (server: BoatService)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BoatPaint = require(ReplicatedStorage.Shared.BoatPaint)
 local CaptainKit = require(ReplicatedStorage.Shared.CaptainKit)
+local Config = require(ReplicatedStorage.Shared.Config)
+local Format = require(ReplicatedStorage.Shared.Format)
 local Ui = require(script.Parent.Ui)
 local Store = require(script.Parent.Store)
 local Hud = require(script.Parent.Hud)
@@ -15,6 +21,7 @@ local HatchPanel = require(script.Parent.HatchPanel)
 local rgb = Color3.fromRGB
 local T = Ui.T
 local ON_C, WEAR_C, ACCENT = rgb(255, 170, 60), T.CASH, rgb(70, 190, 210)
+local CASH_C, GEM_C, PAINT_C = rgb(110, 225, 140), rgb(60, 180, 255), rgb(255, 120, 130)
 
 local gui = Ui.new("ScreenGui", { Name = "CaptainLocker", ResetOnSpawn = false, DisplayOrder = 6, Parent = Players.LocalPlayer:WaitForChild("PlayerGui") })
 local win = Ui.window(gui, { name = "CaptainLocker", title = "Captain's Locker", subtitle = "Turn your boat into a sea monster", accent = ACCENT, glyph = "⛵", size = Vector2.new(820, 560) })
@@ -23,6 +30,7 @@ local tab = "boat"
 local refresh: (any) -> ()
 local tabs = Ui.tabs(win.body, { Size = UDim2.new(1, 0, 0, 50) }, {
 	{ "boat", "⛵", "Boat Parts", ACCENT },
+	{ "paint", "🎨", "Paint", PAINT_C },
 	{ "outfit", "👑", "Outfits", rgb(200, 120, 255) },
 }, function(id)
 	tab = id
@@ -30,14 +38,19 @@ local tabs = Ui.tabs(win.body, { Size = UDim2.new(1, 0, 0, 50) }, {
 		refresh(Store.state)
 	end
 end)
-local boost = Ui.label({ Position = UDim2.fromOffset(4, 54), Size = UDim2.new(1, -8, 0, 24), Text = "", TextColor3 = T.GOLD, Parent = win.body })
+local boost = Ui.label({ Position = UDim2.fromOffset(4, 58), Size = UDim2.new(1, -182, 0, 24), Text = "", TextColor3 = T.GOLD, Parent = win.body })
+
+Ui.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 56), Size = UDim2.fromOffset(160, 30), Text = "⛵ Set Sail", Parent = win.body }, T.CASH, function()
+	win.close()
+	Store.request("Sail") -- into your boat, off the beach you're on
+end)
 
 local function scroller(): ScrollingFrame
-	local s = Ui.scroll({ Position = UDim2.fromOffset(0, 84), Size = UDim2.new(1, 0, 1, -84), AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), Parent = win.body })
+	local s = Ui.scroll({ Position = UDim2.fromOffset(0, 92), Size = UDim2.new(1, 0, 1, -92), AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), Parent = win.body })
 	Ui.new("UIListLayout", { Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Parent = s })
 	return s
 end
-local lists = { boat = scroller(), outfit = scroller() }
+local lists = { boat = scroller(), paint = scroller(), outfit = scroller() }
 
 local function grid(parent: Instance, order: number): Frame
 	local g = Ui.new("Frame", { LayoutOrder = order, BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = parent })
@@ -87,9 +100,107 @@ local function card(parent: Instance, order: number, id: string, accent: Color3)
 	rows[id] = { art = art, sub = sub, bar = bar, fill = fill, count = count, btn = btn }
 end
 
+---------------------------------------------------------------------------
+-- Paint: the boat you sail right now in every colour
+---------------------------------------------------------------------------
+local paintRows: { any } = {}
+local paintedTier: number? = nil -- the boat the previews show
+
+local function boatPreview(row, tier: number)
+	if row.art then
+		row.art:Destroy()
+		row.art = nil
+	end
+	local view = ReplicatedStorage:FindFirstChild("BoatKitView")
+	local def = Config.Boats.Tiers[tier] or Config.Boats.Tiers[1]
+	local tpl = view and view:FindFirstChild(def.id)
+	if not tpl then
+		row.art = Ui.icon({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(64, 64), ZIndex = 2, Parent = row.thumb }, "⛵")
+		return
+	end
+	local boat = tpl:Clone() :: Model
+	BoatPaint.apply(boat, row.id)
+	row.art = Ui.viewport({ Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = row.thumb }, boat, { yaw = 40, zoom = 1.45, lift = 0.4 })
+end
+
+local function owns(state, row): boolean
+	return row.default or (state.boatSkinsOwned and state.boatSkinsOwned[row.id]) or (row.pass and state.passes and state.passes[row.pass]) or false
+end
+
+local function paintCard(parent: Instance, order: number, id: string)
+	local def = Config.BoatSkins.Defs[id]
+	local accent = (def.Hull or rgb(255, 122, 112)):Lerp(T.CREAM, 0.2)
+	local c = Ui.card({ LayoutOrder = order, Parent = parent }, accent)
+	local thumb = Ui.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 104), Parent = c })
+	Ui.glow(thumb, accent)
+	Ui.label({ Position = UDim2.fromOffset(6, 104), Size = UDim2.new(1, -12, 0, 24), Text = def.name, Parent = c })
+	local sub = Ui.label({ Position = UDim2.fromOffset(6, 130), Size = UDim2.new(1, -12, 0, 18), Text = "", TextColor3 = T.SAND, StrokeThickness = 1.5, Parent = c })
+	if def.pass then
+		Ui.tag({ Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(60, 22), Parent = c }, "PASS", T.SHELL)
+	end
+	local row = {
+		id = id,
+		price = def.price,
+		pass = def.pass,
+		default = id == Config.BoatSkins.DEFAULT,
+		thumb = thumb,
+		info = sub,
+		sub = if def.pass then "Boat Skin Pack pass" elseif def.price then "Fits every boat" else (def.desc or ""),
+		art = nil :: any,
+		btn = nil :: any,
+	}
+	row.btn = Ui.button({ Position = UDim2.fromOffset(10, 156), Size = UDim2.new(1, -20, 0, 46), Text = "", Parent = c }, CASH_C, function()
+		local st = Store.state
+		if not st then
+			return
+		elseif owns(st, row) then
+			Store.request("BoatSkin", "equip", id)
+		elseif row.price then
+			Store.request("BoatSkin", "buy", id)
+		elseif row.pass then
+			Store.request("StorePrompt", "pass", row.pass)
+		end
+	end)
+	table.insert(paintRows, row)
+end
+
+local function refreshPaint(state)
+	local tier = state.boatTier or 1
+	local repaint = tier ~= paintedTier
+	paintedTier = tier
+	for _, row in paintRows do
+		if repaint then
+			boatPreview(row, tier)
+		end
+		local owned = owns(state, row)
+		local on = (state.boatSkin or Config.BoatSkins.DEFAULT) == row.id
+		local text, color, active
+		if on then
+			text, color, active = "On your boat", CASH_C, true
+		elseif owned then
+			text, color, active = "Put on", CASH_C, true
+		elseif row.price then
+			local gems = row.price.gems
+			text = if gems then Ui.SHELL .. " " .. gems else Format.cash(row.price.cash)
+			color = if gems then GEM_C else CASH_C
+			active = if gems then (state.gems or 0) >= gems else (state.cash or 0) >= row.price.cash
+		else
+			text, color, active = "Get Pass", GEM_C, true
+		end
+		row.btn.Text = text
+		Ui.tint(row.btn, if active then color else T.GREY)
+		row.info.Text = if owned and not on and not row.default then "Owned" else row.sub
+	end
+end
+
 local built = false
 local function build()
 	built = true
+	Ui.section({ LayoutOrder = 1, Parent = lists.paint }, "🎨", "BOAT PAINT  -  looks only, fits every boat you unlock", PAINT_C)
+	local pg = grid(lists.paint, 2)
+	for n, id in Config.BoatSkins.Order do
+		paintCard(pg, n, id)
+	end
 	for i, set in CaptainKit.SetOrder do
 		local def = CaptainKit.Sets[set]
 		local col = rgb(def.color[1], def.color[2], def.color[3])
@@ -119,7 +230,10 @@ refresh = function(state)
 	end
 	local kit, stats, got = state.kit or {}, state.kitStats or {}, state.kitGot or {}
 	local text = CaptainKit.boostText(CaptainKit.boosts(kit))
-	boost.Text = if tab == "outfit" then "Outfits are just for looks" elseif text == "" then "Put parts on to boost your boat" else "Your boat: " .. text
+	if tab == "paint" then
+		refreshPaint(state)
+	end
+	boost.Text = if tab == "outfit" then "Outfits are just for looks" elseif tab == "paint" then "Your " .. (Config.Boats.Tiers[state.boatTier or 1] or Config.Boats.Tiers[1]).name .. " in every colour" elseif text == "" then "Put parts on to boost your boat" else "Your boat: " .. text
 	for id, r in rows do
 		local item = CaptainKit.Items[id]
 		local have, need = stats[item.need[1]] or 0, item.need[2]
@@ -149,11 +263,9 @@ Store.onChanged(function(state)
 	end
 end)
 
-Ui.menuIcon(Hud.addMenuButton("Locker", "Locker", ACCENT, function()
-	if win.isOpen() then
-		win.close()
-		return
-	end
+local rivetAt: BasePart? = nil -- the prompt of the Rivet you are talking to (walk away and it closes)
+
+local function open(rivet: BasePart?)
 	Panels.close()
 	PassShop.close()
 	PassShop.closeEmotes()
@@ -161,9 +273,21 @@ Ui.menuIcon(Hud.addMenuButton("Locker", "Locker", ACCENT, function()
 	if not built then
 		build() -- the 3D previews are only made once someone looks
 	end
+	rivetAt = rivet
+	win.title.Text = if rivet then "Rivet's Boat Garage" else "Captain's Locker"
+	win.subtitle.Text = if rivet then "Bolt it on, paint it up, set sail!" else "Turn your boat into a sea monster"
+	win.setArt(if rivet then Ui.icon({}, "🔧") else nil)
 	win.open()
 	if Store.state then
 		refresh(Store.state)
+	end
+end
+
+Ui.menuIcon(Hud.addMenuButton("Locker", "Locker", ACCENT, function()
+	if win.isOpen() then
+		win.close()
+	else
+		open()
 	end
 end), "⛵")
 -- the other menus share the middle of the screen
@@ -175,8 +299,25 @@ end
 -- so do the windows that open from prompts out in the world
 local OPENS = { BigTankPrompt = true, SellPrompt = true, DecorShopPrompt = true, TankPrompt = true, UpgradePrompt = true }
 game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt)
-	if win.isOpen() and (OPENS[prompt.Name] or prompt:GetAttribute("Opens")) then
+	local opens = prompt:GetAttribute("Opens")
+	if opens == "Rivet" then
+		tab = "boat"
+		open(prompt.Parent :: BasePart)
+	elseif win.isOpen() and (OPENS[prompt.Name] or opens) then
 		win.close()
+	end
+end)
+
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		if rivetAt and win.isOpen() then
+			local character = Players.LocalPlayer.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if not rivetAt.Parent or (root and (root.Position - rivetAt.Position).Magnitude > 24) then
+				win.close()
+			end
+		end
 	end
 end)
 

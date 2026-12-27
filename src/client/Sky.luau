@@ -11,6 +11,8 @@
 -- few dozen beams whose see-through value changes ten times a second.
 --
 -- Sky.night() -> 0 = full day, 1 = full night, smooth in between.
+-- Sky.hold(phase, seconds) = a cutscene's own time of day, on this screen only; Sky.hold(nil, seconds)
+-- lets the clock take over again.
 -- Studio only: set the attribute SkyDebug (0..1) on Workspace to hold the sky at one moment:
 --   0 sunrise, 0.065 morning, 0.3 day, 0.575 golden hour, 0.62 sunset, 0.655 dusk, 0.82 night, 0.975 dawn.
 --   Remove the attribute (or set it to nil) and the clock takes over again.
@@ -56,7 +58,11 @@ end
 ---------------------------------------------------------------------------
 -- The clock
 ---------------------------------------------------------------------------
-local function phaseNow(): number
+local held: number? = nil -- the phase a cutscene wants
+local heldFrom, heldAt, heldFor = 0, 0, 0 -- where it began, when, and how long the change takes
+local shifting = false -- between the clock and `held`, either way
+
+local function clockPhase(): number
 	if STUDIO then
 		local forced = workspace:GetAttribute("SkyDebug")
 		if type(forced) == "number" and forced == forced then
@@ -64,6 +70,34 @@ local function phaseNow(): number
 		end
 	end
 	return Look.phase(workspace:GetServerTimeNow())
+end
+
+local function phaseNow(): number
+	if not held and not shifting then
+		return clockPhase()
+	end
+	local goal = held or clockPhase()
+	local k = if heldFor <= 0 then 1 else math.clamp((os.clock() - heldAt) / heldFor, 0, 1)
+	if k >= 1 then
+		shifting = false
+		return goal
+	end
+	-- always forwards, like a day in fast motion (unless that would be nearly a whole day)
+	local d = (goal - heldFrom) % 1
+	if d > 0.85 then
+		d -= 1
+	end
+	return (heldFrom + d * ease(k)) % 1
+end
+
+function Sky.hold(phase: number?, seconds: number?)
+	if phase == nil and held == nil then
+		return
+	end
+	heldFrom = phaseNow()
+	held = phase
+	heldAt, heldFor = os.clock(), seconds or 0
+	shifting = true
 end
 
 local now: Look.Values = Look.sample(phaseNow()) -- the look above water, filled again every step
@@ -713,7 +747,7 @@ RunService.RenderStepped:Connect(function(dt)
 	glide(dt)
 	lightAcc += dt
 	-- every frame while something is blending, five times a second otherwise
-	if lightAcc >= STEP or settling or giveBack ~= nil or (boss > 0 and boss < 1) then
+	if lightAcc >= STEP or settling or shifting or giveBack ~= nil or (boss > 0 and boss < 1) then
 		light(lightAcc)
 		lightAcc = 0
 	end

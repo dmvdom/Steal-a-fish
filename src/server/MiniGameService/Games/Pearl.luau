@@ -1,6 +1,9 @@
 -- Keep the Pearl: grab the glowing pearl and hold it as long as you can. Tag the holder to steal
 -- it. Crab thieves chase whoever has it (so it's fun alone too); tag a crab to take it back.
--- A Bubble Shield stops steals while it lasts. Hold time decides the gift.
+-- A Bubble Shield stops steals while it lasts. Points decide the gift: 1 a second while you hold it.
+--   * The pearl heats up: after HOT_AFTER seconds in the same hands it burns and pays 1 more a second.
+--   * PEARL FEVER: in the last FEVER_LAST seconds it pays 1 more again and the crabs get quicker.
+--   * Taking the pearl off someone gives the thief a short burst of speed.
 local CollectionService = game:GetService("CollectionService")
 
 local Layout = require(game:GetService("ReplicatedStorage").Shared.MGLayout)
@@ -14,6 +17,13 @@ local STEAL_RANGE = 5.5
 local STEAL_COOLDOWN = 1.2
 local CRAB_SPEED = 17
 local CRAB_SCALE = 0.7
+local HOT_AFTER = 6 -- seconds of holding until the pearl is HOT
+local HOT_BONUS = 1 -- extra points a second while hot
+local FEVER_LAST = 15 -- PEARL FEVER: the last seconds of the round
+local FEVER_BONUS = 1 -- extra points a second in the fever
+local FEVER_CRAB = 1.12 -- crabs are this much quicker in the fever (players run 26)
+local THIEF_BOOST = 1.6 -- seconds of Turbo for whoever steals the pearl
+local GOLD_AT, SILVER_AT = 38, 17 -- points
 
 function Pearl.spawn(round, i: number, n: number): CFrame
 	return round:ringSpot(i, n, 32)
@@ -45,9 +55,9 @@ function Pearl.run(round)
 	local PL = Layout.pearl
 	local arena = zone.arena
 	local home = Layout.pearlHome() -- floating over the dais
-	local hold: { [Player]: number } = {}
+	local points: { [Player]: number } = {}
 	for _, p in round.players do
-		hold[p] = 0
+		points[p] = 0
 	end
 	Powerups.startSpawner(round, { "Turbo", "Spring", "Shield", "Ink" }, function()
 		return round:floorPoint(0.25, 0.85)
@@ -87,6 +97,10 @@ function Pearl.run(round)
 
 	local holder: any = nil -- a Player, a crab table, or nil (loose)
 	local lastChange = 0
+	local heldFor = 0 -- seconds the current holder has had it
+	local hot = false
+	local fever = false
+	local pearlPos: Vector3 = home
 
 	local function setHolder(h: any)
 		local old = holder
@@ -98,16 +112,23 @@ function Pearl.run(round)
 		end
 		holder = h
 		lastChange = os.clock()
+		heldFor = 0
+		hot = false
 		if typeof(h) == "Instance" then
 			Powerups.emote(h, "PearlCarry")
 			h:SetAttribute("HasPearl", true)
-			round:fireNear("pearl", { holder = h.DisplayName })
+			local stolen = old ~= nil
+			if stolen then
+				local t = workspace:GetServerTimeNow()
+				h:SetAttribute("PU_Turbo", math.max(h:GetAttribute("PU_Turbo") or 0, t + THIEF_BOOST))
+			end
+			round:fireNear("pearl", { holder = h.DisplayName, id = h.UserId, pos = pearlPos, stolen = stolen, from = if typeof(old) == "Instance" then old.UserId else 0 })
 		elseif type(h) == "table" then
 			h.part:SetAttribute("FollowClip", "Cheer")
 			if typeof(old) == "Instance" then
 				Net.notify(old, "A crab thief stole your pearl! Tag it to get it back!", Color3.fromRGB(255, 130, 120), "big")
 			end
-			round:fireNear("pearl", { holder = "a crab thief" })
+			round:fireNear("pearl", { holder = "a crab thief", id = 0, pos = pearlPos, stolen = typeof(old) == "Instance", crab = true, from = if typeof(old) == "Instance" then old.UserId else 0 })
 		end
 	end
 
@@ -117,6 +138,10 @@ function Pearl.run(round)
 		local now = os.clock()
 		local dt = now - last
 		last = now
+		if not fever and round:timeLeft() <= FEVER_LAST then
+			fever = true
+			round:fireNear("pearlfever", { seconds = FEVER_LAST, pos = pearlPos })
+		end
 		-- holder gone / fell
 		if typeof(holder) == "Instance" and (not round.active[holder] or not Powerups.hrp(holder)) then
 			setHolder(nil)
@@ -131,10 +156,18 @@ function Pearl.run(round)
 			end
 		end
 		-- where the pearl is
-		local pearlPos: Vector3
+		local mult = 1 + (if fever then FEVER_BONUS else 0)
 		if typeof(holder) == "Instance" then
 			local hrp = Powerups.hrp(holder) :: BasePart
-			hold[holder] += dt
+			heldFor += dt
+			if not hot and heldFor >= HOT_AFTER then
+				hot = true
+				round:fireNear("pearlhot", { holder = holder.DisplayName, id = holder.UserId, pos = hrp.Position })
+			end
+			if hot then
+				mult += HOT_BONUS
+			end
+			points[holder] += dt * mult
 			pearlPos = hrp.Position + Vector3.new(0, 4.3, 0)
 		elseif type(holder) == "table" then
 			pearlPos = holder.pos + Vector3.new(0, 5.2, 0)
@@ -162,7 +195,7 @@ function Pearl.run(round)
 		-- crabs
 		for _, crab in crabs do
 			local target: Vector3?
-			local speed = CRAB_SPEED
+			local speed = CRAB_SPEED * (if fever then FEVER_CRAB else 1)
 			if holder == crab then
 				-- run away from the nearest player
 				local nearest, best = nil, math.huge
@@ -183,8 +216,9 @@ function Pearl.run(round)
 					-- slide along the rim instead of getting stuck on it
 					local toCentre = Vector3.new(centre.X - crab.pos.X, 0, centre.Z - crab.pos.Z)
 					local edge = math.clamp((toCentre.Magnitude - (R - 20)) / 14, 0, 1)
-					target = crab.pos + (away.Unit * (1 - edge) + toCentre.Unit * edge) * 10
-					speed = CRAB_SPEED * 0.9
+					local inward = if toCentre.Magnitude > 0.1 then toCentre.Unit else Vector3.zero -- (a crab on the very middle)
+					target = crab.pos + (away.Unit * (1 - edge) + inward * edge) * 10
+					speed *= 0.9
 				end
 			elseif typeof(holder) == "Instance" then
 				target = (Powerups.hrp(holder) :: BasePart).Position
@@ -214,25 +248,41 @@ function Pearl.run(round)
 		end
 		-- HUD
 		local board = {}
-		for p, h in hold do
-			table.insert(board, { name = p.DisplayName, value = string.format("%.1fs", h), sort = h })
+		for p, s in points do
+			table.insert(board, { name = p.DisplayName, value = math.floor(s), sort = s })
 		end
 		table.sort(board, function(a, b)
 			return a.sort > b.sort
 		end)
 		local who = if typeof(holder) == "Instance" then holder.DisplayName elseif type(holder) == "table" then "a crab thief!" else "nobody - grab it!"
+		local pid = if typeof(holder) == "Instance" then holder.UserId else 0
+		local heat = if pid ~= 0 then math.min(heldFor / HOT_AFTER, 1) else 0
 		for _, p in round.players do
-			if p.Parent then
-				Net.MiniGame:FireClient(p, "state", { timeLeft = round:timeLeft(), board = board, stat = "Pearl: " .. who, mine = string.format("You held it %.1fs", hold[p]) })
+			if p.Parent and not round.left[p] then
+				local s = points[p]
+				local goal = if s >= GOLD_AT then "GOLD gift!" elseif s >= SILVER_AT then string.format("%d more for GOLD", math.ceil(GOLD_AT - s)) else string.format("%d more for SILVER", math.ceil(SILVER_AT - s))
+				Net.MiniGame:FireClient(p, "state", {
+					g = round.id,
+					timeLeft = round:timeLeft(),
+					board = board,
+					stat = "Pearl: " .. who,
+					mine = string.format("%d points - %s", math.floor(s), goal),
+					holder = pid,
+					pearl = pearlPos,
+					heat = heat,
+					mult = mult,
+					points = s,
+				})
 			end
 		end
 	end
 	setHolder(nil)
+	round.finale = { reason = "The pearl has a new keeper!", pos = home }
 	local results = {}
 	for _, p in round.players do
-		local frac = hold[p] / round.duration
-		local tier = if frac >= 0.4 then "Gold" elseif frac >= 0.2 then "Silver" else "Bronze"
-		table.insert(results, { player = p, value = hold[p], text = string.format("%.1fs", hold[p]), tier = tier })
+		local s = points[p]
+		local tier = if s >= GOLD_AT then "Gold" elseif s >= SILVER_AT then "Silver" else "Bronze"
+		table.insert(results, { player = p, value = s, text = math.floor(s) .. " pts", tier = tier })
 	end
 	table.sort(results, function(a, b)
 		return a.value > b.value

@@ -1,0 +1,1912 @@
+{
+ "version": 1,
+ "models": {
+  "CrashedSaucer": {
+   "bboxMin": [
+    -22.7022,
+    -1.0,
+    -24.9319
+   ],
+   "bboxMax": [
+    22.788,
+    23.5896,
+    22.2755
+   ],
+   "parts": {
+    "GlowLights": {
+     "color": [
+      104,
+      240,
+      16
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 604
+    },
+    "GlowPink": {
+     "color": [
+      255,
+      34,
+      156
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 488
+    },
+    "Hull": {
+     "color": [
+      206,
+      210,
+      232
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 1358
+    },
+    "HullDark": {
+     "color": [
+      56,
+      50,
+      88
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 820
+    },
+    "AlienGreen": {
+     "color": [
+      128,
+      216,
+      74
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 408
+    },
+    "Dome": {
+     "color": [
+      150,
+      236,
+      255
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.76,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 212
+    },
+    "Sand": {
+     "color": [
+      112,
+      98,
+      146
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 364
+    }
+   },
+   "id": "CrashedSaucer",
+   "note": "An alien saucer rammed into the sand at a tilt, a piece torn out of its rim, its dizzy pilot still under the dome.",
+   "zone": "Starship Graveyard",
+   "tris": 4254
+  },
+  "StarFreighter": {
+   "bboxMin": [
+    -37.8885,
+    -1.0,
+    -16.0601
+   ],
+   "bboxMax": [
+    35.7545,
+    35.3308,
+    15.988
+   ],
+   "parts": {
+    "GlowEngines": {
+     "color": [
+      255,
+      34,
+      156
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 268
+    },
+    "GlowWindows": {
+     "color": [
+      104,
+      240,
+      16
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 432
+    },
+    "Hull": {
+     "color": [
+      240,
+      238,
+      244
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 1764
+    },
+    "HullDark": {
+     "color": [
+      56,
+      50,
+      88
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 752
+    },
+    "Stripe": {
+     "color": [
+      255,
+      104,
+      62
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 740
+    },
+    "Cargo": {
+     "color": [
+      54,
+      178,
+      176
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 216
+    },
+    "Sand": {
+     "color": [
+      112,
+      98,
+      146
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 273
+    }
+   },
+   "id": "StarFreighter",
+   "note": "A star freighter that snapped in two: you sail through the gap between its halves. The bow still grins.",
+   "zone": "Starship Graveyard",
+   "tris": 4445
+  },
+  "EngineRing": {
+   "bboxMin": [
+    -24.1383,
+    -1.0,
+    -8.0445
+   ],
+   "bboxMax": [
+    24.1383,
+    37.0422,
+    7.5108
+   ],
+   "parts": {
+    "GlowRing": {
+     "color": [
+      104,
+      240,
+      16
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 480
+    },
+    "GlowJets": {
+     "color": [
+      255,
+      34,
+      156
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 192
+    },
+    "Paint": {
+     "color": [
+      255,
+      190,
+      54
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 892
+    },
+    "Panel": {
+     "color": [
+      240,
+      238,
+      244
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 556
+    },
+    "Frame": {
+     "color": [
+      56,
+      50,
+      88
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 576
+    },
+    "Metal": {
+     "color": [
+      150,
+      152,
+      186
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1300
+    },
+    "Sand": {
+     "color": [
+      112,
+      98,
+      146
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 182
+    }
+   },
+   "id": "EngineRing",
+   "note": "The drive ring of some gigantic ship, standing upright in the sand: sail through it.",
+   "zone": "Starship Graveyard",
+   "tris": 4178
+  },
+  "RobotHead": {
+   "bboxMin": [
+    -11.3974,
+    -1.0,
+    -9.1913
+   ],
+   "bboxMax": [
+    11.6543,
+    23.6874,
+    10.0118
+   ],
+   "parts": {
+    "GlowEye": {
+     "color": [
+      10,
+      178,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 64
+    },
+    "GlowBulb": {
+     "color": [
+      104,
+      240,
+      16
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 160
+    },
+    "Shell": {
+     "color": [
+      255,
+      128,
+      92
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": true,
+     "tris": 379
+    },
+    "Face": {
+     "color": [
+      246,
+      232,
+      214
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 246
+    },
+    "Dark": {
+     "color": [
+      34,
+      26,
+      66
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 234
+    },
+    "Metal": {
+     "color": [
+      150,
+      152,
+      186
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 640
+    },
+    "Sand": {
+     "color": [
+      112,
+      98,
+      146
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 262
+    }
+   },
+   "id": "RobotHead",
+   "note": "The head of a friendly giant robot, asleep in the sand with one eye still on; something small lives on top.",
+   "zone": "Starship Graveyard",
+   "tris": 1985
+  },
+  "AlienPods": {
+   "bboxMin": [
+    -7.884,
+    -0.7148,
+    -6.509
+   ],
+   "bboxMax": [
+    7.4082,
+    13.7068,
+    6.6863
+   ],
+   "parts": {
+    "GlowGoo": {
+     "color": [
+      104,
+      240,
+      16
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 496
+    },
+    "Skin": {
+     "color": [
+      168,
+      58,
+      156
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": true,
+     "tris": 696
+    },
+    "SkinLight": {
+     "color": [
+      240,
+      128,
+      190
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 576
+    },
+    "Roots": {
+     "color": [
+      74,
+      46,
+      116
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 292
+    },
+    "Eye": {
+     "color": [
+      250,
+      248,
+      252
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 54
+    },
+    "Pupil": {
+     "color": [
+      34,
+      26,
+      66
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 30
+    }
+   },
+   "id": "AlienPods",
+   "note": "A family of leathery pods with curly tops; one has popped open and somebody is having a look.",
+   "zone": "Starship Graveyard",
+   "tris": 2144
+  },
+  "AntennaPlant": {
+   "bboxMin": [
+    -5.1267,
+    -1.0,
+    -4.1545
+   ],
+   "bboxMax": [
+    5.229,
+    21.1435,
+    5.1805
+   ],
+   "parts": {
+    "GlowBulbs": {
+     "color": [
+      104,
+      240,
+      16
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 380
+    },
+    "Stem": {
+     "color": [
+      40,
+      142,
+      132
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 538
+    },
+    "Leaf": {
+     "color": [
+      110,
+      206,
+      120
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 264
+    },
+    "Dish": {
+     "color": [
+      246,
+      236,
+      224
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 448
+    },
+    "DishInner": {
+     "color": [
+      255,
+      108,
+      168
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 320
+    },
+    "Metal": {
+     "color": [
+      150,
+      152,
+      186
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 228
+    }
+   },
+   "id": "AntennaPlant",
+   "note": "An alien plant that grew satellite dishes for flowers. It is listening.",
+   "zone": "Starship Graveyard",
+   "tris": 2178
+  },
+  "GooPool": {
+   "bboxMin": [
+    -10.5188,
+    -0.3,
+    -9.8628
+   ],
+   "bboxMax": [
+    11.9955,
+    0.76,
+    7.823
+   ],
+   "parts": {
+    "GlowGoo": {
+     "color": [
+      104,
+      240,
+      16
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 732
+    },
+    "GlowSwirl": {
+     "color": [
+      214,
+      240,
+      10
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 294
+    },
+    "Rim": {
+     "color": [
+      52,
+      138,
+      60
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 240
+    },
+    "Eye": {
+     "color": [
+      250,
+      248,
+      252
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 184
+    },
+    "Pupil": {
+     "color": [
+      34,
+      26,
+      66
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 88
+    }
+   },
+   "id": "GooPool",
+   "note": "A puddle of bubbling goo that looks back at you.",
+   "zone": "Starship Graveyard",
+   "tris": 1538
+  },
+  "EscapePod": {
+   "bboxMin": [
+    -5.9071,
+    -1.0,
+    -6.4353
+   ],
+   "bboxMax": [
+    5.45,
+    10.6154,
+    7.7684
+   ],
+   "parts": {
+    "GlowPorthole": {
+     "color": [
+      10,
+      178,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 136
+    },
+    "GlowBeacon": {
+     "color": [
+      255,
+      34,
+      156
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 124
+    },
+    "Hull": {
+     "color": [
+      240,
+      238,
+      244
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 486
+    },
+    "Paint": {
+     "color": [
+      255,
+      96,
+      74
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 368
+    },
+    "Dark": {
+     "color": [
+      34,
+      26,
+      66
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 212
+    },
+    "Metal": {
+     "color": [
+      150,
+      152,
+      186
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 300
+    },
+    "Sand": {
+     "color": [
+      112,
+      98,
+      146
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 154
+    }
+   },
+   "id": "EscapePod",
+   "note": "An escape pod sitting on its own rubber ring; somebody inside is pressed against the porthole.",
+   "zone": "Starship Graveyard",
+   "tris": 1780
+  },
+  "PowerCells": {
+   "bboxMin": [
+    -5.22,
+    -1.0,
+    -4.5264
+   ],
+   "bboxMax": [
+    4.3768,
+    8.8579,
+    2.9226
+   ],
+   "parts": {
+    "GlowCells": {
+     "color": [
+      104,
+      240,
+      16
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 280
+    },
+    "GlowLow": {
+     "color": [
+      255,
+      34,
+      156
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 40
+    },
+    "Case": {
+     "color": [
+      76,
+      68,
+      122
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 84
+    },
+    "Metal": {
+     "color": [
+      206,
+      210,
+      232
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 372
+    },
+    "Band": {
+     "color": [
+      255,
+      190,
+      54
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 122
+    }
+   },
+   "id": "PowerCells",
+   "note": "Three giant alien batteries: one full, one nearly empty, one cracked and leaking.",
+   "zone": "Starship Graveyard",
+   "tris": 898
+  },
+  "StarGate": {
+   "bboxMin": [
+    -24.696,
+    -1.0,
+    -6.4326
+   ],
+   "bboxMax": [
+    24.696,
+    42.4,
+    6.4326
+   ],
+   "parts": {
+    "GlowSymbols": {
+     "color": [
+      10,
+      178,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1324
+    },
+    "GlowGems": {
+     "color": [
+      255,
+      34,
+      156
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 476
+    },
+    "Stone": {
+     "color": [
+      176,
+      158,
+      230
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 952
+    },
+    "StoneDark": {
+     "color": [
+      92,
+      74,
+      164
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 548
+    },
+    "Gold": {
+     "color": [
+      255,
+      200,
+      72
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1044
+    },
+    "Pupil": {
+     "color": [
+      34,
+      26,
+      66
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 96
+    }
+   },
+   "id": "StarGate",
+   "note": "A round gateway held up by two pairs of stone tusks, with an eye that is also a star on top.",
+   "zone": "Galaxy's Edge",
+   "tris": 4440
+  },
+  "RingPlanet": {
+   "bboxMin": [
+    -15.8258,
+    0.8011,
+    -15.7052
+   ],
+   "bboxMax": [
+    15.8258,
+    22.7212,
+    15.7052
+   ],
+   "parts": {
+    "GlowRing": {
+     "color": [
+      255,
+      34,
+      156
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 320
+    },
+    "BandDeep": {
+     "color": [
+      44,
+      96,
+      190
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": true,
+     "tris": 504
+    },
+    "BandTeal": {
+     "color": [
+      54,
+      196,
+      204
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 392
+    },
+    "BandMint": {
+     "color": [
+      176,
+      246,
+      214
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 430
+    },
+    "RingIce": {
+     "color": [
+      206,
+      176,
+      250
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 356
+    },
+    "RingDust": {
+     "color": [
+      132,
+      96,
+      214
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 476
+    },
+    "Storm": {
+     "color": [
+      255,
+      146,
+      160
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 170
+    }
+   },
+   "id": "RingPlanet",
+   "note": "A small striped planet with a tilted ring, a proud moon and one big curious storm.",
+   "zone": "Galaxy's Edge",
+   "tris": 2648
+  },
+  "LivingPlanet": {
+   "bboxMin": [
+    -10.6654,
+    1.0815,
+    -9.295
+   ],
+   "bboxMax": [
+    11.2553,
+    21.8546,
+    11.1302
+   ],
+   "parts": {
+    "GlowWindows": {
+     "color": [
+      255,
+      170,
+      14
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 28
+    },
+    "Sea": {
+     "color": [
+      46,
+      146,
+      236
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": true,
+     "tris": 320
+    },
+    "Land": {
+     "color": [
+      104,
+      214,
+      92
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 317
+    },
+    "Hills": {
+     "color": [
+      146,
+      104,
+      190
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 240
+    },
+    "Clouds": {
+     "color": [
+      250,
+      252,
+      255
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 928
+    },
+    "Face": {
+     "color": [
+      24,
+      40,
+      104
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 130
+    },
+    "Cheeks": {
+     "color": [
+      255,
+      136,
+      160
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 68
+    }
+   },
+   "id": "LivingPlanet",
+   "note": "A tiny planet having a nap: seas, hills, trees, one lit cottage, clouds for a blanket.",
+   "zone": "Galaxy's Edge",
+   "tris": 2031
+  },
+  "CosmicTree": {
+   "bboxMin": [
+    -12.1833,
+    -1.0,
+    -9.6331
+   ],
+   "bboxMax": [
+    11.8376,
+    35.7132,
+    11.7865
+   ],
+   "parts": {
+    "GlowLeaves": {
+     "color": [
+      255,
+      34,
+      156
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1072
+    },
+    "GlowLeavesBlue": {
+     "color": [
+      10,
+      178,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1072
+    },
+    "GlowStars": {
+     "color": [
+      255,
+      170,
+      14
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 480
+    },
+    "Trunk": {
+     "color": [
+      150,
+      98,
+      214
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": true,
+     "tris": 760
+    },
+    "TrunkLight": {
+     "color": [
+      206,
+      160,
+      250
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 404
+    },
+    "Leaves": {
+     "color": [
+      92,
+      54,
+      186
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 712
+    }
+   },
+   "id": "CosmicTree",
+   "note": "A tree whose three trunks wind round each other; every crown is a slowly turning galaxy.",
+   "zone": "Galaxy's Edge",
+   "tris": 4500
+  },
+  "GalaxyFountain": {
+   "bboxMin": [
+    -9.135,
+    -1.0,
+    -9.135
+   ],
+   "bboxMax": [
+    9.135,
+    23.2391,
+    9.135
+   ],
+   "parts": {
+    "GlowStars": {
+     "color": [
+      10,
+      178,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 736
+    },
+    "GlowGalaxy": {
+     "color": [
+      255,
+      34,
+      156
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 208
+    },
+    "GlowCore": {
+     "color": [
+      255,
+      170,
+      14
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 260
+    },
+    "Stone": {
+     "color": [
+      176,
+      158,
+      230
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 584
+    },
+    "StoneDark": {
+     "color": [
+      92,
+      74,
+      164
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 152
+    },
+    "Gold": {
+     "color": [
+      255,
+      200,
+      72
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 256
+    }
+   },
+   "id": "GalaxyFountain",
+   "note": "A stone fountain that pours star light, with a little galaxy turning above it.",
+   "zone": "Galaxy's Edge",
+   "tris": 2196
+  },
+  "StarCrystal": {
+   "bboxMin": [
+    -6.016,
+    -1.0,
+    -5.817
+   ],
+   "bboxMax": [
+    5.9996,
+    19.7448,
+    6.0966
+   ],
+   "parts": {
+    "GlowCrystal": {
+     "color": [
+      10,
+      178,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 116
+    },
+    "GlowDeep": {
+     "color": [
+      56,
+      66,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 99
+    },
+    "GlowTips": {
+     "color": [
+      255,
+      34,
+      156
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 286
+    },
+    "Crystal": {
+     "color": [
+      190,
+      226,
+      255
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 91
+    },
+    "Rock": {
+     "color": [
+      92,
+      74,
+      164
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 252
+    }
+   },
+   "id": "StarCrystal",
+   "note": "A fallen star that turned into crystal where it struck, its longest ray still pointing home.",
+   "zone": "Galaxy's Edge",
+   "tris": 844
+  },
+  "CometRock": {
+   "bboxMin": [
+    -13.8339,
+    -1.0,
+    -7.4696
+   ],
+   "bboxMax": [
+    15.5355,
+    18.2105,
+    6.7534
+   ],
+   "parts": {
+    "GlowTail": {
+     "color": [
+      10,
+      178,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 156
+    },
+    "GlowTailPink": {
+     "color": [
+      255,
+      34,
+      156
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 96
+    },
+    "GlowTailDeep": {
+     "color": [
+      56,
+      66,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 158
+    },
+    "Ice": {
+     "color": [
+      206,
+      236,
+      255
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 608
+    },
+    "Rock": {
+     "color": [
+      156,
+      132,
+      212
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 592
+    },
+    "Crater": {
+     "color": [
+      62,
+      44,
+      112
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 270
+    }
+   },
+   "id": "CometRock",
+   "note": "A comet that landed badly: surprised crater face, frozen tail still streaming behind it.",
+   "zone": "Galaxy's Edge",
+   "tris": 1880
+  },
+  "ZodiacPillar": {
+   "bboxMin": [
+    -4.5751,
+    -1.0,
+    -4.5751
+   ],
+   "bboxMax": [
+    4.5751,
+    29.6743,
+    4.5751
+   ],
+   "parts": {
+    "GlowSigns": {
+     "color": [
+      10,
+      178,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 912
+    },
+    "GlowStar": {
+     "color": [
+      255,
+      34,
+      156
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 528
+    },
+    "Stone": {
+     "color": [
+      176,
+      158,
+      230
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 348
+    },
+    "StoneDark": {
+     "color": [
+      92,
+      74,
+      164
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 220
+    },
+    "Gold": {
+     "color": [
+      255,
+      200,
+      72
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 668
+    }
+   },
+   "id": "ZodiacPillar",
+   "note": "A pillar of turning stone drums, one star sign on every side, a caged star on top.",
+   "zone": "Galaxy's Edge",
+   "tris": 2676
+  },
+  "StarPatch": {
+   "bboxMin": [
+    -11.4836,
+    -0.4,
+    -11.9852
+   ],
+   "bboxMax": [
+    12.2294,
+    0.58,
+    11.2962
+   ],
+   "parts": {
+    "GlowDots": {
+     "color": [
+      10,
+      178,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 296
+    },
+    "GlowLines": {
+     "color": [
+      56,
+      66,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 64
+    },
+    "GlowRim": {
+     "color": [
+      255,
+      34,
+      156
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 208
+    },
+    "Void": {
+     "color": [
+      10,
+      6,
+      40
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 96
+    }
+   },
+   "id": "StarPatch",
+   "note": "A hole in the sea floor full of night, with the Great Star Whale drawn in it.",
+   "zone": "Galaxy's Edge",
+   "tris": 664
+  },
+  "SkyPlanet": {
+   "bboxMin": [
+    -48.6236,
+    0.0956,
+    -47.272
+   ],
+   "bboxMax": [
+    48.6236,
+    67.8709,
+    47.272
+   ],
+   "parts": {
+    "BandPeach": {
+     "color": [
+      255,
+      178,
+      142
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 288
+    },
+    "BandRose": {
+     "color": [
+      246,
+      122,
+      160
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 504
+    },
+    "BandCream": {
+     "color": [
+      255,
+      226,
+      190
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 288
+    },
+    "BandPlum": {
+     "color": [
+      156,
+      84,
+      196
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 444
+    },
+    "RingLight": {
+     "color": [
+      255,
+      214,
+      200
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 384
+    },
+    "RingRose": {
+     "color": [
+      214,
+      128,
+      226
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 384
+    }
+   },
+   "id": "SkyPlanet",
+   "note": "A huge friendly gas giant with a broad ring; its storms make a sleepy smiling face.",
+   "zone": "Sky",
+   "tris": 2292
+  },
+  "SkyMoon": {
+   "bboxMin": [
+    -13.2,
+    0.8,
+    -14.2243
+   ],
+   "bboxMax": [
+    15.0514,
+    28.4,
+    12.9495
+   ],
+   "parts": {
+    "GlowCore": {
+     "color": [
+      10,
+      178,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 80
+    },
+    "Moon": {
+     "color": [
+      222,
+      210,
+      246
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 633
+    },
+    "Inside": {
+     "color": [
+      112,
+      78,
+      184
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 95
+    },
+    "Crater": {
+     "color": [
+      178,
+      160,
+      222
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 189
+    }
+   },
+   "id": "SkyMoon",
+   "note": "A cracked moon: a bite of it has come loose and hangs in pieces round its glowing heart.",
+   "zone": "Sky",
+   "tris": 997
+  }
+ }
+}

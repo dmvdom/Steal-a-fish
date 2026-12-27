@@ -231,6 +231,11 @@ for i = string.byte("A"), string.byte("Z") do
 	table.insert(PLAY_KEYS, (Enum.KeyCode :: any)[string.char(i)])
 end
 
+-- the arrival scene (client/Dimension) hides and hands back everything the same way
+Title.hideGuis = hideGuis
+Title.gameplayCF = gameplayCF
+Title.KEYS = PLAY_KEYS
+
 ---------------------------------------------------------------------------
 -- The show
 ---------------------------------------------------------------------------

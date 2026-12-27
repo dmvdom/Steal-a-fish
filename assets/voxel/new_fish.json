@@ -1,0 +1,1452 @@
+[
+ {
+  "name": "Mooncheese Minnow",
+  "world": 5,
+  "rarity": "Common",
+  "group": "aliens",
+  "look": "A fat triangle of yellow moon cheese that decided to be a fish: the thin point is the nose, the thick rind end carries a tiny tail. Four round holes go into the wedge at different sizes, one goes right through. Butter yellow, pale cut face, orange rind along the back, small smug smile.",
+  "catch": "A line of bubbles goes in one hole and out of the next, and each hole whistles its own note like a flute. On the last note it burps one bubble and looks shocked.",
+  "income": 155,
+  "weight": 16,
+  "sprite": "Sardine",
+  "c1": [
+   255,
+   210,
+   74
+  ],
+  "c2": [
+   255,
+   240,
+   168
+  ],
+  "c3": [
+   217,
+   138,
+   30
+  ],
+  "scale": 0.95,
+  "perk": null,
+  "theme": null
+ },
+ {
+  "name": "Spudnik",
+  "world": 5,
+  "rarity": "Common",
+  "group": "aliens",
+  "look": "A lumpy round potato with little dimples, two stubby fins and four long silver antenna rods sweeping back from its body like the first satellites. Potato brown with a pale belly, sprout-green tips on the rods, big hopeful eyes.",
+  "catch": "It goes beep, beep, beep and starts to orbit your head, faster and faster, while you turn round to follow it. Then you both get dizzy and it plops into your hands.",
+  "income": 175,
+  "weight": 15,
+  "sprite": "Comet Minnow",
+  "c1": [
+   185,
+   133,
+   73
+  ],
+  "c2": [
+   230,
+   196,
+   138
+  ],
+  "c3": [
+   200,
+   210,
+   222
+  ],
+  "scale": 0.95,
+  "perk": null,
+  "theme": null
+ },
+ {
+  "name": "Wi-Fish",
+  "world": 5,
+  "rarity": "Common",
+  "group": "aliens",
+  "look": "A slim white fish with a clean plastic look, and instead of a back fin three curved signal arcs stand over its head, small, medium, large. The arcs glow blue, a row of tiny router lights runs along its side and the tail is a plug.",
+  "catch": "You hold it up high and wave it about looking for signal: one arc lights, then two, then all three with a happy ping. It wiggles with full bars until one drops and its face falls.",
+  "income": 205,
+  "weight": 14,
+  "sprite": "Sardine",
+  "c1": [
+   244,
+   247,
+   251
+  ],
+  "c2": [
+   53,
+   182,
+   255
+  ],
+  "c3": [
+   43,
+   58,
+   103
+  ],
+  "scale": 0.95,
+  "perk": null,
+  "theme": null
+ },
+ {
+  "name": "Toaster Tetra",
+  "world": 5,
+  "rarity": "Common",
+  "group": "aliens",
+  "look": "A square shiny chrome toaster from the starship kitchen with a fish face on the front, a red lever as its side fin and two slices of golden toast sticking out of the slots as its back fin. Silver body, warm orange glow in the slots, a plug on a curly cable as its tail.",
+  "catch": "Its lever clicks down, it hums and shakes, and DING, two slices shoot high into the sky. One lands on your head like a hat, the other lands back in the slot.",
+  "income": 255,
+  "weight": 12,
+  "sprite": "Cube Puffer",
+  "c1": [
+   213,
+   220,
+   230
+  ],
+  "c2": [
+   232,
+   165,
+   82
+  ],
+  "c3": [
+   255,
+   90,
+   74
+  ],
+  "scale": 0.95,
+  "perk": null,
+  "theme": null
+ },
+ {
+  "name": "Pickle Jar Alien",
+  "world": 5,
+  "rarity": "Uncommon",
+  "group": "aliens",
+  "look": "A tall glass jar with a golden screw lid, and inside it a bumpy pickle-green alien with one huge eye and two stubby arms pressed on the glass. Little green fins stick out through the glass sides and a label with a pictured star is on the front. The lid sits on it like a hat.",
+  "catch": "You twist and twist the lid with a red face, nothing. The moment you give up the lid pops off by itself, the alien peeks out, waves, and screws itself shut again from the inside.",
+  "income": 1050,
+  "weight": 16,
+  "sprite": "Eyeball Squid",
+  "c1": [
+   155,
+   216,
+   74
+  ],
+  "c2": [
+   216,
+   246,
+   255
+  ],
+  "c3": [
+   224,
+   178,
+   74
+  ],
+  "scale": 1.05,
+  "perk": null,
+  "theme": null
+ },
+ {
+  "name": "Wingnut Snail",
+  "world": 5,
+  "rarity": "Uncommon",
+  "group": "aliens",
+  "look": "A bright orange snail whose shell is one giant steel hex nut standing on its edge, with the round hole and its screw thread clear to see. On top sit the two ears of a wingnut, and its eye stalks are little bolts. Polished steel greys, a rust patch, a friendly orange face.",
+  "catch": "It spins round and round and screws itself down into the stone until only its eyes stick out. It blinks, looks left and right, then unscrews with a squeak and pops free.",
+  "income": 1200,
+  "weight": 15,
+  "sprite": "Crab",
+  "c1": [
+   174,
+   185,
+   200
+  ],
+  "c2": [
+   240,
+   138,
+   60
+  ],
+  "c3": [
+   90,
+   100,
+   120
+  ],
+  "scale": 1.05,
+  "perk": null,
+  "theme": null
+ },
+ {
+  "name": "Vacuum Catfish",
+  "world": 5,
+  "rarity": "Uncommon",
+  "group": "aliens",
+  "look": "A round red cleaner fish with a long ribbed hose for a snout that ends in a wide flat nozzle, whiskers on both sides. Its belly is a puffy yellow dust bag, its tail is the plug on a cable, and two small wheels sit where the belly fins go.",
+  "catch": "It switches on and sucks up the splash, the bubbles and then your hat, and its bag swells like a balloon. A small cough, and everything shoots out again with the hat landing on you backwards.",
+  "income": 1350,
+  "weight": 14,
+  "sprite": "Giant Catfish",
+  "c1": [
+   216,
+   67,
+   78
+  ],
+  "c2": [
+   242,
+   211,
+   75
+  ],
+  "c3": [
+   58,
+   63,
+   85
+  ],
+  "scale": 1.05,
+  "perk": null,
+  "theme": null
+ },
+ {
+  "name": "Boing Eel",
+  "world": 5,
+  "rarity": "Uncommon",
+  "group": "aliens",
+  "look": "An eel whose whole body is one big coil spring: five wide open loops you can look through, between a round smiling head and a flat foot-like tail. The metal shifts from violet to pink along the coils, with yellow end caps.",
+  "catch": "It presses itself flat as a pancake, holds its breath, and BOING, it is gone out of the top of the picture. Its shadow grows on the stone, it lands on its tail and keeps bouncing smaller and smaller.",
+  "income": 1600,
+  "weight": 12,
+  "sprite": "Electric Eel",
+  "c1": [
+   108,
+   92,
+   255
+  ],
+  "c2": [
+   255,
+   122,
+   217
+  ],
+  "c3": [
+   255,
+   228,
+   92
+  ],
+  "scale": 1.05,
+  "perk": null,
+  "theme": null
+ },
+ {
+  "name": "Two-Way Tuna",
+  "world": 5,
+  "rarity": "Rare",
+  "group": "aliens",
+  "look": "A sleek tuna with a face at BOTH ends and no tail at all: the front half is cobalt blue, the back half orange, and they meet in a zigzag in the middle. Each head has its own eyes, mouth and brow, one cheerful and one grumpy. Two tall back fins lean away from each other.",
+  "catch": "Both heads try to swim off at once, so it stretches long like rubber and snaps back together with a bonk. They glare at each other, then both turn to you and smile.",
+  "income": 4900,
+  "weight": 15,
+  "sprite": "Sardine",
+  "c1": [
+   63,
+   123,
+   224
+  ],
+  "c2": [
+   255,
+   176,
+   59
+  ],
+  "c3": [
+   234,
+   243,
+   255
+  ],
+  "scale": 1.15,
+  "perk": null,
+  "theme": null
+ },
+ {
+  "name": "Big-Brain Blobfish",
+  "world": 5,
+  "rarity": "Rare",
+  "group": "aliens",
+  "look": "A droopy pale-pink blobfish with a big sad nose and a flat sulky mouth under an enormous glass dome, and in the dome a fat wrinkled pink brain. The dome is bigger than its body and has a silver collar with two small lamps. Sleepy eyes that look as if they know everything.",
+  "catch": "Its brain pulses and everything starts to float: the drops, the stones, your hat, you. It thinks very hard, sighs, and lets it all drop at the same time.",
+  "income": 5700,
+  "weight": 14,
+  "sprite": "Blobfish",
+  "c1": [
+   242,
+   167,
+   181
+  ],
+  "c2": [
+   255,
+   111,
+   160
+  ],
+  "c3": [
+   168,
+   244,
+   255
+  ],
+  "scale": 1.15,
+  "perk": null,
+  "theme": null
+ },
+ {
+  "name": "Rover Lobster",
+  "world": 5,
+  "rarity": "Rare",
+  "group": "aliens",
+  "look": "A lobster made as a planet rover: six chunky wheels in place of legs, two grabber claws, and two camera eyes on a tall mast. Its body is white with gold foil panels, and the tail fan is made of dark blue solar panels.",
+  "catch": "It drives two fast circles round you with dust and tyre marks, then backs up very carefully, beep beep beep. Then it plants a tiny flag on your foot as if it had just discovered you.",
+  "income": 6800,
+  "weight": 13,
+  "sprite": "Giant Lobster",
+  "c1": [
+   233,
+   237,
+   243
+  ],
+  "c2": [
+   242,
+   160,
+   58
+  ],
+  "c3": [
+   39,
+   64,
+   126
+  ],
+  "scale": 1.15,
+  "perk": null,
+  "theme": null
+ },
+ {
+  "name": "Disco Jelly",
+  "world": 5,
+  "rarity": "Rare",
+  "group": "aliens",
+  "look": "A jellyfish whose bell is a round mirror ball: rows of square silver tiles that shine pink, blue and yellow. A gold cap and ring sit on top, a pair of star sunglasses on its face, and its tentacles are strings of coloured party lights.",
+  "catch": "The light goes out, a spotlight hits it, and hundreds of coloured dots race over the sea and the stone. You cannot help it: you strike three disco poses with it on the beat.",
+  "income": 8600,
+  "weight": 11,
+  "sprite": "Jellyfish",
+  "c1": [
+   201,
+   212,
+   232
+  ],
+  "c2": [
+   255,
+   79,
+   200
+  ],
+  "c3": [
+   69,
+   224,
+   255
+  ],
+  "scale": 1.15,
+  "perk": null,
+  "theme": null
+ },
+ {
+  "name": "Star-Cracker Otter",
+  "world": 5,
+  "rarity": "Epic",
+  "group": "aliens",
+  "look": "A chubby sea otter that floats on its back, fur deep night-violet with fine star speckles and a pale lilac face with long whiskers. On its belly lies a glowing star like a clam, and it holds a round moon rock in both paws. Paddle feet up, thick tail as a rudder.",
+  "catch": "It lies on its back in your arms and knocks the star with its rock: tock, tock, CRACK. The star splits like a clam, a fountain of gold sparks shoots out, and it offers you half.",
+  "income": 21500,
+  "weight": 16,
+  "sprite": "Narwhal",
+  "c1": [
+   46,
+   42,
+   107
+  ],
+  "c2": [
+   185,
+   166,
+   255
+  ],
+  "c3": [
+   255,
+   226,
+   122
+  ],
+  "scale": 1.25,
+  "perk": "shells",
+  "theme": null
+ },
+ {
+  "name": "Arcade Hermit",
+  "world": 5,
+  "rarity": "Epic",
+  "group": "aliens",
+  "look": "A hermit crab living in a slim game machine from the starship's play room: slanted screen, a lit top panel with an abstract zigzag, a joystick and three round buttons. The screen shows a simple happy pixel face, one claw is big with a red ball on it like the stick. Dark purple cabinet, hot pink and cyan stripes, pink crab legs underneath.",
+  "catch": "Its screen counts 3, 2, 1 and glowing blocks slide over the ring, so you have to jump, jump, duck. The screen flashes a trophy, coins pour out of the slot, and it gives you a claw bump.",
+  "income": 25500,
+  "weight": 14,
+  "sprite": "Crab",
+  "c1": [
+   255,
+   79,
+   123
+  ],
+  "c2": [
+   42,
+   212,
+   232
+  ],
+  "c3": [
+   43,
+   35,
+   80
+  ],
+  "scale": 1.25,
+  "perk": "claw",
+  "theme": null
+ },
+ {
+  "name": "Solar Sailfish",
+  "world": 5,
+  "rarity": "Epic",
+  "group": "aliens",
+  "look": "A long fast sailfish with a giant square-ribbed sail of thin gold foil, four times as tall as its body, stretched between fine dark masts like the sail of a solar spaceship. Slim midnight-blue body, white belly, long needle bill, and a sickle tail with gold edges.",
+  "catch": "The folded sail opens panel by panel, snap, snap, snap, and turns to the sun until it blazes. Then it is a golden streak round the whole horizon, and it stops with its bill one finger from your nose.",
+  "income": 32000,
+  "weight": 11,
+  "sprite": "Swordfish",
+  "c1": [
+   232,
+   178,
+   58
+  ],
+  "c2": [
+   42,
+   62,
+   140
+  ],
+  "c3": [
+   255,
+   240,
+   184
+  ],
+  "scale": 1.25,
+  "perk": "speed",
+  "theme": null
+ },
+ {
+  "name": "Knockout Shrimp",
+  "world": 5,
+  "rarity": "Legendary",
+  "group": "aliens",
+  "look": "A proud mantis shrimp standing upright like a boxer, armour plates in teal, green and orange, two rolling eyes on stalks. Its two front clubs are huge round meteor gloves of dark rock with glowing cracks, and a gold champion belt with a star sits round its middle. Feathery fan tail, antennae like a headband.",
+  "catch": "It bounces on its feet, left jab, right jab, then one punch so fast that you only see the ring of air and the sea jumps back from the stone. A tiny bell rings and it lifts your arm as the winner.",
+  "income": 125000,
+  "weight": 16,
+  "sprite": "Giant Lobster",
+  "c1": [
+   24,
+   184,
+   154
+  ],
+  "c2": [
+   255,
+   86,
+   48
+  ],
+  "c3": [
+   255,
+   210,
+   74
+  ],
+  "scale": 1.4,
+  "perk": "shield",
+  "theme": null
+ },
+ {
+  "name": "Fake-Out Shark",
+  "world": 5,
+  "rarity": "Legendary",
+  "group": "aliens",
+  "look": "A gigantic see-through blue hologram of a shark with silly-big teeth, bright scan lines and square edges that break into pixels. Below it, in the point of the light cone, sits the real animal: a tiny orange shrimp with a round projector on its back and a remote in its claw. The big one is glassy, the little one solid.",
+  "catch": "The huge shark opens its jaws right over you, and then it flickers, freezes and switches off. There stands a tiny shrimp hitting its remote with one claw; it notices you, and waves.",
+  "income": 190000,
+  "weight": 12,
+  "sprite": "Great White Shark",
+  "c1": [
+   67,
+   217,
+   255
+  ],
+  "c2": [
+   232,
+   255,
+   255
+  ],
+  "c3": [
+   255,
+   138,
+   60
+  ],
+  "scale": 1.4,
+  "perk": "stealth",
+  "theme": "Alien"
+ },
+ {
+  "name": "Planet Juggler",
+  "world": 5,
+  "rarity": "Mythic",
+  "group": "specials",
+  "look": "A big shiny seal, midnight blue with a silver star belly and a gold ruff round its neck, standing on its front flippers on a striped ball planet. On its nose balances a tall curved stack of five little worlds: red desert, ice, ocean, candy pink and a ringed one on top. Head up, tail flippers up, body in one proud S curve.",
+  "catch": "It throws the five planets into a circle that grows until they fly round the whole ring, and it tosses one to you, and one more. You juggle in a panic until the ringed one lands round your head like a hat, and it claps its flippers.",
+  "income": 820000,
+  "weight": 14,
+  "sprite": "Orca",
+  "c1": [
+   38,
+   51,
+   122
+  ],
+  "c2": [
+   255,
+   201,
+   77
+  ],
+  "c3": [
+   242,
+   108,
+   167
+  ],
+  "scale": 1.55,
+  "perk": "shells",
+  "theme": "Cosmic"
+ },
+ {
+  "name": "Shortcut Eel",
+  "world": 5,
+  "rarity": "Mythic",
+  "group": "specials",
+  "look": "An eel that is in two places at once: the front third leans out of one round star gate, and the back third with its fin comes out of a second gate behind it, with empty water between. The gates are carved silver rings full of swirling dark sky, one with a green rim and one with a pink one. Neon green body, dark zigzag back, cheeky grin and long whiskers.",
+  "catch": "Its head looks at you from one gate while its tail comes out of another one behind you and taps your shoulder. You turn, it swaps, again and again with more and more gates, until you pull it out of one by the nose like an endless scarf.",
+  "income": 1250000,
+  "weight": 11,
+  "sprite": "Leviathan",
+  "c1": [
+   92,
+   240,
+   138
+  ],
+  "c2": [
+   28,
+   35,
+   80
+  ],
+  "c3": [
+   255,
+   92,
+   200
+  ],
+  "scale": 1.55,
+  "perk": "speed",
+  "theme": "Alien"
+ },
+ {
+  "name": "Infinity Nautilus",
+  "world": 5,
+  "rarity": "Secret",
+  "group": "specials",
+  "look": "A huge nautilus whose spiral shell is made of golden ribs, and every chamber between the ribs is a window into another world: lava, ice, jungle, clouds, desert, city lights, and in the very middle a tiny white galaxy. Violet shell rim, a calm wise face under a gold hood, and a fan of long pearl tentacles that hold a small glowing key.",
+  "catch": "It lifts its key and the chambers open one after another, and the camera falls through all the worlds along the spiral. In the smallest one stands a tiny you, holding a tiny nautilus, who looks up and waves; then you are back on the ring, looking up too.",
+  "income": 9500000,
+  "weight": 8,
+  "sprite": "Octopus",
+  "c1": [
+   58,
+   42,
+   140
+  ],
+  "c2": [
+   255,
+   198,
+   90
+  ],
+  "c3": [
+   125,
+   242,
+   255
+  ],
+  "scale": 1.75,
+  "perk": "cash",
+  "theme": "Cosmic"
+ },
+ {
+  "name": "Eggshell Fry",
+  "world": 4,
+  "rarity": "Common",
+  "group": "ancients",
+  "look": "A baby dinosaur fish that never finished hatching: the lower half still sits in a cracked cream egg with brown spots, and the top piece of shell sits on its head like a hat. Mint green body with darker spots, two tiny fins through holes in the shell, enormous shiny eyes.",
+  "catch": "It sneezes, the shell hat flips up and drops down over its eyes. It bumps about blind until you lift the hat, and it squeaks because it found you.",
+  "income": 140,
+  "weight": 16,
+  "sprite": "Goldfish",
+  "c1": [
+   143,
+   214,
+   160
+  ],
+  "c2": [
+   255,
+   244,
+   220
+  ],
+  "c3": [
+   224,
+   138,
+   90
+  ],
+  "scale": 0.95,
+  "perk": null,
+  "theme": null
+ },
+ {
+  "name": "Snowball Blenny",
+  "world": 4,
+  "rarity": "Common",
+  "group": "ancients",
+  "look": "A round packed snowball with a fish face: two twig fins like snowman arms, three coal buttons down its belly and a short carrot nose. Small blue ice tail and an icicle fringe as a back fin. White with blue shadows.",
+  "catch": "It jumps down and rolls round the ring, gets bigger with every round and runs straight at you. PUFF, you are a snowman with only your eyes showing, and it sits on top as the head.",
+  "income": 200,
+  "weight": 13,
+  "sprite": "Pufferfish",
+  "c1": [
+   244,
+   250,
+   255
+  ],
+  "c2": [
+   143,
+   200,
+   240
+  ],
+  "c3": [
+   242,
+   138,
+   58
+  ],
+  "scale": 0.95,
+  "perk": null,
+  "theme": null
+ },
+ {
+  "name": "Stego Snapper",
+  "world": 4,
+  "rarity": "Uncommon",
+  "group": "ancients",
+  "look": "A chubby green fish with a double row of big leaf-shaped plates along its back, orange with dark edges, and a tail with four cream spikes. Small beaky mouth, four stumpy leg fins, light yellow belly. Plates are largest in the middle, so it looks like a swimming mountain ridge.",
+  "catch": "It stamps, takes a giant breath and roars, and what comes out is a squeak like a rubber toy. Very embarrassed, its back plates fold down one by one and turn red.",
+  "income": 700,
+  "weight": 16,
+  "sprite": "Goldfish",
+  "c1": [
+   111,
+   168,
+   79
+  ],
+  "c2": [
+   240,
+   138,
+   60
+  ],
+  "c3": [
+   242,
+   227,
+   168
+  ],
+  "scale": 1.05,
+  "perk": null,
+  "theme": null
+ },
+ {
+  "name": "Foghorn Fish",
+  "world": 4,
+  "rarity": "Uncommon",
+  "group": "ancients",
+  "look": "A stout grey-green harbour fish whose whole mouth is the wide funnel of an old brass ship's horn, bigger than its head. Brass rings and rivets hold it on, a little chain with a wooden handle hangs from its fin, and a puff of fog sits at its tail.",
+  "catch": "You pull the small chain, just to see. HOOOONK: the sea is blown flat, your hair streams back, your hat flies away, and far off a ghost ship politely answers, toot.",
+  "income": 1000,
+  "weight": 14,
+  "sprite": "Goldfish",
+  "c1": [
+   217,
+   164,
+   65
+  ],
+  "c2": [
+   91,
+   127,
+   134
+  ],
+  "c3": [
+   233,
+   245,
+   238
+  ],
+  "scale": 1.05,
+  "perk": null,
+  "theme": null
+ },
+ {
+  "name": "Toga Shrimp",
+  "world": 4,
+  "rarity": "Uncommon",
+  "group": "ancients",
+  "look": "A coral-pink shrimp standing upright like an old thinker, wrapped in a white toga with a purple hem over one shoulder. A curly white beard, very bushy brows, long feelers swept back, and a rolled scroll under one arm. The curved tail fan peeks out below the cloth.",
+  "catch": "It clears its throat, lifts one claw and unrolls its speech; the scroll rolls over the stone, down the steps and far out over the sea. You have already fallen asleep standing, and it bows to the applause of one clam.",
+  "income": 1400,
+  "weight": 12,
+  "sprite": "Giant Lobster",
+  "c1": [
+   255,
+   154,
+   122
+  ],
+  "c2": [
+   250,
+   246,
+   234
+  ],
+  "c3": [
+   138,
+   95,
+   192
+  ],
+  "scale": 1.05,
+  "perk": null,
+  "theme": null
+ },
+ {
+  "name": "Igloo Snail",
+  "world": 4,
+  "rarity": "Rare",
+  "group": "ancients",
+  "look": "A sky-blue snail that carries a round igloo of snow bricks as its shell, with an arched tunnel door, a warm orange light in the window and a small crooked chimney. Soft icy foot with a frill, eye stalks with fluffy white ear warmers.",
+  "catch": "It pulls inside and the little door shuts. You knock, and it opens with a wave of warm light, a claw-sized cup of cocoa is pushed out to you, and the door shuts again.",
+  "income": 3400,
+  "weight": 16,
+  "sprite": "Crab",
+  "c1": [
+   234,
+   246,
+   255
+  ],
+  "c2": [
+   111,
+   183,
+   232
+  ],
+  "c3": [
+   255,
+   182,
+   90
+  ],
+  "scale": 1.15,
+  "perk": null,
+  "theme": null
+ },
+ {
+  "name": "Champion Discus",
+  "world": 4,
+  "rarity": "Rare",
+  "group": "ancients",
+  "look": "A real discus fish, flat and perfectly round, that looks like a champion's bronze disc: rings of old Greek key pattern round the edge and a green olive wreath on its brow. Bronze body with turquoise wavy lines and a very serious athlete's face with a white headband.",
+  "catch": "You spin round three times and throw it: it skims flat over the sea, one, two, three splashes, out to the horizon. A moment of quiet, then it curves back like a flying disc and lands in your hand in a winner's pose.",
+  "income": 5200,
+  "weight": 14,
+  "sprite": "Blue Tang",
+  "c1": [
+   201,
+   138,
+   60
+  ],
+  "c2": [
+   63,
+   167,
+   154
+  ],
+  "c3": [
+   255,
+   230,
+   160
+  ],
+  "scale": 1.15,
+  "perk": null,
+  "theme": null
+ },
+ {
+  "name": "Peg-Fin Pirate",
+  "world": 4,
+  "rarity": "Rare",
+  "group": "ancients",
+  "look": "A parrot-coloured fish in green, red and yellow with a hooked beak mouth, a big black three-cornered hat with a feather and an eye patch. One side fin is a carved wooden peg, the other holds a little golden hook, and its tail is a patched striped flag.",
+  "catch": "It looks at a map, hops six steps on its peg fin over the ring and stamps on the spot. Up bursts a small chest, it opens it with a grin, and inside is your own hat, which it stole a second ago.",
+  "income": 7700,
+  "weight": 11,
+  "sprite": "Angelfish",
+  "c1": [
+   35,
+   181,
+   143
+  ],
+  "c2": [
+   227,
+   71,
+   63
+  ],
+  "c3": [
+   255,
+   210,
+   87
+  ],
+  "scale": 1.15,
+  "perk": null,
+  "theme": null
+ },
+ {
+  "name": "T-Rex Trout",
+  "world": 4,
+  "rarity": "Epic",
+  "group": "ancients",
+  "look": "A trout with the huge square head of a T-Rex, a heavy jaw full of blunt teeth and two ridiculously tiny arms with two fingers each. Rust-red body with dark tiger bands, cream belly, a crest of small feathers down the neck and a thick strong tail with a trout fin.",
+  "catch": "It roars so hard the water shakes, then wants a high five, but its arms are far too short. It stretches, it leans, it falls flat on its face, and you bend down and give it one with your finger.",
+  "income": 18500,
+  "weight": 15,
+  "sprite": "Great White Shark",
+  "c1": [
+   194,
+   86,
+   47
+  ],
+  "c2": [
+   244,
+   194,
+   122
+  ],
+  "c3": [
+   91,
+   43,
+   36
+  ],
+  "scale": 1.25,
+  "perk": "claw",
+  "theme": null
+ },
+ {
+  "name": "Storm Drummer",
+  "world": 4,
+  "rarity": "Epic",
+  "group": "ancients",
+  "look": "A stormy indigo octopus with cloud-white brows and a ring of seven round drums standing in an arch behind its head like a peacock tail. The drum skins are cream with a yellow bolt mark, the rims red with gold studs. Two arms hold drumsticks with glowing tips, the others curl like clouds.",
+  "catch": "It clicks its sticks, one, two, three, four, and plays a wild solo; every hit sends a lightning bolt into the sea in a circle round you. On the last boom all seven strike at once and your hair stands straight up.",
+  "income": 31000,
+  "weight": 11,
+  "sprite": "Octopus",
+  "c1": [
+   75,
+   79,
+   168
+  ],
+  "c2": [
+   255,
+   225,
+   74
+  ],
+  "c3": [
+   217,
+   80,
+   63
+  ],
+  "scale": 1.25,
+  "perk": "shield",
+  "theme": "Storm"
+ },
+ {
+  "name": "Woolly Mammoth Whale",
+  "world": 4,
+  "rarity": "Legendary",
+  "group": "ancients",
+  "look": "A great round whale in thick brown mammoth wool that hangs in shaggy steps down its sides, with two long curling ivory tusks and a short woolly trunk. Snow lies on its back, small icicles hang from the fringe, and it has kind little eyes under a domed tuft of hair. The big tail fluke is bare and dark with frosty edges.",
+  "catch": "It comes up under a sheet of ice, wearing it as a hat, and shakes itself like a wet dog until you stand in a snow storm. Then its trunk wraps round you and lifts you up into the warm wool, only your face looking out.",
+  "income": 90000,
+  "weight": 15,
+  "sprite": "Orca",
+  "c1": [
+   138,
+   90,
+   60
+  ],
+  "c2": [
+   234,
+   223,
+   203
+  ],
+  "c3": [
+   158,
+   216,
+   245
+  ],
+  "scale": 1.4,
+  "perk": "shield",
+  "theme": "Frost"
+ },
+ {
+  "name": "Trojan Seahorse",
+  "world": 4,
+  "rarity": "Legendary",
+  "group": "ancients",
+  "look": "A towering seahorse built of wooden planks and bronze nails, standing on a platform with four big wheels, with a rope mane and a teal banner over its back. A square hatch is in its belly with two pairs of shiny eyes behind it, and the curled tail is made of jointed wooden rings. Warm wood, bronze edges, one red gift bow round its neck.",
+  "catch": "It rolls up to you all by itself as a present with a bow on. The hatch creaks open, a rope drops, and one after another tiny crabs climb down, tiptoe round you and carry YOU inside.",
+  "income": 185000,
+  "weight": 10,
+  "sprite": "Seahorse",
+  "c1": [
+   181,
+   122,
+   66
+  ],
+  "c2": [
+   233,
+   194,
+   122
+  ],
+  "c3": [
+   47,
+   163,
+   155
+  ],
+  "scale": 1.4,
+  "perk": "stealth",
+  "theme": "Atlantis"
+ },
+ {
+  "name": "Sabertooth Sea Lion",
+  "world": 4,
+  "rarity": "Mythic",
+  "group": "specials",
+  "look": "A sea lion that is really a lion: a huge mane of golden fur whose tips freeze into blue icicles, two long ivory saber teeth and a broad noble cat nose with whiskers. Strong golden body up on its front flippers, darker tail flippers, snow on its shoulders and an old carved ice stone on its chest.",
+  "catch": "It climbs the highest rock, lifts its head and roars, and the roar rolls out as a ring that freezes the waves where they stand. In the great silence it yawns, lies down on your feet and purrs, and the ice cracks with every purr.",
+  "income": 920000,
+  "weight": 12,
+  "sprite": "Orca",
+  "c1": [
+   224,
+   169,
+   78
+  ],
+  "c2": [
+   247,
+   243,
+   232
+  ],
+  "c3": [
+   95,
+   200,
+   245
+  ],
+  "scale": 1.55,
+  "perk": "claw",
+  "theme": "Frost"
+ },
+ {
+  "name": "Dragonskull King",
+  "world": 4,
+  "rarity": "Secret",
+  "group": "specials",
+  "look": "A giant king crab that wears the skull of the last great dragon as its shell: long horned bone skull with rows of fangs, amber fire burning in both eye holes and moss in the cracks. Below it crouch thick dark-red armoured legs and two mighty claws with gold rings, and between the jaws you see the crab's own crowned face. Gold coins and one old sword are stuck between the horns.",
+  "catch": "Two fires light up under the sea and a dragon's skull as big as a house rises, higher and higher, until you see that it walks. Its jaws open over you, a jet of fire writes a crown in the sky, and the crab inside leans out and puts the real crown on your head.",
+  "income": 7000000,
+  "weight": 9,
+  "sprite": "Coconut Crab",
+  "c1": [
+   232,
+   221,
+   194
+  ],
+  "c2": [
+   201,
+   58,
+   44
+  ],
+  "c3": [
+   255,
+   176,
+   46
+  ],
+  "scale": 1.75,
+  "perk": "claw",
+  "theme": "Dragon"
+ },
+ {
+  "name": "Moo-Moon Cowfish",
+  "world": 2,
+  "rarity": "Uncommon",
+  "group": "oceans",
+  "look": "A boxy cowfish, white with cow patches that are dark violet pieces of night sky with tiny stars in them. Two short horns with a yellow moon between them, a big soft pink muzzle, a golden bell under its chin and a tail with a tuft.",
+  "catch": "A little moon comes up out of the sea, the cowfish takes a run and jumps right over it with a long mooo. It lands, its bell rings once, and the moon wears its horns.",
+  "income": 300,
+  "weight": 13,
+  "sprite": "Cube Puffer",
+  "c1": [
+   245,
+   243,
+   255
+  ],
+  "c2": [
+   59,
+   46,
+   114
+  ],
+  "c3": [
+   255,
+   179,
+   207
+  ],
+  "scale": 0.95,
+  "perk": null,
+  "theme": null
+ },
+ {
+  "name": "Spyglass Squid",
+  "world": 2,
+  "rarity": "Rare",
+  "group": "oceans",
+  "look": "A squid whose pointed body is an old brass telescope in four sliding tubes, thick at the head and thin at the back, with engraved star lines and two leather bands. The front is one giant glass lens eye with a brass ring, and indigo arms come out round it like a tripod.",
+  "catch": "It slides out click, click, click to three times its length and lets you look through. In the round picture you see far, far away a tiny person with a telescope who is looking at you, and waves.",
+  "income": 1450,
+  "weight": 12,
+  "sprite": "Giant Squid",
+  "c1": [
+   201,
+   143,
+   62
+  ],
+  "c2": [
+   60,
+   78,
+   158
+  ],
+  "c3": [
+   154,
+   240,
+   255
+  ],
+  "scale": 1.05,
+  "perk": null,
+  "theme": null
+ },
+ {
+  "name": "Eclipse Penguin",
+  "world": 2,
+  "rarity": "Epic",
+  "group": "oceans",
+  "look": "A real plump emperor penguin, black as space, whose round white belly is a full moon with soft craters. Behind it stands a thin burning gold ring like the sun in an eclipse, its cheeks glow orange and its flippers have gold edges. Small, round, very dignified.",
+  "catch": "It slides in on its belly, stands up straight and waddles in front of the sun until it fits exactly. The world goes dark, the golden ring blazes round it, you both stare with open mouths, and then it slips and it is day again.",
+  "income": 6800,
+  "weight": 12,
+  "sprite": "Orca",
+  "c1": [
+   23,
+   21,
+   43
+  ],
+  "c2": [
+   255,
+   241,
+   194
+  ],
+  "c3": [
+   255,
+   158,
+   61
+  ],
+  "scale": 1.15,
+  "perk": "stealth",
+  "theme": null
+ },
+ {
+  "name": "Nebula Dancer",
+  "world": 2,
+  "rarity": "Legendary",
+  "group": "oceans",
+  "look": "A sea slug that dances: a slim magenta body under wide layered ruffles that wave round it like the skirt of a flamenco dancer. The ruffles go from hot pink through violet to deep space blue with star dust along the edges, and it has two feathery horns and a rose-shaped plume on its back.",
+  "catch": "It rises on a slow drum beat and spins, and its skirt grows wider and wider until its ruffles are ribbons of nebula round the whole ring. It ends with one sharp stamp, head back, and a rose of stars falls into your hand.",
+  "income": 41000,
+  "weight": 12,
+  "sprite": "Blobfish",
+  "c1": [
+   224,
+   64,
+   138
+  ],
+  "c2": [
+   106,
+   61,
+   232
+  ],
+  "c3": [
+   255,
+   196,
+   107
+  ],
+  "scale": 1.3,
+  "perk": "hatch",
+  "theme": "Cosmic"
+ },
+ {
+  "name": "Nine-Comet Fox Shark",
+  "world": 2,
+  "rarity": "Mythic",
+  "group": "specials",
+  "look": "A slender fox shark with real fox ears, a pointed snout, white cheeks and clever golden eyes. Instead of one tail it has nine long ones in an open fan, and every tail is a comet, orange at the root, cream in the middle and with an ice-blue glowing tip. Dark sock-coloured fins and a small star mark on its brow.",
+  "catch": "In the dark one blue flame lights up, then two, then nine, dancing round you in a ring and always behind you when you turn. They race together, become the nine tails of one fox that lands without a sound, winks, and wraps them round you like a blanket.",
+  "income": 195000,
+  "weight": 12,
+  "sprite": "Tiger Shark",
+  "c1": [
+   255,
+   122,
+   53
+  ],
+  "c2": [
+   255,
+   243,
+   224
+  ],
+  "c3": [
+   88,
+   216,
+   255
+  ],
+  "scale": 1.45,
+  "perk": "speed",
+  "theme": "Cosmic"
+ },
+ {
+  "name": "Day and Night Koi",
+  "world": 2,
+  "rarity": "Secret",
+  "group": "specials",
+  "look": "Two great koi that are one fish: they swim nose to tail in a perfect circle for ever. One is white and gold with sun rays for fins, the other midnight blue and silver with star dots and moon-shaped fins, and each has a mark of the other on its head. In the middle between them floats a small ball, half sun and half moon.",
+  "catch": "The golden koi pulls the morning up on one side of the sky and the blue koi pulls the night up on the other, and you stand exactly on the line between them. They race round you until day and night blur, meet over your head, and the ring closes.",
+  "income": 1100000,
+  "weight": 10,
+  "sprite": "Koi Dragon",
+  "c1": [
+   255,
+   233,
+   176
+  ],
+  "c2": [
+   30,
+   35,
+   96
+  ],
+  "c3": [
+   255,
+   154,
+   60
+  ],
+  "scale": 1.65,
+  "perk": "cash",
+  "theme": "Cosmic"
+ },
+ {
+  "name": "Pop-Pop Turtle",
+  "world": 3,
+  "rarity": "Uncommon",
+  "group": "oceans",
+  "look": "A soft rubbery turtle whose shell is a big round toy with rows of poppable domes, each row its own colour: red, orange, yellow, green, blue, violet. A few domes are already pushed in. Mint green rounded head and paddles, tiny contented smile.",
+  "catch": "You press one dome, pop. Then another, and then you cannot stop: pop pop pop over the whole shell. It rolls over, and now all of them are popped out again on the other side.",
+  "income": 5000,
+  "weight": 13,
+  "sprite": "Sea Turtle",
+  "c1": [
+   255,
+   111,
+   145
+  ],
+  "c2": [
+   255,
+   209,
+   102
+  ],
+  "c3": [
+   79,
+   195,
+   247
+  ],
+  "scale": 1.05,
+  "perk": null,
+  "theme": null
+ },
+ {
+  "name": "Umbrella Jelly",
+  "world": 3,
+  "rarity": "Rare",
+  "group": "oceans",
+  "look": "A jellyfish that is an open umbrella: a wide bell in red and cream panels with scalloped edges, thin ribs below and a small spike on top. From the middle hangs one long wooden handle with a hook, and round it a few short curly raindrop tentacles. Sleepy round face on the front panel.",
+  "catch": "A small grey cloud comes and rains only on you. The jelly drops into your hand, opens with a fwoomp and keeps you dry, so the cloud moves aside, thinks, and rains sideways.",
+  "income": 24500,
+  "weight": 13,
+  "sprite": "Jellyfish",
+  "c1": [
+   232,
+   69,
+   60
+  ],
+  "c2": [
+   255,
+   244,
+   228
+  ],
+  "c3": [
+   62,
+   123,
+   214
+  ],
+  "scale": 1.15,
+  "perk": null,
+  "theme": null
+ },
+ {
+  "name": "Merry-Go-Seahorse",
+  "world": 3,
+  "rarity": "Epic",
+  "group": "oceans",
+  "look": "A shining porcelain seahorse from a fairground: a twisted golden pole goes through its back, with a red and gold saddle, a plumed bridle and roses in its mane. White body with pink and mint painted scrolls, a curled tail with a gold tip, and a small striped roof like a tent on top of the pole.",
+  "catch": "Lamps switch on, music starts, and a whole carousel unfolds out of the stone round you with more seahorses going up and down. You ride past the camera three times, each time with a sillier pose.",
+  "income": 120000,
+  "weight": 12,
+  "sprite": "Seahorse",
+  "c1": [
+   255,
+   242,
+   246
+  ],
+  "c2": [
+   255,
+   126,
+   182
+  ],
+  "c3": [
+   244,
+   192,
+   74
+  ],
+  "scale": 1.25,
+  "perk": "hatch",
+  "theme": null
+ },
+ {
+  "name": "Storybook Ray",
+  "world": 3,
+  "rarity": "Legendary",
+  "group": "oceans",
+  "look": "A ray that is a big open storybook in flight: its two wings are fans of cream pages with tiny lines and pictures, on a red leather cover with gold corners. On its back a pop-up scene stands up out of the pages, a paper island with a castle and two waves. A long red ribbon bookmark is its tail, and round reading glasses sit on its face.",
+  "catch": "It lands open and turns its own pages, and out of each one jumps a paper world: a wood, a dragon, a rocket. On the last page stands a paper you holding a paper ray, and under it is written THE END; it closes with a whump and a cloud of glitter.",
+  "income": 650000,
+  "weight": 12,
+  "sprite": "Manta Ray",
+  "c1": [
+   178,
+   58,
+   72
+  ],
+  "c2": [
+   255,
+   243,
+   214
+  ],
+  "c3": [
+   231,
+   184,
+   74
+  ],
+  "scale": 1.4,
+  "perk": "hatch",
+  "theme": null
+ },
+ {
+  "name": "Rollercoaster Eel",
+  "world": 3,
+  "rarity": "Mythic",
+  "group": "specials",
+  "look": "A very long eel whose body is a rollercoaster: it climbs, makes one full loop in the middle and dives to its tail, with yellow rails and crossbars running all the way along its pink back. A little turquoise train with three tiny fish, fins in the air, is just going through the loop. Big thrilled face with goggles, and small striped support posts under the belly.",
+  "catch": "Click, click, click, you are pulled slowly up its back in the front seat, up to the very top, and it is quiet. Then down, through the loop, over the sea and past the camera screaming, and at the end a photo flashes up of all your silly faces.",
+  "income": 3200000,
+  "weight": 12,
+  "sprite": "Leviathan",
+  "c1": [
+   255,
+   79,
+   154
+  ],
+  "c2": [
+   255,
+   210,
+   63
+  ],
+  "c3": [
+   53,
+   198,
+   216
+  ],
+  "scale": 1.55,
+  "perk": "speed",
+  "theme": null
+ },
+ {
+  "name": "Under-the-Bed Monster",
+  "world": 3,
+  "rarity": "Secret",
+  "group": "specials",
+  "look": "A tall old wooden bed with moon-carved posts, a fat patchwork quilt and a pillow is the shell, and under it lives a huge shaggy violet sea monster. You see two enormous round yellow eyes and a wide shy grin in the dark below the bed, and thick furry arms with pink paw pads and a striped tail come out on all sides. A small glowing night lamp and a teddy fish sit on top.",
+  "catch": "The light goes out and a bed stands alone on the ring; two eyes open under it, a giant furry arm reaches slowly for your foot... and gives you back your lost sock. It is more afraid of the dark than you are, so you switch its night lamp on, and it hugs you and the bed at the same time.",
+  "income": 20000000,
+  "weight": 10,
+  "sprite": "Eye of the Void",
+  "c1": [
+   90,
+   70,
+   184
+  ],
+  "c2": [
+   243,
+   166,
+   208
+  ],
+  "c3": [
+   255,
+   224,
+   122
+  ],
+  "scale": 1.75,
+  "perk": "stealth",
+  "theme": null
+ },
+ {
+  "name": "Vampire Squid",
+  "world": 1,
+  "rarity": "Epic",
+  "group": "oceans",
+  "look": "The real vampire squid in its best cape: dark red body, eight arms joined by a wide web with a high collar and a black lining with soft spikes. Two huge ice-blue eyes, two little ear fins that look like bat wings, and two tiny polite fangs.",
+  "catch": "It wraps itself in its cape and becomes a dark ball, then throws it open with a flash and a hiss, very scary. A sunbeam touches its nose, it squeaks and hides inside your jacket with only its eyes looking out.",
+  "income": 250,
+  "weight": 12,
+  "sprite": "Eyeball Squid",
+  "c1": [
+   122,
+   30,
+   46
+  ],
+  "c2": [
+   42,
+   16,
+   32
+  ],
+  "c3": [
+   111,
+   216,
+   240
+  ],
+  "scale": 1.05,
+  "perk": "stealth",
+  "theme": null
+ },
+ {
+  "name": "Mermaid Manatee",
+  "world": 1,
+  "rarity": "Legendary",
+  "group": "oceans",
+  "look": "The reason sailors believed in mermaids: a chubby grey manatee sitting on a rock with long wavy red hair, a starfish in it and a pearl necklace. Its round tail is covered in shiny turquoise scales with a wide fin, and it holds a shell mirror in one flipper. Tiny eyes, huge whiskery lips, full of charm.",
+  "catch": "Sunset, a lovely figure on a rock with her back to you, long hair in the wind and a sweet song. She turns round in slow motion with a hair flip, and it is a manatee with a mouth full of lettuce, who blows you a kiss.",
+  "income": 1400,
+  "weight": 11,
+  "sprite": "Orca",
+  "c1": [
+   159,
+   167,
+   180
+  ],
+  "c2": [
+   255,
+   107,
+   74
+  ],
+  "c3": [
+   47,
+   196,
+   168
+  ],
+  "scale": 1.2,
+  "perk": "shells",
+  "theme": null
+ },
+ {
+  "name": "Surf Stallion",
+  "world": 1,
+  "rarity": "Mythic",
+  "group": "specials",
+  "look": "A proud sea stallion made of a breaking wave: the head, neck and strong front legs of a horse in clear deep blue, and a long curved fish tail behind. Its mane, the feathering on its legs and its tail fin are white surf with curling foam tips, and a pearl hangs on its brow. It rears up like a wave about to break.",
+  "catch": "The sea draws back, a tall wave rolls in, and out of its white crest gallop ten horses of foam. They leap over you and burst into spray, all but one, and that one kneels so that you can climb on for one lap over the water.",
+  "income": 7200,
+  "weight": 12,
+  "sprite": "Narwhal",
+  "c1": [
+   44,
+   143,
+   214
+  ],
+  "c2": [
+   245,
+   252,
+   255
+  ],
+  "c3": [
+   127,
+   232,
+   224
+  ],
+  "scale": 1.35,
+  "perk": "speed",
+  "theme": null
+ },
+ {
+  "name": "Lighthouse Angler",
+  "world": 1,
+  "rarity": "Secret",
+  "group": "specials",
+  "look": "An anglerfish so old and huge that an island has grown on its back, with grass, a keeper's hut, a pier and a tiny boat. Its lure is a real red and white striped lighthouse on a bending rock stalk over its brow, with a glowing lamp room and a gallery. Dark slate-blue skin with barnacles, a giant underbite of worn teeth and warm golden eyes.",
+  "catch": "Fog everywhere, and one beam of light turning, so you row to the lighthouse to be safe. The light bends down to look at you, the island lifts out of the sea with two golden eyes, and then it smiles and lights the way home for you and a hundred little fish.",
+  "income": 42000,
+  "weight": 10,
+  "sprite": "Anglerfish",
+  "c1": [
+   47,
+   72,
+   88
+  ],
+  "c2": [
+   229,
+   72,
+   59
+  ],
+  "c3": [
+   255,
+   226,
+   138
+  ],
+  "scale": 1.55,
+  "perk": "shells",
+  "theme": null
+ }
+]

@@ -3,6 +3,7 @@
 --   * glow: lights in glowing reef pieces pulse softly
 --   * fish schools: little Blender reef fish (SmallFishKit) swim in schools + loners round the zone you're in
 --     and the zones either side, and dart away from you (client only, so they cost the server nothing)
+--   * far reef pieces that the haze hides are not drawn
 --   * low graphics (Look.isLowEnd): no sway / pulsing, fewer fish, no bubbles or light shafts, and the
 --     small floor clutter is hidden
 local Players = game:GetService("Players")
@@ -12,6 +13,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local ReefModels = require(ReplicatedStorage.Shared.ReefModels)
 local Look = require(ReplicatedStorage.Shared.Look)
+local Animator = require(script.Parent.Animator)
 
 local FISH_LEFT = "rbxassetid://77370416532846"
 local FISH_RIGHT = "rbxassetid://123153781655776"
@@ -32,6 +34,15 @@ local lights: { [PointLight]: number } = {}
 local function reefFolders(): { Folder }
 	local out = {}
 	local map = workspace:FindFirstChild("Map")
+	-- the seaweed in every base's Big Tank (Map/SeaPlants)
+	local plots = map and map:FindFirstChild("Plots")
+	for _, plot in plots and plots:GetChildren() or {} do
+		local tank = plot:FindFirstChild("BigTank")
+		local decor = tank and tank:FindFirstChild("Decor")
+		if decor then
+			table.insert(out, decor :: Folder)
+		end
+	end
 	local biomes = map and map:FindFirstChild("Biomes")
 	local cam = workspace.CurrentCamera
 	if not biomes or not cam then
@@ -57,31 +68,130 @@ local function reefFolders(): { Folder }
 	return out
 end
 
-local function setLowDetail(m: Instance, hide: boolean)
-	for _, p in m:GetDescendants() do
-		if p:IsA("BasePart") then
-			p.LocalTransparencyModifier = if hide then 1 else 0
+---------------------------------------------------------------------------
+-- far reef: pieces the haze hides anyway are not drawn (they were over half of all triangles at sea).
+-- The sea is cut into strips along Z; the strips round the camera are shown, the rest hidden.
+-- Also hides the small clutter on low graphics.
+local STRIP = 40 -- studs
+local REACH, REACH_LOW = 650, 450 -- how far reef pieces are drawn
+local STRIPS_A_TICK = 4 -- after a teleport the reef comes back over a few ticks, nearest strips first
+
+local strips: { [number]: { [BasePart]: boolean } } = {} -- part -> is it small clutter
+local stripOf: { [BasePart]: number } = {}
+local shown: { [number]: boolean } = {}
+
+local function dress(p: BasePart, clutter: boolean, on: boolean?)
+	p.LocalTransparencyModifier = if on and not (low and clutter) then 0 else 1
+end
+
+local function addPiece(p: Instance)
+	if not p:IsA("BasePart") or stripOf[p] then
+		return
+	end
+	local parent = p.Parent
+	local floor = FLOOR_CLUTTER[p.Name] == true
+	if not floor and not (parent and parent:IsA("Model")) then
+		return -- the sand itself stays
+	end
+	local k = p.Position.Z // STRIP
+	local clutter = floor or (parent ~= nil and CLUTTER[parent.Name] == true)
+	stripOf[p] = k
+	strips[k] = strips[k] or {}
+	strips[k][p] = clutter
+	dress(p, clutter, shown[k])
+end
+
+local function dropPiece(p: Instance)
+	local k = stripOf[p :: BasePart]
+	if k then
+		stripOf[p :: BasePart] = nil
+		strips[k][p :: BasePart] = nil
+	end
+end
+
+local function setStrip(k: number, on: boolean)
+	shown[k] = if on then true else nil
+	for p, clutter in strips[k] or {} do
+		dress(p, clutter, on)
+	end
+end
+
+local function updateStrips()
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local z = cam.CFrame.Position.Z
+	local reach = if low then REACH_LOW else REACH
+	local mid, n = z // STRIP, reach // STRIP
+	local left = STRIPS_A_TICK
+	for i = 0, n do
+		for _, k in { mid - i, mid + i } do
+			if left > 0 and not shown[k] then
+				if next(strips[k] or {}) then
+					left -= 1
+				end
+				setStrip(k, true)
+			end
+		end
+	end
+	for k in shown do
+		if left > 0 and math.abs(k - mid) > n + 1 then
+			left -= 1
+			setStrip(k, false)
 		end
 	end
 end
 
--- Every second: pick up pieces near the camera, drop far ones, apply the low-graphics switches.
+task.spawn(function()
+	local biomes = workspace:WaitForChild("Map"):WaitForChild("Biomes")
+	local function watch(f: Instance)
+		if f.Name == "Reefs" and f.Parent and f.Parent.Parent == biomes then
+			f.DescendantAdded:Connect(addPiece)
+			f.DescendantRemoving:Connect(dropPiece)
+			for i, p in f:GetDescendants() do
+				addPiece(p)
+				if i % 1500 == 0 then
+					task.wait()
+				end
+			end
+		end
+	end
+	local function area(a: Instance)
+		a.ChildAdded:Connect(watch)
+		for _, f in a:GetChildren() do
+			task.spawn(watch, f)
+		end
+	end
+	biomes.ChildAdded:Connect(area)
+	for _, a in biomes:GetChildren() do
+		area(a)
+	end
+	while true do
+		updateStrips()
+		task.wait(0.05)
+	end
+end)
+
+-- Every second: pick up pieces near the camera and drop far ones.
 local function scan()
 	local cam = workspace.CurrentCamera
 	if not cam then
 		return
 	end
+	local n = 0
 	local camPos = cam.CFrame.Position
 	local seen: { [Model]: boolean } = {}
 	for _, f in reefFolders() do
 		for _, c in f:GetChildren() do
+			n += 1
+			if n % 150 == 0 then
+				task.wait() -- over a few frames: about a thousand pieces at once is a small stutter
+			end
 			if c:IsA("Model") then
 				local id = c.Name:sub(5)
 				local info = ReefModels.Models[id]
 				local d = (c:GetPivot().Position - camPos).Magnitude
-				if CLUTTER[c.Name] then
-					setLowDetail(c, low)
-				end
 				if info and info.sway and not low and d < NEAR then
 					seen[c] = true
 					local s = swayers[c]
@@ -106,15 +216,21 @@ local function scan()
 							pivot = pivot,
 							axis = Vector3.new(math.cos(a), 0, math.sin(a)),
 							phase = math.random() * 10,
-							amp = math.rad(AMP[id] or 4),
+							amp = math.rad(c:GetAttribute("Sway") or AMP[id] or 4),
 							speed = SPEED[id] or 1,
 							n = kids,
 						}
 					end
 				end
-			elseif c:IsA("BasePart") and FLOOR_CLUTTER[c.Name] then
-				c.LocalTransparencyModifier = if low then 1 else 0
-			elseif c:IsA("BasePart") then
+				if not low and d < NEAR + 30 then
+					for _, p in c:GetChildren() do
+						local l = p:FindFirstChildOfClass("PointLight")
+						if l and not lights[l] and (p.Position - camPos).Magnitude < NEAR then
+							lights[l] = l.Brightness
+						end
+					end
+				end
+			elseif c:IsA("BasePart") and not FLOOR_CLUTTER[c.Name] then
 				for _, e in c:GetChildren() do
 					if e:IsA("ParticleEmitter") and e.Name == "Bubbles" then
 						e.Enabled = not low
@@ -122,14 +238,6 @@ local function scan()
 						e.Enabled = not low
 					elseif e:IsA("PointLight") and not low and (c.Position - camPos).Magnitude < NEAR and not lights[e] then
 						lights[e] = e.Brightness
-					end
-				end
-			end
-			if not low and c:IsA("Model") then
-				for _, p in c:GetChildren() do
-					local l = p:FindFirstChildOfClass("PointLight")
-					if l and not lights[l] and (p.Position - camPos).Magnitude < NEAR then
-						lights[l] = l.Brightness
 					end
 				end
 			end
@@ -171,7 +279,7 @@ local FAR = 230 -- studs: schools farther than this keep swimming but are hidden
 local SCARE = 10 -- studs: a school this close to your character darts away
 
 type Fish = { model: Model, body: BasePart, tail: BasePart, bodyRel: CFrame, tailRel: CFrame, hinge: number, offset: Vector3, phase: number }
-type School = { fish: { Fish }, pos: Vector3, vel: Vector3, target: Vector3, biome: number, loner: boolean, speed: number, wob: number, shown: boolean }
+type School = { fish: { Fish }, pos: Vector3, vel: Vector3, target: Vector3, biome: number, loner: boolean, speed: number, wob: number, shown: boolean, drawn: Vector3 }
 local schools: { School } = {}
 local fishFolder = Instance.new("Folder")
 fishFolder.Name = "ReefFishClient"
@@ -310,6 +418,7 @@ local function makeSchool(i: number, loner: boolean): School
 		speed = if loner then 3 elseif slim then 8 else 6,
 		wob = if loner then 0.3 else 0.7,
 		shown = false, -- hidden until the first frame moves it into place
+		drawn = Vector3.zero, -- where its fish were last put
 	}
 	for _ = 1, n do
 		local sc = size * (0.85 + math.random() * 0.3)
@@ -383,6 +492,7 @@ local function syncSchools(here: number?)
 		local loner = key:sub(-1) == "l"
 		for _ = (have[key] or 0) + 1, n do
 			table.insert(schools, makeSchool(i, loner))
+			task.wait() -- one a frame: a whole zone of fish at once made the game hitch at every border
 		end
 	end
 end
@@ -410,12 +520,18 @@ end
 ---------------------------------------------------------------------------
 local parts: { BasePart } = {}
 local cfs: { CFrame } = {}
+local pulse, odd = 0, false
 RunService.Heartbeat:Connect(function(dt)
 	local t = os.clock()
 	table.clear(parts)
 	table.clear(cfs)
+	odd = not odd
 	if not low then
 		for _, s in swayers do
+			local dist, seen = Animator.seen(s.pivot.Position, 30)
+			if not seen or (dist > 70 and odd) then
+				continue -- nobody sees it move
+			end
 			local rot = CFrame.fromAxisAngle(s.axis, s.amp * math.sin(t * s.speed + s.phase))
 			local top = s.pivot * rot
 			for k, p in s.parts do
@@ -423,8 +539,12 @@ RunService.Heartbeat:Connect(function(dt)
 				table.insert(cfs, top * s.rel[k])
 			end
 		end
-		for l, base in lights do
-			l.Brightness = base * (0.75 + 0.25 * math.sin(t * 1.7 + base * 3))
+		pulse += dt
+		if pulse > 0.1 then
+			pulse = 0
+			for l, base in lights do
+				l.Brightness = base * (0.75 + 0.25 * math.sin(t * 1.7 + base * 3))
+			end
 		end
 	end
 	local cam = workspace.CurrentCamera
@@ -455,6 +575,7 @@ RunService.Heartbeat:Connect(function(dt)
 		local np = s.pos + s.vel * dt
 		s.pos = Vector3.new(math.clamp(np.X, -half, half), math.clamp(np.Y, b.floorY + 1.5, Config.WATER_Y - 2.5), np.Z)
 		local show = (s.pos - camPos).Magnitude < FAR
+		local new = show and not s.shown
 		if show ~= s.shown then
 			s.shown = show
 			for _, f in s.fish do
@@ -468,6 +589,11 @@ RunService.Heartbeat:Connect(function(dt)
 		if not show then
 			continue
 		end
+		-- off screen, both where it is and where it was last drawn: it keeps swimming without being moved
+		if not new and not select(2, Animator.seen(s.pos, 10)) and not select(2, Animator.seen(s.drawn, 10)) then
+			continue
+		end
+		s.drawn = s.pos
 		local v = s.vel
 		local dir = Vector3.new(v.X, v.Y * 0.4, v.Z)
 		dir = if dir.Magnitude > 0.05 then dir.Unit else -Vector3.zAxis
@@ -509,6 +635,9 @@ UserSettings():GetService("UserGameSettings"):GetPropertyChangedSignal("SavedQua
 		clearSchools()
 		currentBiome = nil
 		table.clear(swayers)
+		for k in strips do
+			setStrip(k, shown[k] == true)
+		end
 	end
 end)
 

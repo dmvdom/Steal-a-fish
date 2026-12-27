@@ -1,0 +1,1629 @@
+{
+ "version": 1,
+ "models": {
+  "StormSpire": {
+   "bboxMin": [
+    -8.4932,
+    -1.3222,
+    -8.7997
+   ],
+   "bboxMax": [
+    8.7318,
+    38.0,
+    8.8126
+   ],
+   "parts": {
+    "Rock": {
+     "color": [
+      72,
+      80,
+      122
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 490
+    },
+    "RockLight": {
+     "color": [
+      124,
+      138,
+      196
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 250
+    },
+    "GlowBolt": {
+     "color": [
+      255,
+      176,
+      14
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 432
+    },
+    "GlowSpark": {
+     "color": [
+      24,
+      104,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 132
+    }
+   },
+   "id": "StormSpire",
+   "note": "A rock spire split from top to bottom by one huge lightning bolt.",
+   "zone": "Thunder Reef",
+   "tris": 1304
+  },
+  "ThunderArch": {
+   "bboxMin": [
+    -22.7303,
+    -2.124,
+    -6.7889
+   ],
+   "bboxMax": [
+    22.7711,
+    28.6191,
+    6.3507
+   ],
+   "parts": {
+    "Rock": {
+     "color": [
+      72,
+      80,
+      122
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 592
+    },
+    "RockLight": {
+     "color": [
+      124,
+      138,
+      196
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 452
+    },
+    "Brass": {
+     "color": [
+      222,
+      164,
+      66
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 384
+    },
+    "GlowBolt": {
+     "color": [
+      255,
+      176,
+      14
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 480
+    },
+    "GlowSpark": {
+     "color": [
+      24,
+      104,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 216
+    }
+   },
+   "id": "ThunderArch",
+   "note": "Two stone horns that never meet: a lightning bolt closes the arch.",
+   "zone": "Thunder Reef",
+   "tris": 2124
+  },
+  "TeslaCoral": {
+   "bboxMin": [
+    -5.7641,
+    -1.1024,
+    -4.8081
+   ],
+   "bboxMax": [
+    5.5318,
+    20.5943,
+    5.062
+   ],
+   "parts": {
+    "Rock": {
+     "color": [
+      72,
+      80,
+      122
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 108
+    },
+    "Coral": {
+     "color": [
+      150,
+      84,
+      214
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 372
+    },
+    "Copper": {
+     "color": [
+      214,
+      118,
+      62
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 748
+    },
+    "Brass": {
+     "color": [
+      222,
+      164,
+      66
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 400
+    },
+    "GlowTips": {
+     "color": [
+      24,
+      104,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 420
+    },
+    "GlowArcs": {
+     "color": [
+      255,
+      176,
+      14
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 132
+    }
+   },
+   "id": "TeslaCoral",
+   "note": "Coral that grew into tesla coils: copper windings and a glowing ball on every branch.",
+   "zone": "Thunder Reef",
+   "tris": 2180
+  },
+  "LightningRod": {
+   "bboxMin": [
+    -3.409,
+    -1.0,
+    -3.4559
+   ],
+   "bboxMax": [
+    3.409,
+    31.0,
+    3.4559
+   ],
+   "parts": {
+    "Stone": {
+     "color": [
+      124,
+      138,
+      196
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 108
+    },
+    "Brass": {
+     "color": [
+      222,
+      164,
+      66
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 608
+    },
+    "Copper": {
+     "color": [
+      214,
+      118,
+      62
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 540
+    },
+    "Insulators": {
+     "color": [
+      60,
+      190,
+      190
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 456
+    },
+    "GlowBall": {
+     "color": [
+      24,
+      104,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 320
+    },
+    "GlowBolt": {
+     "color": [
+      255,
+      176,
+      14
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 108
+    }
+   },
+   "id": "LightningRod",
+   "note": "Brass storm catcher: a tall mast with rings turning round a caught ball of lightning.",
+   "zone": "Thunder Reef",
+   "tris": 2140
+  },
+  "StormCloud": {
+   "bboxMin": [
+    -13.7872,
+    -0.008,
+    -9.0889
+   ],
+   "bboxMax": [
+    13.9,
+    10.992,
+    9.2944
+   ],
+   "parts": {
+    "CloudDark": {
+     "color": [
+      70,
+      76,
+      118
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 2125
+    },
+    "Cloud": {
+     "color": [
+      118,
+      128,
+      190
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 889
+    },
+    "GlowBelly": {
+     "color": [
+      24,
+      104,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 326
+    },
+    "GlowBolt": {
+     "color": [
+      255,
+      176,
+      14
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 112
+    }
+   },
+   "id": "StormCloud",
+   "note": "Thundercloud that hangs in the water: dark puffs, glowing belly, bolts reaching for the floor.",
+   "zone": "Thunder Reef",
+   "tris": 3452
+  },
+  "BoltCrystals": {
+   "bboxMin": [
+    -5.981,
+    -1.3505,
+    -5.1562
+   ],
+   "bboxMax": [
+    5.5381,
+    13.0059,
+    5.7086
+   ],
+   "parts": {
+    "Rock": {
+     "color": [
+      72,
+      80,
+      122
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 184
+    },
+    "GlowCrystal": {
+     "color": [
+      255,
+      176,
+      14
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 96
+    },
+    "Crystal": {
+     "color": [
+      226,
+      104,
+      22
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 162
+    },
+    "GlowCrystalBlue": {
+     "color": [
+      24,
+      104,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 96
+    },
+    "CrystalBlue": {
+     "color": [
+      22,
+      52,
+      168
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 162
+    }
+   },
+   "id": "BoltCrystals",
+   "note": "Crystals that grew in the shape of lightning bolts.",
+   "zone": "Thunder Reef",
+   "tris": 700
+  },
+  "PlasmaOrb": {
+   "bboxMin": [
+    -3.75,
+    -1.0,
+    -3.75
+   ],
+   "bboxMax": [
+    3.75,
+    13.2,
+    3.75
+   ],
+   "parts": {
+    "Stone": {
+     "color": [
+      124,
+      138,
+      196
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 156
+    },
+    "Brass": {
+     "color": [
+      222,
+      164,
+      66
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 508
+    },
+    "Copper": {
+     "color": [
+      214,
+      118,
+      62
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 336
+    },
+    "Shell": {
+     "color": [
+      110,
+      150,
+      255
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.78,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 320
+    },
+    "GlowArcs": {
+     "color": [
+      255,
+      36,
+      170
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 576
+    },
+    "GlowCore": {
+     "color": [
+      24,
+      104,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 80
+    }
+   },
+   "id": "PlasmaOrb",
+   "note": "A storm caught in a ball, held by brass claws.",
+   "zone": "Thunder Reef",
+   "tris": 1976
+  },
+  "StormBuoy": {
+   "bboxMin": [
+    -6.1238,
+    -1.367,
+    -5.0979
+   ],
+   "bboxMax": [
+    4.8286,
+    20.3577,
+    5.1269
+   ],
+   "parts": {
+    "Hull": {
+     "color": [
+      236,
+      92,
+      44
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 208
+    },
+    "White": {
+     "color": [
+      232,
+      232,
+      226
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 250
+    },
+    "Rust": {
+     "color": [
+      134,
+      78,
+      58
+     ],
+     "material": "CorrodedMetal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 732
+    },
+    "Frame": {
+     "color": [
+      238,
+      186,
+      60
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 396
+    },
+    "Rock": {
+     "color": [
+      72,
+      80,
+      122
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 126
+    },
+    "GlowLamp": {
+     "color": [
+      255,
+      40,
+      24
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 60
+    },
+    "GlowBolt": {
+     "color": [
+      255,
+      176,
+      14
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 44
+    }
+   },
+   "id": "StormBuoy",
+   "note": "A weather buoy the storm threw down here; its lamp still blinks.",
+   "zone": "Thunder Reef",
+   "tris": 1816
+  },
+  "BoltPatch": {
+   "bboxMin": [
+    -10.8285,
+    -0.4078,
+    -8.515
+   ],
+   "bboxMax": [
+    10.7011,
+    0.523,
+    8.4945
+   ],
+   "parts": {
+    "Burn": {
+     "color": [
+      20,
+      22,
+      42
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 128
+    },
+    "Plates": {
+     "color": [
+      72,
+      80,
+      122
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 182
+    },
+    "GlowBolt": {
+     "color": [
+      255,
+      176,
+      14
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 824
+    },
+    "GlowSpark": {
+     "color": [
+      24,
+      104,
+      255
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 140
+    }
+   },
+   "id": "BoltPatch",
+   "note": "Where lightning hit the sea floor: a burnt star with a glowing lightning tree in it.",
+   "zone": "Thunder Reef",
+   "tris": 1274
+  },
+  "DragonGate": {
+   "bboxMin": [
+    -23.9937,
+    -1.0,
+    -7.395
+   ],
+   "bboxMax": [
+    23.9937,
+    35.5587,
+    7.395
+   ],
+   "parts": {
+    "Stone": {
+     "color": [
+      134,
+      114,
+      138
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": true,
+     "tris": 2180
+    },
+    "StoneLight": {
+     "color": [
+      196,
+      172,
+      178
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 392
+    },
+    "Obsidian": {
+     "color": [
+      66,
+      48,
+      84
+     ],
+     "material": "Basalt",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 112
+    },
+    "Gold": {
+     "color": [
+      255,
+      190,
+      52
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 1000
+    },
+    "Wings": {
+     "color": [
+      158,
+      58,
+      62
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 48
+    },
+    "GlowEyes": {
+     "color": [
+      255,
+      140,
+      10
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 88
+    },
+    "GlowPearl": {
+     "color": [
+      255,
+      62,
+      8
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 320
+    }
+   },
+   "id": "DragonGate",
+   "note": "Two stone dragons rear up and guard a burning pearl between their jaws; swim through under it.",
+   "zone": "Dragon's Deep",
+   "tris": 4140
+  },
+  "DragonStatue": {
+   "bboxMin": [
+    -11.3563,
+    -1.0,
+    -10.1669
+   ],
+   "bboxMax": [
+    11.3563,
+    37.3187,
+    10.1669
+   ],
+   "parts": {
+    "Jade": {
+     "color": [
+      74,
+      158,
+      122
+     ],
+     "material": "Marble",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": true,
+     "tris": 1136
+    },
+    "JadeLight": {
+     "color": [
+      150,
+      212,
+      160
+     ],
+     "material": "Marble",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 150
+    },
+    "Obsidian": {
+     "color": [
+      66,
+      48,
+      84
+     ],
+     "material": "Basalt",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 122
+    },
+    "Plinth": {
+     "color": [
+      134,
+      114,
+      138
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 108
+    },
+    "Gold": {
+     "color": [
+      255,
+      190,
+      52
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 844
+    },
+    "Wings": {
+     "color": [
+      206,
+      92,
+      52
+     ],
+     "material": "Marble",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 24
+    },
+    "GlowEyes": {
+     "color": [
+      255,
+      62,
+      8
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 48
+    }
+   },
+   "id": "DragonStatue",
+   "note": "An old jade dragon coiled round a pillar, wings open, guarding whoever comes near.",
+   "zone": "Dragon's Deep",
+   "tris": 2432
+  },
+  "DragonHoard": {
+   "bboxMin": [
+    -14.5012,
+    -0.6955,
+    -11.7329
+   ],
+   "bboxMax": [
+    14.3331,
+    11.5458,
+    12.1252
+   ],
+   "parts": {
+    "Gold": {
+     "color": [
+      240,
+      160,
+      34
+     ],
+     "material": "Foil",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 348
+    },
+    "Coins": {
+     "color": [
+      255,
+      206,
+      72
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 2670
+    },
+    "Wood": {
+     "color": [
+      142,
+      74,
+      46
+     ],
+     "material": "WoodPlanks",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 192
+    },
+    "Steel": {
+     "color": [
+      150,
+      162,
+      196
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 292
+    },
+    "GlowGems": {
+     "color": [
+      255,
+      16,
+      60
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 460
+    },
+    "GlowGemsTeal": {
+     "color": [
+      0,
+      220,
+      150
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 356
+    }
+   },
+   "id": "DragonHoard",
+   "note": "A hill of gold with a king's crown on top, chests, swords and glowing gems.",
+   "zone": "Dragon's Deep",
+   "tris": 4318
+  },
+  "ObsidianSpire": {
+   "bboxMin": [
+    -8.1628,
+    -1.9266,
+    -6.8218
+   ],
+   "bboxMax": [
+    8.646,
+    36.0897,
+    8.0816
+   ],
+   "parts": {
+    "Obsidian": {
+     "color": [
+      66,
+      48,
+      84
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 690
+    },
+    "ObsidianLight": {
+     "color": [
+      146,
+      106,
+      186
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 416
+    },
+    "GlowMagma": {
+     "color": [
+      255,
+      62,
+      8
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 564
+    },
+    "GlowHot": {
+     "color": [
+      255,
+      140,
+      10
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 240
+    },
+    "Rock": {
+     "color": [
+      84,
+      62,
+      74
+     ],
+     "material": "Basalt",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 162
+    }
+   },
+   "id": "ObsidianSpire",
+   "note": "Glassy obsidian blades that burst out of the floor like the claw of a dragon, molten along every edge.",
+   "zone": "Dragon's Deep",
+   "tris": 2072
+  },
+  "MagmaFall": {
+   "bboxMin": [
+    -13.2192,
+    -1.0,
+    -8.585
+   ],
+   "bboxMax": [
+    13.3664,
+    32.8696,
+    8.8568
+   ],
+   "parts": {
+    "Rock": {
+     "color": [
+      92,
+      70,
+      84
+     ],
+     "material": "Basalt",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 526
+    },
+    "RockLight": {
+     "color": [
+      146,
+      114,
+      126
+     ],
+     "material": "Basalt",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 306
+    },
+    "Head": {
+     "color": [
+      134,
+      114,
+      138
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 208
+    },
+    "Horns": {
+     "color": [
+      232,
+      206,
+      164
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 328
+    },
+    "GlowLava": {
+     "color": [
+      255,
+      62,
+      8
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 1236
+    },
+    "GlowHot": {
+     "color": [
+      255,
+      140,
+      10
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 820
+    },
+    "Crust": {
+     "color": [
+      46,
+      30,
+      38
+     ],
+     "material": "Basalt",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 126
+    }
+   },
+   "id": "MagmaFall",
+   "note": "A dragon's head carved out of the cliff spits a river of lava into a pool.",
+   "zone": "Dragon's Deep",
+   "tris": 3550
+  },
+  "DragonEggNest": {
+   "bboxMin": [
+    -9.262,
+    -1.1232,
+    -8.3382
+   ],
+   "bboxMax": [
+    8.6016,
+    8.6966,
+    8.7128
+   ],
+   "parts": {
+    "Nest": {
+     "color": [
+      84,
+      62,
+      74
+     ],
+     "material": "Basalt",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 466
+    },
+    "Splinters": {
+     "color": [
+      128,
+      104,
+      128
+     ],
+     "material": "Basalt",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 176
+    },
+    "EggJade": {
+     "color": [
+      46,
+      176,
+      124
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 256
+    },
+    "EggViolet": {
+     "color": [
+      132,
+      70,
+      210
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 256
+    },
+    "EggPearl": {
+     "color": [
+      244,
+      222,
+      196
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 256
+    },
+    "GlowCracks": {
+     "color": [
+      255,
+      62,
+      8
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 180
+    }
+   },
+   "id": "DragonEggNest",
+   "note": "Three huge dragon eggs about to hatch in a nest of obsidian splinters.",
+   "zone": "Dragon's Deep",
+   "tris": 1590
+  },
+  "ChainPillar": {
+   "bboxMin": [
+    -4.5947,
+    -1.0,
+    -4.9149
+   ],
+   "bboxMax": [
+    4.5432,
+    32.2,
+    4.5893
+   ],
+   "parts": {
+    "Stone": {
+     "color": [
+      196,
+      172,
+      178
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 536
+    },
+    "StoneDark": {
+     "color": [
+      104,
+      84,
+      108
+     ],
+     "material": "Slate",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 76
+    },
+    "Chain": {
+     "color": [
+      58,
+      52,
+      74
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 1680
+    },
+    "Gold": {
+     "color": [
+      255,
+      190,
+      52
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 218
+    },
+    "GlowMagma": {
+     "color": [
+      255,
+      62,
+      8
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 160
+    }
+   },
+   "id": "ChainPillar",
+   "note": "A broken pillar with a chain round it that once held something enormous.",
+   "zone": "Dragon's Deep",
+   "tris": 2670
+  },
+  "MagmaCrack": {
+   "bboxMin": [
+    -12.1246,
+    -0.3,
+    -7.3988
+   ],
+   "bboxMax": [
+    12.1748,
+    0.6189,
+    7.3335
+   ],
+   "parts": {
+    "GlowMagma": {
+     "color": [
+      255,
+      62,
+      8
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 256
+    },
+    "GlowHot": {
+     "color": [
+      255,
+      140,
+      10
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 256
+    },
+    "Crust": {
+     "color": [
+      66,
+      46,
+      56
+     ],
+     "material": "Basalt",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 596
+    },
+    "CrustLight": {
+     "color": [
+      112,
+      82,
+      92
+     ],
+     "material": "Basalt",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 250
+    }
+   },
+   "id": "MagmaCrack",
+   "note": "The floor has burst: black plates drift on glowing magma.",
+   "zone": "Dragon's Deep",
+   "tris": 1358
+  },
+  "BoneGiant": {
+   "bboxMin": [
+    -17.8103,
+    -1.3242,
+    -8.2896
+   ],
+   "bboxMax": [
+    18.2873,
+    15.6789,
+    8.6341
+   ],
+   "parts": {
+    "Bone": {
+     "color": [
+      236,
+      222,
+      190
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": true,
+     "tris": 2682
+    },
+    "BoneDark": {
+     "color": [
+      188,
+      158,
+      126
+     ],
+     "material": "Limestone",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": true,
+     "tris": 154
+    },
+    "Claws": {
+     "color": [
+      66,
+      48,
+      84
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 268
+    },
+    "Gold": {
+     "color": [
+      255,
+      190,
+      52
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 120
+    },
+    "Ash": {
+     "color": [
+      88,
+      58,
+      62
+     ],
+     "material": "Sand",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 324
+    },
+    "GlowEmbers": {
+     "color": [
+      255,
+      62,
+      8
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 280
+    }
+   },
+   "id": "BoneGiant",
+   "note": "A dragon as big as a ship died here: its ribs stand in the ash and one clawed hand still grips the floor.",
+   "zone": "Dragon's Deep",
+   "tris": 3828
+  }
+ }
+}

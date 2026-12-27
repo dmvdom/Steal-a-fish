@@ -8,6 +8,7 @@ local P, D = Util.P, Util.D
 local BigTank = require(script.Parent.BigTank)
 local Models = require(script.Parent.Models)
 local BaseKit = require(script.Parent.BaseKit)
+local SeaPlants = require(script.Parent.SeaPlants)
 
 local ACCENTS = {
 	Color3.fromRGB(60, 150, 255),
@@ -63,11 +64,14 @@ local function buildPlot(i: number, cx: number, parent: Folder)
 				P({ Name = "BaseTrim", Size = Vector3.new(8.4, 0.5, 8.4), Position = at(tx, 3.8, tz), Color = accent, Parent = tank })
 			end
 			P({ Name = "Sand", Size = Vector3.new(6.8, 0.5, 6.8), Position = at(tx, 4.25, tz), Color = Color3.fromRGB(240, 220, 170), Material = Enum.Material.Sand, Parent = tank })
-			P({ Name = "Glass", Size = Vector3.new(7.2, 6.4, 7.2), Position = at(tx, 7.3, tz), Color = Color3.fromRGB(140, 220, 255), Material = Enum.Material.Glass, Transparency = 0.55, CastShadow = false, Parent = tank })
+			-- plastic on purpose: Roblox draws nothing see-through behind the Glass material, so the
+			-- Bubble Egg (and the light leaking from every cracking egg) was invisible in its tank
+			P({ Name = "Glass", Size = Vector3.new(7.2, 6.4, 7.2), Position = at(tx, 7.3, tz), Color = Color3.fromRGB(140, 220, 255), Material = Enum.Material.SmoothPlastic, Transparency = 0.78, CastShadow = false, Parent = tank })
 			P({ Name = "Rim", Size = Vector3.new(7.8, 0.5, 7.8), Position = at(tx, 10.7, tz), Color = accent, Parent = tank })
 			D({ Name = "Pebble", Size = Vector3.new(1, 0.8, 1), Position = at(tx - 2, 4.8, tz - 2), Color = Color3.fromRGB(150, 140, 160), Parent = tank })
 			D({ Name = "Pebble", Size = Vector3.new(0.8, 0.6, 0.8), Position = at(tx + 2.2, 4.7, tz + 1.8), Color = Color3.fromRGB(255, 150, 120), Parent = tank })
-			for s = 0, 2 do
+			local weed = SeaPlants.grassPart("Weed", CFrame.new(at(tx - side * 2.4, 4.45, tz + 2.4)) * CFrame.Angles(0, n * 1.1, 0), Vector3.new(1.5, 2.6, 1.5), n, tank)
+			for s = 0, if weed then -1 else 2 do
 				D({ Name = "Weed", Size = Vector3.new(0.5, 0.9, 0.5), Position = at(tx - side * 2.6 + (s % 2) * 0.25, 5 + s * 0.9, tz + 2.6), Color = Color3.fromRGB(60, 170 + s * 15, 80), Parent = tank })
 			end
 			P({ Name = "Anchor", Size = Vector3.new(1, 1, 1), Position = at(tx, 7.2, tz), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, Parent = tank })

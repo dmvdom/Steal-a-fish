@@ -1,0 +1,638 @@
+{
+ "version": 1,
+ "models": {
+  "RivetGarage": {
+   "bboxMin": [
+    -8.343,
+    -0.0012,
+    -4.94
+   ],
+   "bboxMax": [
+    8.1441,
+    14.774,
+    4.7435
+   ],
+   "parts": {
+    "Floor": {
+     "color": [
+      196,
+      146,
+      96
+     ],
+     "material": "WoodPlanks",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 84,
+     "size": [
+      12.7,
+      0.35,
+      6.95
+     ],
+     "center": [
+      0.0,
+      0.175,
+      0.0
+     ]
+    },
+    "Posts": {
+     "color": [
+      122,
+      82,
+      54
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "PreciseConvexDecomposition",
+     "smooth": false,
+     "tris": 160,
+     "size": [
+      12.78,
+      9.45,
+      6.88
+     ],
+     "center": [
+      0.0,
+      5.075,
+      0.05
+     ]
+    },
+    "Frame": {
+     "color": [
+      122,
+      82,
+      54
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 612,
+     "size": [
+      16.487,
+      11.852,
+      7.62
+     ],
+     "center": [
+      -0.099,
+      5.926,
+      -0.3
+     ]
+    },
+    "Wall": {
+     "color": [
+      176,
+      122,
+      80
+     ],
+     "material": "WoodPlanks",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 72,
+     "size": [
+      12.0,
+      9.4,
+      0.24
+     ],
+     "center": [
+      0.0,
+      5.05,
+      3.26
+     ]
+    },
+    "Counter": {
+     "color": [
+      34,
+      150,
+      148
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 36,
+     "size": [
+      11.36,
+      2.55,
+      1.36
+     ],
+     "center": [
+      0.0,
+      1.625,
+      -1.98
+     ]
+    },
+    "CounterTop": {
+     "color": [
+      226,
+      178,
+      120
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "PreciseConvexDecomposition",
+     "smooth": false,
+     "tris": 88,
+     "size": [
+      11.6,
+      0.3,
+      4.9
+     ],
+     "center": [
+      -0.05,
+      3.05,
+      -0.23
+     ]
+    },
+    "LightWood": {
+     "color": [
+      226,
+      178,
+      120
+     ],
+     "material": "WoodPlanks",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 116,
+     "size": [
+      13.774,
+      13.12,
+      5.65
+     ],
+     "center": [
+      -1.387,
+      6.56,
+      0.975
+     ]
+    },
+    "Pegboard": {
+     "color": [
+      246,
+      224,
+      184
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 12,
+     "size": [
+      10.7,
+      4.5,
+      0.1
+     ],
+     "center": [
+      0.0,
+      5.75,
+      3.1
+     ]
+    },
+    "AwningTeal": {
+     "color": [
+      40,
+      180,
+      175
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 200,
+     "size": [
+      13.4,
+      1.93,
+      8.06
+     ],
+     "center": [
+      0.0,
+      9.205,
+      -0.18
+     ]
+    },
+    "AwningCream": {
+     "color": [
+      252,
+      240,
+      216
+     ],
+     "material": "Fabric",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 160,
+     "size": [
+      10.422,
+      1.93,
+      8.06
+     ],
+     "center": [
+      0.0,
+      9.205,
+      -0.18
+     ]
+    },
+    "SignFrame": {
+     "color": [
+      150,
+      100,
+      62
+     ],
+     "material": "Wood",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 60,
+     "size": [
+      8.0,
+      2.52,
+      0.51
+     ],
+     "center": [
+      0.0,
+      10.2,
+      -4.295
+     ]
+    },
+    "SignBoard": {
+     "color": [
+      24,
+      34,
+      66
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 12,
+     "size": [
+      7.4,
+      2.0,
+      0.2
+     ],
+     "center": [
+      0.0,
+      10.2,
+      -4.32
+     ]
+    },
+    "Hull": {
+     "color": [
+      40,
+      180,
+      175
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 376,
+     "size": [
+      11.781,
+      10.641,
+      8.56
+     ],
+     "center": [
+      -0.609,
+      8.549,
+      -0.47
+     ]
+    },
+    "Cream": {
+     "color": [
+      250,
+      236,
+      210
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 512,
+     "size": [
+      13.655,
+      13.842,
+      9.634
+     ],
+     "center": [
+      1.037,
+      7.209,
+      -0.123
+     ]
+    },
+    "Coral": {
+     "color": [
+      255,
+      112,
+      100
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 856,
+     "size": [
+      13.662,
+      13.3,
+      8.79
+     ],
+     "center": [
+      -1.151,
+      7.15,
+      0.275
+     ]
+    },
+    "Brass": {
+     "color": [
+      240,
+      180,
+      60
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 412,
+     "size": [
+      13.469,
+      11.614,
+      9.334
+     ],
+     "center": [
+      1.164,
+      6.177,
+      0.077
+     ]
+    },
+    "Propeller": {
+     "color": [
+      250,
+      190,
+      66
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 124,
+     "size": [
+      2.64,
+      2.64,
+      0.6
+     ],
+     "center": [
+      5.3,
+      10.72,
+      -3.5
+     ]
+    },
+    "Steel": {
+     "color": [
+      192,
+      200,
+      210
+     ],
+     "material": "Metal",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 964,
+     "size": [
+      14.144,
+      12.302,
+      8.26
+     ],
+     "center": [
+      0.604,
+      6.909,
+      0.56
+     ]
+    },
+    "Dark": {
+     "color": [
+      44,
+      46,
+      56
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 490,
+     "size": [
+      15.751,
+      10.602,
+      9.01
+     ],
+     "center": [
+      -0.108,
+      7.755,
+      0.085
+     ]
+    },
+    "Tyres": {
+     "color": [
+      52,
+      54,
+      64
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": true,
+     "fidelity": "Default",
+     "smooth": false,
+     "tris": 240,
+     "size": [
+      1.984,
+      1.401,
+      1.915
+     ],
+     "center": [
+      -7.29,
+      0.699,
+      -1.679
+     ]
+    },
+    "EyeWhite": {
+     "color": [
+      252,
+      252,
+      248
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 468,
+     "size": [
+      13.128,
+      12.537,
+      7.642
+     ],
+     "center": [
+      -1.478,
+      6.952,
+      0.176
+     ]
+    },
+    "Sun": {
+     "color": [
+      255,
+      204,
+      64
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 236,
+     "size": [
+      15.505,
+      6.268,
+      6.438
+     ],
+     "center": [
+      0.085,
+      4.346,
+      -0.059
+     ]
+    },
+    "Blue": {
+     "color": [
+      66,
+      130,
+      226
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 304,
+     "size": [
+      9.999,
+      14.449,
+      6.272
+     ],
+     "center": [
+      -0.398,
+      7.549,
+      -0.204
+     ]
+    },
+    "Violet": {
+     "color": [
+      150,
+      96,
+      226
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 136,
+     "size": [
+      13.553,
+      3.173,
+      3.882
+     ],
+     "center": [
+      -1.352,
+      2.634,
+      -0.261
+     ]
+    },
+    "GlowLamps": {
+     "color": [
+      255,
+      214,
+      130
+     ],
+     "material": "Neon",
+     "transparency": 0.0,
+     "collide": false,
+     "fidelity": "Box",
+     "smooth": false,
+     "tris": 240,
+     "size": [
+      13.504,
+      1.278,
+      2.33
+     ],
+     "center": [
+      0.0,
+      7.955,
+      -3.325
+     ]
+    }
+   },
+   "id": "RivetGarage",
+   "note": "Rivet's Boat Garage: boat-customization stand with a teal boat on its striped roof",
+   "kind": "stand",
+   "front": "-Z",
+   "spots": {
+    "Rivet": [
+     0.0,
+     0.35,
+     1.15
+    ],
+    "Sign": [
+     0.0,
+     10.2,
+     -4.32
+    ],
+    "Prompt": [
+     0,
+     4,
+     -3.6
+    ]
+   },
+   "sign": {
+    "part": "SignBoard",
+    "center": [
+     0.0,
+     10.2,
+     -4.32
+    ],
+    "size": [
+     7.4,
+     2.0,
+     0.2
+    ]
+   },
+   "glow": {
+    "parts": [
+     "GlowLamps"
+    ],
+    "color": [
+     255,
+     214,
+     130
+    ]
+   }
+  }
+ }
+}

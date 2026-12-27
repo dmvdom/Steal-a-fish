@@ -1,8 +1,8 @@
 -- Old Barnacle's shop panel: opened by talking to the fisherman in Shell Square (his prompt has
 -- Opens = "Fisherman"; Map/FishermanStall). Two tabs:
 --   Swimming Gear: boat speed pieces (shared/SwimGear) -> Remotes.GearShop ("buy"/"equip", id)
---   Decorations:   boat skins + Big Tank skins -> the existing "BoatSkin" / "TankSkin" requests
--- The server checks every buy (GearShop.server, BoatService.skin, TankSkinService.buy).
+--   Tank Skins:    looks for the Big Tank -> the existing "TankSkin" requests
+-- The server checks every buy (GearShop.server, TankSkinService.buy).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ProximityPromptService = game:GetService("ProximityPromptService")
@@ -24,13 +24,13 @@ local CASH_C, GEM_C, GREY, GEAR_C = rgb(110, 225, 140), rgb(60, 180, 255), rgb(1
 local gearRemote = Store.Remotes:WaitForChild("GearShop")
 
 local gui = Ui.new("ScreenGui", { Name = "FishermanShop", ResetOnSpawn = false, DisplayOrder = 6, Parent = Players.LocalPlayer:WaitForChild("PlayerGui") })
-local win = Ui.window(gui, { name = "FishermanShop", title = "Old Barnacle's Tackle", subtitle = "Ahoy! Faster boats and fancy looks", accent = rgb(235, 85, 75), glyph = "🎣", size = Vector2.new(780, 520) })
+local win = Ui.window(gui, { name = "FishermanShop", title = "Old Barnacle's Tackle", subtitle = "Ahoy! Faster boats and fancy tanks", accent = rgb(235, 85, 75), glyph = "🎣", size = Vector2.new(780, 520) })
 
 local tab = "gear"
 local refresh: (any) -> ()
 local tabs = Ui.tabs(win.body, { Size = UDim2.new(1, 0, 0, 50) }, {
 	{ "gear", "🏊", "Swimming Gear", GEAR_C },
-	{ "decor", "🎨", "Decorations", rgb(200, 120, 255) },
+	{ "decor", "🐠", "Tank Skins", rgb(200, 120, 255) },
 }, function(id)
 	tab = id
 	if Store.state then
@@ -96,17 +96,8 @@ end
 local note = Ui.label({ LayoutOrder = 99, Size = UDim2.new(1, 0, 0, 22), Text = "Seashell gear takes Seashells you found or earned, not bought ones.", TextColor3 = T.SAND, Parent = gearList })
 note.TextXAlignment = Enum.TextXAlignment.Left
 
--- Decorations rows: boat skins then Big Tank skins (the same items as the Shop's Decor tab)
-local boatRows, tankRows = {}, {}
-section(decorList, 0, "⛵  Boat paint")
-for i, id in Config.BoatSkins.Order do
-	local def = Config.BoatSkins.Defs[id]
-	if def and (def.price or id == Config.BoatSkins.DEFAULT) then
-		boatRows[id] = row(decorList, i, "⛵", def.name, def.desc or "Paint for your boat (looks only)", rgb(90, 200, 255), function()
-			Store.request("BoatSkin", "buy", id)
-		end)
-	end
-end
+-- Tank Skins rows (the same items as the Shop's Decor tab; boat paint is Rivet's: CaptainLocker)
+local tankRows = {}
 section(decorList, 50, "🐠  Big Tank skins")
 for i, id in Config.TankSkins.Order do
 	local price = Config.TankSkins.Prices[id]
@@ -139,18 +130,6 @@ refresh = function(state)
 			local text, color = priceText(def.price)
 			setButton(r, text, color, canPay(state, def.price, true))
 			r.info.Text = def.desc
-		end
-	end
-	for id, r in boatRows do
-		local def = Config.BoatSkins.Defs[id]
-		local owned = id == Config.BoatSkins.DEFAULT or (state.boatSkinsOwned and state.boatSkinsOwned[id])
-		if (state.boatSkin or Config.BoatSkins.DEFAULT) == id then
-			setButton(r, "On your boat", CASH_C, false)
-		elseif owned then
-			setButton(r, "Put on", CASH_C, true)
-		else
-			local text, color = priceText(def.price)
-			setButton(r, text, color, canPay(state, def.price))
 		end
 	end
 	for id, r in tankRows do

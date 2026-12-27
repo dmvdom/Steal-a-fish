@@ -25,7 +25,9 @@ require(script.Lobby) -- Shell Square: fountain egg spin + odds wall pictures (m
 require(script.BossMob) -- boss box-mobs over the greybox bodies, the dark trench (mini-games chat)
 require(script.PassShop) -- Lagoon Store: passes, gem packs, emotes, radio, fireworks (store chat)
 require(script.HatchPanel) -- Speed up / Hatch now with Seashells + hatchery tiers
+require(script.EggLife) -- hatchery eggs breathe, kick, leak light and hop when ready
 require(script.Sky) -- living sky: day cycle, aurora, glowing sea, lamps
+require(script.ShopTips) -- how-it-works cards at the shops, shop tour
 require(script.World)
 require(script.Boats) -- sail your boat, GRAB with the claw (boats chat)
 require(script.Reefs) -- swaying reefs, pulsing glow, box-mob fish schools (Living reefs chat)
@@ -39,4 +41,7 @@ require(script.Moments) -- grab / wake / chase / escape / caught moments, cash a
 require(script.Keybinds) -- on-screen keybind list, ⌨ button / K to toggle
 require(script.Settings) -- settings window: sound, calm mode, keybind list, tips
 require(script.Ambience) -- palms sway, signs bob, fountain spray, gulls, buoys, jumping fish (lively world chat)
+require(script.LostSeaFx) -- The Lost Dimension: spores, snow, wisps, embers, lightning, planets, and its portal's progress sign
+require(script.MysticPortal) -- the dragon gate: galaxy whirlpool, rune tablets that light up zone by zone, rings, mist
+require(script.Dimension) -- The Lost Dimension: the gate opens (cutscene + gift), the arrival flight
 require(script.DressingFx) -- flags, hammocks, lighthouse beam, campfire, bulbs (world dressing)

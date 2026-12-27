@@ -265,8 +265,12 @@ local function areaMood(): (string?, boolean) -- mood, true = in the sea
 	local index = Config.biomeAtZ(pos.Z)
 	if world == 2 then
 		return "world2", index ~= nil
-	elseif world >= 3 then
+	elseif world == 3 then
 		return "world3", index ~= nil
+	elseif world == 4 then
+		-- the beach to the drowned city, then the haunted, stormy deep
+		local b: any = index and Config.Biomes[index]
+		return if b and b.indexInWorld >= 5 then "world4Deep" else "world4", index ~= nil
 	end
 	local biome: any = index and Config.Biomes[index]
 	if not biome then
