@@ -51,6 +51,7 @@ local gamesButton = Ui.button({
 	Text = "",
 	Parent = gamesHolder,
 }, Color3.fromRGB(255, 90, 140), function()
+	Ui.closeWindows()
 	Store.request("MiniGames")
 end)
 Ui.menuIcon(gamesButton, "🎮", "Mini-Games")
@@ -58,6 +59,7 @@ local UserInputService = game:GetService("UserInputService")
 UserInputService.InputBegan:Connect(function(input, processed)
 	if not processed and input.KeyCode == Enum.KeyCode.G and not player:GetAttribute("InTitle") then
 		Ui.pop(gamesButton)
+		Ui.closeWindows()
 		Store.request("MiniGames")
 	end
 end)

@@ -5,6 +5,8 @@ local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 
 local RANGE = 250
+local MAST_FADE = 0.7
+local player = game:GetService("Players").LocalPlayer
 type Swing = { weld: Weld, home: CFrame, slot: string, side: number }
 type Rig = { list: { Swing }, seen: { [Instance]: boolean }, root: BasePart?, phase: number }
 local rigs: { [Instance]: Rig } = {}
@@ -20,6 +22,18 @@ local function fill(folder: Instance, rig: Rig)
 		if weld and not rig.seen[weld] then
 			rig.seen[weld] = true
 			table.insert(rig.list, { weld = weld, home = weld.C0, slot = m:GetAttribute("Slot") or "", side = m:GetAttribute("Side") or 0 })
+		end
+	end
+	-- your own mast stands between you and the camera: see-through for you, solid for everybody else
+	if folder.Parent and folder.Parent:GetAttribute("Owner") == player.UserId then
+		for _, m in folder:GetChildren() do
+			if m:GetAttribute("Slot") == "Mast" then
+				for _, p in m:GetDescendants() do
+					if p:IsA("BasePart") then
+						p.LocalTransparencyModifier = MAST_FADE
+					end
+				end
+			end
 		end
 	end
 	for i = #rig.list, 1, -1 do -- pieces that streamed out again

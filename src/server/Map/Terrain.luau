@@ -321,6 +321,27 @@ return function(map: Folder)
 	for _, w in Config.Worlds do
 		P({ Name = "Wall", Size = Vector3.new(2 * HALF, 260, 4), Position = Vector3.new(0, -20, w.zBottom - 2), Transparency = 1, Parent = bounds })
 	end
+	-- a rock cliff behind the last area of the first three oceans, so you don't see sky and the next
+	-- ocean's beach there. It stops just under the surface. (The Lost Dimension fades into space.)
+	local cliffs = Util.folder("Cliffs", map)
+	local crng = Random.new(77)
+	for wi = 1, 3 do
+		local w = Config.Worlds[wi]
+		local last
+		for _, b in Config.Biomes do
+			if b.world == wi and (not last or b.zEnd < last.zEnd) then
+				last = b
+			end
+		end
+		local bottom, top = last.floorY - 6, Config.WATER_Y - 0.6
+		local function column(x: number, wide: number, high: number, front: number)
+			Util.D({ Name = "Cliff", Size = Vector3.new(wide, high, 16), Position = Vector3.new(x, bottom + high / 2, front - 8), Color = last.floor:Lerp(Color3.new(0, 0, 0), crng:NextNumber(0.35, 0.6)), Material = Enum.Material.Slate, CastShadow = false, Parent = cliffs })
+		end
+		for x = -W / 2, W / 2, 48 do
+			column(x, 60, top - bottom, w.zBottom - 6 - crng:NextNumber(0, 9)) -- the solid back row
+			column(x + crng:NextNumber(-14, 14), crng:NextNumber(26, 40), (top - bottom) * crng:NextNumber(0.3, 0.75), w.zBottom - crng:NextNumber(0, 5)) -- broken ledges in front
+		end
+	end
 	P({ Name = "Wall", Size = Vector3.new(2 * HALF, 120, 4), Position = Vector3.new(0, 40, 268), Transparency = 1, Parent = bounds })
 
 	-- (The mini-games live on the Mini-Game Island: Map/MiniGameIsland.luau, built at runtime.)
