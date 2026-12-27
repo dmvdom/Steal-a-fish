@@ -163,7 +163,25 @@ local function finishLine(s: any): any
 	return arch
 end
 
+-- the cup behind the finish line floats and turns (it is part of the map, so there is only ever one)
+local function floatCup(fx: any)
+	local map = workspace:FindFirstChild("Map")
+	local island = map and map:FindFirstChild("MiniGameIsland")
+	local course = island and island:FindFirstChild("RaceCourse")
+	if not course then
+		return
+	end
+	fx.tick(function(_, t)
+		local cup = course:FindFirstChild("FinishCup")
+		if cup then
+			cup:PivotTo(race.cf(467, 0, 31.4 + 0.5 * math.sin(t * 2)) * CFrame.Angles(0, t * 1.6, 0))
+		end
+		return false
+	end)
+end
+
 function Act.intro(s: any)
+	floatCup(s)
 	-- 1. the whole course in one breath
 	s.speedLines(0.7, 2.2)
 	s.sound("whoosh", 0.8, 0.9)
@@ -187,8 +205,6 @@ function Act.intro(s: any)
 		return
 	end
 	-- 2. the goal
-	local cup = sized(s, "Champion Cup", race.cf(466, 0, 31), "Y", 7)
-	cup.spin(90)
 	s.cam(1, { from = race.at(416, -9, 37), to = race.at(429, 5, 40), look = race.at(460, 0, 39), fov = 62, fovTo = 54, ease = "out" })
 	s.fireworks(race.at(468, 0, 44), { GOLD, CYAN, RED }, 3)
 	s.impact(race.at(race.finishD, 0, 30), { size = 1.2, color = GOLD, sound = "fanfare" })
@@ -244,7 +260,133 @@ function Act.short(s: any)
 	s.beat(1.5)
 end
 
+-- It got you: it rears up, snaps shut, swings you over the edge and drags you down into the sea.
+-- info = { pos = where you stood, seconds }
+function Act.caught(s: any, info: any)
+	local rel = race.origin:PointToObjectSpace(info.pos)
+	local d, x, y = -rel.Z, rel.X, rel.Y
+	local side = if x < 0 then -1 else 1
+	local bite, dive, bottom = 0.75, 1.95, 3.5
+	-- its way: { time, d, x, y }
+	local keys = {
+		{ -1.4, d - 34, side * 40, race.seaY - 14 },
+		{ -0.8, d - 26, side * 32, race.seaY - 2 },
+		{ 0, d - 17, x + side * 9, y + 9 },
+		{ 0.5, d - 12, x + side * 2, y + 12 },
+		{ bite, d, x, y + 0.5 },
+		{ 1.25, d + 6, x + side * 12, y + 13 },
+		{ 1.6, d + 9, side * 32, y + 9 },
+		{ dive, d + 11, side * 40, race.seaY },
+		{ 2.5, d + 16, side * 42, race.seaY - 7 },
+		{ bottom, d + 34, side * 34, race.seaY - 9 },
+		{ 4.6, d + 60, side * 30, race.seaY - 9 },
+	}
+	-- points along it (smooth), with the length and the time at each
+	local at: { Vector3 }, long: { number }, when: { number } = {}, {}, {}
+	local STEPS = 14
+	for i = 1, #keys - 1 do
+		local a, b, c, e = keys[math.max(i - 1, 1)], keys[i], keys[i + 1], keys[math.min(i + 2, #keys)]
+		for j = 0, STEPS - 1 do
+			local u = j / STEPS
+			local function mix(n: number): number
+				return 0.5 * (2 * b[n] + (c[n] - a[n]) * u + (2 * a[n] - 5 * b[n] + 4 * c[n] - e[n]) * u * u + (3 * b[n] - a[n] - 3 * c[n] + e[n]) * u * u * u)
+			end
+			local p = race.at(mix(2), mix(3), mix(4))
+			table.insert(at, p)
+			table.insert(when, b[1] + (c[1] - b[1]) * u)
+			table.insert(long, if #long == 0 then 0 else long[#long] + (p - at[#at - 1]).Magnitude)
+		end
+	end
+	local function find(list: { number }, v: number): (number, number)
+		for i = 2, #list do
+			if v <= list[i] then
+				return i - 1, math.clamp((v - list[i - 1]) / math.max(list[i] - list[i - 1], 1e-3), 0, 1)
+			end
+		end
+		return #list - 1, 1
+	end
+	local function lengthAt(t: number): number
+		local i, k = find(when, t)
+		return long[i] + (long[i + 1] - long[i]) * k
+	end
+	local function pointAt(l: number): Vector3
+		if l <= 0 then -- the tail is still deep down
+			return at[1] + V(0, l, 0)
+		end
+		local i, k = find(long, l)
+		return at[i]:Lerp(at[i + 1], k)
+	end
+	local SIZE = 1.2
+	local MOUTH = 13.5 * SIZE -- from the middle of the head to its front teeth
+	local snake = serpent(s, SIZE)
+	local nose = pointAt(0)
+	local char = s.me and s.me.char
+	s.tick(function(_, t)
+		local l = lengthAt(t)
+		-- the path is the way of its mouth; the stiff head sticks out behind that, then the body follows
+		nose = pointAt(l)
+		local aim = (nose - pointAt(l - MOUTH - 6)).Unit
+		snake.jaw(if t < bite - 0.1 then math.clamp((t - 0.1) / 0.35, 0, 1) else 0.2)
+		snake.draw(function(behind)
+			local stiff = nose - aim * (MOUTH + behind)
+			return stiff:Lerp(pointAt(l - MOUTH - behind), math.clamp((behind - 6) / 14, 0, 1))
+		end)
+		if char and char.Parent and t >= bite then
+			-- you, crossways between its front teeth
+			char:PivotTo(CFrame.lookAt(nose, nose + aim) * CFrame.new(0, -1.1, 2.6) * CFrame.Angles(math.rad(10) * math.sin(t * 17), math.rad(90), math.rad(90)))
+		end
+		return false
+	end)
+	local function head(): Vector3
+		return nose
+	end
+	-- 1. it stands over you
+	s.mood("deep", 0.2)
+	s.sound("roar", 1)
+	s.shake(0.4, 0.6)
+	s.vignette(RED, 0.7, 1.2)
+	s.cam(bite, { from = race.at(d + 15, x - side * 7, y + 0.5), to = race.at(d + 12, x - side * 5, y), look = info.pos + V(0, 4, 0), lookTo = info.pos + V(0, 5, 0), fov = 74, fovTo = 60, roll = 5, rollTo = -4, ease = "in" })
+	if not s.beat(bite) then
+		return
+	end
+	-- 2. SNAP, and up
+	s.impact(info.pos, { size = 1.8, color = RED, frame = true, sound = "chomp" })
+	s.freeze(0.1)
+	s.kick(-12, 0.5)
+	s.cam(dive - bite, { from = race.at(d + 25, x - side * 12, y + 8), to = race.at(d + 36, side * 10, y + 8), look = head, fov = 66, fovTo = 58, roll = -4, rollTo = 6, ease = "out" })
+	s.speedLines(0.6, 0.9)
+	s.sound("whoosh", 0.8, 0.8)
+	if not s.beat(dive - bite) then
+		return
+	end
+	-- 3. into the water
+	local hole = race.at(d + 11, side * 40, race.seaY + 0.4)
+	s.impact(hole, { size = 2.2, color = CYAN, sound = "splash", debris = 26 })
+	s.burst(hole, WHITE, 24)
+	s.column(hole, CYAN, 34, 0.9)
+	s.after(0.14, function()
+		s.ring(hole, 24, WHITE, 0.8)
+	end)
+	s.title("DRAGGED UNDER!", "You're out of the race!", RED)
+	if not s.beat(0.45) then
+		return
+	end
+	-- 4. down there with it, until it is dark
+	s.sound("gulp", 0.8, 0.7)
+	s.vignette(rgb(10, 40, 90), 0.9, 2)
+	s.cam(1.6, { from = race.at(d + 46, side * 24, race.seaY - 4), to = race.at(d + 62, side * 18, race.seaY - 6), look = head, fov = 70, fovTo = 56, roll = 3, rollTo = -3, ease = "out" })
+	for i = 1, 5 do
+		s.after(i * 0.2, function()
+			s.burst(nose + V(0, 1.5, 0), rgb(190, 240, 255), 5)
+		end)
+	end
+	s.beat(0.75)
+	s.black(1, 0.45)
+	s.beat(s.left())
+end
+
 function Act.finale(s: any, info: any)
+	floatCup(s)
 	local one = nil
 	for _, p in s.players do
 		if p.player.UserId == info.winner then
@@ -264,7 +406,7 @@ function Act.finale(s: any, info: any)
 			return false
 		end)
 		s.cam(2.4, { from = race.at(425, -24, 52), to = race.at(432, -14, 59), look = lh, fov = 62, fovTo = 52, ease = "out" })
-		s.title("THE CURRENT WINS!", "So close! Try again", CYAN)
+		s.title(if info.reason == "The serpent got everyone!" then "THE SERPENT WINS!" else "THE CURRENT WINS!", "So close! Try again", CYAN)
 		s.sound("roar", 0.5)
 		s.beat(2.4)
 		return
@@ -323,6 +465,7 @@ Act.events = {
 	-- the rings pop up at GO
 	boostrings = function(fx: any, info: any)
 		local st = stateOf(fx)
+		floatCup(fx)
 		for i, pos in info.list do
 			if st.rings[i] then
 				continue
@@ -410,12 +553,13 @@ Act.events = {
 		fx.impact(info.pos, { size = 1.6, color = CYAN, sound = "splash" })
 	end,
 	serpentbite = function(fx: any, info: any)
-		stateOf(fx).bite = os.clock()
+		local st = stateOf(fx)
+		st.bite = os.clock()
 		if isMe(fx, info.id) then
-			back(fx, info.pos, "GULP! The serpent spat you back", RED, "gulp")
+			st.dip = 70 -- (the scene has its own serpent: Act.caught)
 		else
 			fx.impact(info.pos, { size = 1.2, color = CYAN, sound = "chomp" })
-			fx.float(info.pos, info.name .. " got caught!", RED)
+			fx.float(info.pos, info.name .. " was dragged under!", RED)
 		end
 	end,
 	lead = function(fx: any, info: any)

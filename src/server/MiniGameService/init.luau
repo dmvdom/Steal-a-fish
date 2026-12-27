@@ -241,7 +241,8 @@ function Round:respawn(p: Player, cf: CFrame)
 end
 
 -- Out of this round (lost / fell): kept in the results, sent back to the lobby.
-function Round:eliminate(p: Player, text: string?)
+-- `after` = seconds until they are back there.
+function Round:eliminate(p: Player, text: string?, after: number?)
 	if not self.active[p] then
 		return
 	end
@@ -251,7 +252,7 @@ function Round:eliminate(p: Player, text: string?)
 		Net.notify(p, text, Color3.fromRGB(255, 120, 110), "big")
 	end
 	Net.MiniGame:FireClient(p, "out", { g = self.id })
-	task.delay(1.2, function()
+	task.delay(after or 1.2, function()
 		if p.Parent and not self.ended and not self.left[p] then
 			Powerups.emote(p, nil)
 			teleport(p, self.zone.exit * CFrame.new(rng:NextNumber(-8, 8), 0, rng:NextNumber(-3, 3)))

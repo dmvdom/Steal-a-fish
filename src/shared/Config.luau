@@ -1162,7 +1162,7 @@ Config.MiniGames = {
 		Pearl = { name = "Keep the Pearl", duration = 60, goal = "Hold the pearl! Tag the holder or a crab to steal it." },
 		Treasure = { name = "Treasure Rush", duration = 60, goal = "Grab coins (1), gems (3) and chests (10)!" },
 		Tiles = { name = "Jelly Drop", duration = 90, goal = "Tiles fall when you step on them. Don't fall!" },
-		Race = { name = "Current Run", duration = 120, goal = "Race to the finish! Checkpoints save you." },
+		Race = { name = "Current Run", duration = 120, goal = "Race to the finish! Don't let the serpent catch you!" },
 		Boss = { name = "Boss Lagoon", duration = 180, goal = "Dodge its slams, then hit the glowing weak spot together!" },
 	},
 	-- Co-op bosses in the Boss Lagoon: one surfaces every `interval` seconds (first after `first`),

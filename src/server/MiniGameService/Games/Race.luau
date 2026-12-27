@@ -3,8 +3,9 @@
 -- ramp) up to a whirlpool spinner, giant clams that snap shut, jellies in the kelp, a crosscurrent
 -- beam and a ramp jump to the finish. Falling, a jelly sting or a shut clam sends you back to your
 -- last checkpoint. Finish under par for gold.
---   * CURRENT SERPENT: swims up the course behind the last racer. It only catches people who stop
---     between checkpoints: a catch sends you to your checkpoint (never out), then it drops well back again.
+--   * CURRENT SERPENT: creeps up the course behind the last racer for as long as the clock runs. If it
+--     catches you between checkpoints it drags you into the sea: you are out of the race. Then it drops
+--     well back again.
 --   * Boost Rings: run through one for a burst of speed.
 --   * Your best time on this server is remembered: beat it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -25,14 +26,18 @@ local BOOST_AGAIN = 5 -- seconds until the same ring works for you again
 -- rings you run through: d, x, floor height. None right before a hop: the burst is over by then.
 local BOOST_RINGS = { { 34, 0, 0 }, { 154, -2, 0 }, { 181, 0, 18 }, { 322, 0, 18 }, { 441, 0, 21 } }
 local RING_RADIUS = 5
-local SERPENT_WAIT = 14 -- seconds before it shows up
+local SERPENT_WAIT = 3 -- seconds before it shows up
 local SERPENT_START = -55 -- where (d) it starts
-local SERPENT_FAST, SERPENT_SLOW = 9, 3.6 -- studs/s: far behind / close behind the last racer
-local SERPENT_NEAR = 55 -- "close"
+-- It never stops coming while the clock runs: studs/s when it is this far behind the last racer. Close
+-- behind you it creeps, and it creeps faster as the time runs out.
+local SERPENT_PACE = { { 100, 24 }, { 55, 12 } }
+local SERPENT_CREEP, SERPENT_HURRY = 4.5, 3
+local SERPENT_WATCH = 11 -- near a checkpoint it waits this close behind you, jaws open
 local SERPENT_GAP = 50 -- it drops back this far behind you after a catch, a fall or a sting
 local SERPENT_REACH = 7 -- it catches you this far ahead of its nose
 local SERPENT_SAFE = 14 -- nobody is caught this close to their checkpoint
 local SINK_TIME = 0.75 -- seconds in the water before you are back at your checkpoint
+local CATCH_TIME = 4 -- seconds of the scene where it drags you under (client/MiniActs/Race.caught)
 local SERPENT_REST = 8 -- seconds it stays harmless after a catch
 local best: { [number]: number } = {} -- best time by user id, this server
 
@@ -61,13 +66,13 @@ local function clamFolder(): Folder?
 	return course and course:FindFirstChild("Clams") :: Folder?
 end
 
--- top shells by clam index
-local function clamTops(): { [number]: BasePart }
+-- top shells (or another part) by clam index
+local function clamTops(name: string?): { [number]: BasePart }
 	local tops = {}
 	local folder = clamFolder()
 	if folder then
 		for _, part in folder:GetChildren() do
-			if part.Name == "ClamTop" then
+			if part.Name == (name or "ClamTop") then
 				tops[part:GetAttribute("Index")] = part
 			end
 		end
@@ -83,8 +88,9 @@ local function clamState(c, t: number): string
 	return if u >= shutFrom then "shut" elseif u >= warnFrom then "warn" else "open"
 end
 
-local OPENNESS = { open = 1, warn = 0.35, shut = 0 }
-local MOVE_TIME = { open = 0.4, warn = race.clamWarn, shut = 0.1 }
+local OPENNESS = { open = 1, warn = 0.6, shut = 0 }
+local MOVE_TIME = { open = 0.6, warn = race.clamWarn, shut = race.clamSnap }
+local CLAM_GLOW = { open = Color3.fromRGB(255, 225, 240), warn = Color3.fromRGB(255, 120, 90), shut = Color3.fromRGB(255, 70, 70) } -- the inside turns red in time
 
 function Race.prepare(round)
 	-- the opening flight and the photo finish look at the far end: have it there in time
@@ -101,12 +107,15 @@ function Race.prepare(round)
 end
 
 function Race.run(round)
-	local tops = clamTops()
+	local tops, inners = clamTops(), clamTops("ClamInner")
 	local shown: { [number]: string } = {}
+	local shutAt: { [number]: number } = {}
 	local progress: { [Player]: number } = {}
 	local checkpoint: { [Player]: number } = {}
 	local finished: { [Player]: number } = {}
 	local sinking: { [Player]: number } = {} -- in the water: when they go back
+	local caught: { [Player]: number } = {} -- in its jaws: when they are out
+	local anyCaught = false
 	local order: { Player } = {}
 	for _, p in round.players do
 		progress[p] = 0
@@ -152,7 +161,11 @@ function Race.run(round)
 			local top = tops[i]
 			if top and shown[i] ~= st then
 				shown[i] = st
-				TweenService:Create(top, TweenInfo.new(MOVE_TIME[st], if st == "shut" then Enum.EasingStyle.Back else Enum.EasingStyle.Sine), { CFrame = race.clamTopCF(c, OPENNESS[st]) }):Play()
+				shutAt[i] = now
+				if inners[i] then
+					inners[i].Color = CLAM_GLOW[st]
+				end
+				TweenService:Create(top, TweenInfo.new(MOVE_TIME[st], if st == "shut" then Enum.EasingStyle.Quad else Enum.EasingStyle.Sine, if st == "shut" then Enum.EasingDirection.In else Enum.EasingDirection.Out), { CFrame = race.clamTopCF(c, OPENNESS[st]) }):Play()
 			end
 		end
 		local racing = 0
@@ -165,6 +178,15 @@ function Race.run(round)
 				continue
 			end
 			racing += 1
+			if caught[p] then
+				if now >= caught[p] then
+					caught[p] = nil
+					racing -= 1
+					round:hold(p, false)
+					round:eliminate(p, nil, 0)
+				end
+				continue
+			end
 			if sinking[p] then
 				if now >= sinking[p] then
 					sinking[p] = nil
@@ -192,7 +214,7 @@ function Race.run(round)
 			end
 			local chomped = false
 			for i, c in race.clams do
-				if clamNow[i] == "shut" and Vector2.new(d - c[1], x - c[2]).Magnitude < race.clamRadius + 0.5 and y > race.jellyY - 1 and y < race.jellyY + 6 then
+				if clamNow[i] == "shut" and now - (shutAt[i] or 0) >= race.clamSnap and Vector2.new(d - c[1], x - c[2]).Magnitude < race.clamBite and y > race.jellyY - 1 and y < race.jellyY + 6 then
 					chomped = true
 					break
 				end
@@ -227,10 +249,13 @@ function Race.run(round)
 					Net.notify(p, "Your Bubble Shield popped - the serpent let go!", Color3.fromRGB(140, 225, 255))
 					dropBack(d)
 				else
-					round:fireNear("serpentbite", { id = p.UserId, name = p.DisplayName, pos = hrp.Position })
-					Powerups.emote(p, "Dizzy", 0.9)
-					round:respawn(p, cpCFrame(checkpoint[p], 3))
-					dropBack(cpD)
+					-- got you: into the sea with you, no way back
+					anyCaught = true
+					caught[p] = now + CATCH_TIME
+					round:hold(p, true)
+					round:fireNear("serpentbite", { id = p.UserId, name = p.DisplayName, pos = hrp.Position, seconds = CATCH_TIME })
+					Powerups.emote(p, "Flail", CATCH_TIME)
+					dropBack(d)
 				end
 				snake.rest = now + SERPENT_REST
 				continue
@@ -284,8 +309,15 @@ function Race.run(round)
 			end
 			local gap = lastD - snake.d
 			-- never on top of somebody while it is harmless
-			local stop = if now < snake.rest or lastSafe then 25 else 0
-			snake.d += math.clamp(gap - stop, 0, (if gap > SERPENT_NEAR then SERPENT_FAST else SERPENT_SLOW) * dt)
+			local stop = if now < snake.rest then 25 elseif lastSafe then SERPENT_WATCH else 0
+			local pace = SERPENT_CREEP + SERPENT_HURRY * math.clamp((now - round.t0) / round.duration, 0, 1)
+			for _, step in SERPENT_PACE do
+				if gap > step[1] then
+					pace = step[2]
+					break
+				end
+			end
+			snake.d += math.clamp(gap - stop, 0, pace * dt)
 			snake.x += math.clamp(lastX - snake.x, -10 * dt, 10 * dt)
 		end
 		-- who leads
@@ -328,18 +360,26 @@ function Race.run(round)
 					sd = if snake.seen then snake.d else nil,
 					sx = snake.x,
 					sdive = snake.goal ~= nil or now < snake.rest,
+					d = if rel then -rel.Z else nil,
+					cp = checkpoint[p],
 					gap = if rel and snake.seen then -rel.Z - snake.d else nil,
 				})
 			end
 		end
 	end
+	for p in caught do -- the clock ran out in the middle of it
+		round:hold(p, false)
+	end
 	for i, top in tops do
 		top.CFrame = race.clamTopCF(race.clams[i], 1)
+		if inners[i] then
+			inners[i].Color = CLAM_GLOW.open
+		end
 	end
 	local close = #order >= 2 and finished[order[2]] - finished[order[1]] < 1.5
 	round.finale = {
 		won = #order > 0,
-		reason = if close then string.format("PHOTO FINISH! %.2fs apart", finished[order[2]] - finished[order[1]]) elseif #order > 0 then string.format("Home in %.1fs!", finished[order[1]]) else "The current wins this time!",
+		reason = if close then string.format("PHOTO FINISH! %.2fs apart", finished[order[2]] - finished[order[1]]) elseif #order > 0 then string.format("Home in %.1fs!", finished[order[1]]) elseif anyCaught then "The serpent got everyone!" else "The current wins this time!",
 		pos = race.at(race.finishD, 0, 31),
 	}
 	local results = {}

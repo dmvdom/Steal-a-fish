@@ -273,16 +273,20 @@ do
 	-- clam sends you back to the checkpoint)
 	race.clams = { { 262, -4, 0 }, { 271.5, 4, 0.5 }, { 281, -4, 0 }, { 290.5, 4, 0.5 }, { 300, -4, 0 }, { 309.5, 4, 0.5 } }
 	race.clamRadius = 4.6
-	race.clamCycle = 3.6 -- seconds per open/shut cycle
-	race.clamShut = 1.0 -- seconds shut per cycle
-	race.clamWarn = 0.6 -- seconds of warning before shutting
-	-- top shell of clam `c`, open = 1 (wide open) .. 0 (shut). Hinged on the near edge.
+	race.clamCycle = 5.2 -- seconds per open/shut cycle
+	race.clamShut = 1.1 -- seconds shut per cycle
+	race.clamWarn = 1.3 -- seconds of warning before shutting
+	race.clamSnap = 0.35 -- seconds the lid takes to come down (it only bites once it is down)
+	race.clamBite = 3.9 -- it bites this close to its middle: the rim is safe
+	-- top shell of clam `c`, open = 1 (wide open) .. 0 (shut). Hinged on the outer side, so an open lid
+	-- never stands in your way.
 	function race.clamTopCF(c, open: number): CFrame
 		local r = race.clamRadius
-		local hinge = race.cf(c[1] - r, c[2], race.jellyY + 0.6)
+		local side = if c[2] < 0 then -1 else 1
+		local hinge = race.cf(c[1], c[2] + side * r, race.jellyY + 0.6) * CFrame.Angles(0, side * math.pi / 2, 0)
 		return hinge * CFrame.Angles(math.rad(80) * open, 0, 0) * CFrame.new(0, 0.6, -r) * CFrame.Angles(0, 0, math.rad(90))
 	end
-	race.jellies = { { 330, -8 }, { 336, 7 }, { 343, -2 }, { 350, 10 }, { 352, -11 }, { 360, 3 }, { 366, -7 }, { 372, 8 } }
+	race.jellies = { { 330, -8 }, { 334, 8 }, { 344, -1 }, { 354, -10 }, { 355, 10 }, { 366, 0 }, { 376, 9 } } -- at least 13 studs apart
 	race.jellyY = 18
 	race.jellyRadius = 3.2
 	-- ramp jump to the finish: from d0 (y0) up to d1 (y1), with a boost current

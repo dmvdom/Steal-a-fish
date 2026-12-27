@@ -746,8 +746,32 @@ local function raceCourse(root: Folder)
 		pad:SetAttribute("Index", i)
 		local inner = disc(clams, race.at(c[1], c[2], race.jellyY + 0.1), race.clamRadius - 1, 0.2, rgb(255, 225, 240), Enum.Material.SmoothPlastic, "ClamInner")
 		inner.CanCollide = false
+		inner:SetAttribute("Index", i)
 		local topShell = D({ Name = "ClamTop", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.2, race.clamRadius * 2, race.clamRadius * 2), CFrame = race.clamTopCF(c, 1), Color = rgb(200, 150, 220), Parent = clams })
 		topShell:SetAttribute("Index", i)
+		-- a ribbed, domed shell on the lid (welded: it moves with it). Flat space: +Y = outside, +Z = the hinge
+		local lid, r = topShell.CFrame * CFrame.Angles(0, 0, -math.pi / 2), race.clamRadius
+		local function onLid(props: { [string]: any })
+			props.Parent = clams
+			local p = D(props)
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0, weld.Part1 = topShell, p
+			weld.Parent = p
+			p.Massless = true
+			p.Anchored = false
+		end
+		for k, dome in { { 0.8, 0.95, rgb(214, 166, 232) }, { 0.52, 1.65, rgb(230, 190, 242) } } do
+			onLid({ Name = "ClamDome" .. k, Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.8, r * 2 * dome[1], r * 2 * dome[1]), CFrame = lid * CFrame.new(0, dome[2], 0) * CFrame.Angles(0, 0, math.pi / 2), Color = dome[3] })
+		end
+		-- a scalloped edge all round, and pale teeth on the side that bites
+		for k = 0, 13 do
+			local a = k / 14 * math.pi * 2
+			local edge = lid * CFrame.Angles(0, a, 0)
+			onLid({ Name = "ClamScallop", Size = Vector3.new(1.35, 1.5, 1.2), CFrame = edge * CFrame.new(0, 0.3, -r + 0.35), Color = if k % 2 == 0 then rgb(168, 112, 200) else rgb(226, 184, 240) })
+			if math.cos(a) > 0.2 then
+				onLid({ Name = "ClamTooth", Size = Vector3.new(0.8, 0.9, 0.6), CFrame = edge * CFrame.new(0, -0.8, -r + 0.6), Color = rgb(255, 246, 250) })
+			end
+		end
 		D({ Name = "ClamPearl", Shape = Enum.PartType.Ball, Size = Vector3.new(1.6, 1.6, 1.6), CFrame = race.cf(c[1] + 2.4, c[2], race.jellyY + 0.8), Color = rgb(255, 250, 240), Material = Enum.Material.Neon, Parent = clams })
 	end
 	-- the kelp forest with its jellies
@@ -805,7 +829,24 @@ local function raceCourse(root: Folder)
 		light.Parent = lamp
 		disc(f, race.at(lh[1], lh[2], 30 + 30), 3.2, 2, rgb(235, 60, 60), Enum.Material.SmoothPlastic, "LampRoof")
 	end
-	prop("Trophy", race.cf(472, -4, 30), f, { scale = 2.5, collide = true })
+	-- the one trophy of the race: it floats behind the line and turns (client/MiniActs/Race)
+	do
+		local minis = ReplicatedStorage:FindFirstChild("MiniModels")
+		local source = minis and minis:FindFirstChild("Champion Cup")
+		if source and source:IsA("Model") then
+			local cup = source:Clone()
+			cup.Name = "FinishCup"
+			for _, d in cup:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.Anchored, d.CanCollide, d.CanTouch, d.CanQuery = true, false, false, false
+				end
+			end
+			cup:PivotTo(race.cf(467, 0, 31.2))
+			cup.Parent = f
+		else
+			prop("Trophy", race.cf(472, -4, 30), f, { scale = 2.5, collide = true })
+		end
+	end
 	local startSign = D({ Name = "StartSign", Size = Vector3.new(24, 5, 1), CFrame = race.cf(1, 0, 14) * CFrame.Angles(0, math.pi, 0), Transparency = 1, Parent = f })
 	Util.surfaceText(startSign, Enum.NormalId.Front, "KELP CURRENT COURSE >>>", rgb(255, 255, 255), 25)
 	raceSea(f)

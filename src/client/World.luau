@@ -574,7 +574,7 @@ end
 local function updateGuide()
 	local root = hrp()
 	local state = Store.state
-	if not root or not state then
+	if not root or not state or Players.LocalPlayer:GetAttribute("InMiniGame") then
 		hideArrows()
 		highlight.Enabled = false
 		return

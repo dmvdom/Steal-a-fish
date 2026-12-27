@@ -21,6 +21,7 @@ local Hud = require(script.Parent.Hud)
 local Effects = require(script.Parent.Effects)
 local PropAnim = require(script.Parent.PropAnim)
 local MiniRide = require(script.Parent.MiniRide)
+local MiniHud = require(script.Parent.MiniHud)
 local CharAnims = require(script.Parent.CharAnims)
 local MiniShow = require(script.Parent.MiniShow)
 local Sfx = require(script.Parent.Sfx)
@@ -162,25 +163,8 @@ local startToken = 0
 local queueLabel = Ui.label({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -90), Size = UDim2.fromOffset(560, 40), TextColor3 = Color3.fromRGB(255, 240, 160), Visible = false, Parent = gui })
 local queueToken = 0
 
-local panel = Ui.panel({ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 16, 0.62, 0), Size = UDim2.fromOffset(250, 290), Visible = false, Parent = gui }, Color3.fromRGB(25, 35, 70))
-do
-	local scale = Ui.new("UIScale", { Name = "Fit", Parent = panel }) -- smaller on phones
-	local function fit()
-		local cam = workspace.CurrentCamera
-		scale.Scale = math.clamp((if cam then cam.ViewportSize.Y else 760) / 760, 0.62, 1)
-	end
-	fit()
-	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
-end
-local gameTitle = Ui.label({ Position = UDim2.new(0, 10, 0, 6), Size = UDim2.new(1, -20, 0, 28), TextColor3 = Color3.fromRGB(255, 220, 90), Parent = panel })
-local timer = Ui.label({ Position = UDim2.new(0, 10, 0, 34), Size = UDim2.new(1, -20, 0, 24), Parent = panel })
-local statLabel = Ui.label({ Position = UDim2.new(0, 10, 0, 58), Size = UDim2.new(1, -20, 0, 24), TextColor3 = Color3.fromRGB(255, 120, 140), Parent = panel })
-local mineLabel = Ui.label({ Position = UDim2.new(0, 10, 0, 82), Size = UDim2.new(1, -20, 0, 20), TextColor3 = Color3.fromRGB(170, 230, 255), Parent = panel })
-local board = Ui.new("Frame", { BackgroundTransparency = 1, Position = UDim2.new(0, 10, 0, 108), Size = UDim2.new(1, -20, 1, -116), Parent = panel })
-Ui.new("UIListLayout", { Padding = UDim.new(0, 2), Parent = board })
-
-local goalLabel = Ui.label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 76), Size = UDim2.fromOffset(640, 34), TextColor3 = Color3.fromRGB(255, 255, 255), Visible = false, Parent = gui })
-local big = Ui.label({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.fromOffset(420, 130), TextColor3 = Color3.fromRGB(255, 230, 90), StrokeThickness = 4, Visible = false, Parent = gui })
+-- clock, status, ranking, race track, goal and 3-2-1 (client/MiniHud)
+local hud = MiniHud.new()
 
 -- boss progress bar (Boss Lagoon): pinned to the top of the screen, fills left to right as the
 -- team lands hits (a loading bar toward beating the boss), with a marker where phase 2 starts
@@ -204,7 +188,7 @@ local bossDone = -1
 local HEART = { ".XX..XX.", "XXXXXXXX", "XXXXXXXX", ".XXXXXX.", "..XXXX..", "...XX..." }
 local PX = 6 -- pixel size
 local RED, RED_D, SHINE = Color3.fromRGB(255, 60, 80), Color3.fromRGB(190, 25, 50), Color3.fromRGB(255, 200, 210)
-local heartBar = Ui.new("Frame", { Name = "Hearts", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 0, -8), Size = UDim2.fromOffset(250, 6 * PX), Visible = false, Parent = panel })
+local heartBar = Ui.new("Frame", { Name = "Hearts", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 0, -26), Size = UDim2.fromOffset(250, 6 * PX), Visible = false, Parent = hud.panel })
 type HeartSlot = { holder: Frame, halves: { Frame }, empty: Frame, scale: UIScale, alive: boolean }
 local hearts: { HeartSlot } = {}
 
@@ -351,22 +335,6 @@ task.spawn(function()
 		end
 	end
 end)
-
-local function setBoard(rows)
-	for _, c in board:GetChildren() do
-		if c:IsA("TextLabel") then
-			c:Destroy()
-		end
-	end
-	for i, r in rows do
-		if i > 7 then
-			break
-		end
-		Ui.label({ Size = UDim2.new(1, 0, 0, 22), TextXAlignment = Enum.TextXAlignment.Left, Text = string.format("%d. %s  %s", i, r.name, tostring(r.value)), TextColor3 = if r.name == player.DisplayName then Color3.fromRGB(255, 240, 140) else Color3.new(1, 1, 1), Parent = board })
-	end
-	-- the panel is only as tall as its list
-	panel.Size = UDim2.fromOffset(250, 114 + math.min(#rows, 7) * 24)
-end
 
 ---------------------------------------------------------------------------
 -- power-up timers (player attributes PU_<Kind> = server time it ends)
@@ -988,34 +956,22 @@ local function basic(kind: string, info: any)
 		frenzyShown = false
 		invite.Visible = false
 		queueLabel.Visible = false
-		panel.Visible = true
-		gameTitle.Text = string.upper(info.name)
+		hud.start(info)
 		heartBar.Visible = info.game == "Dodge"
 		setHearts(3, false)
-		timer.Text = string.format("Time left: %ds", info.duration)
-		statLabel.Text = ""
-		mineLabel.Text = ""
-		setBoard({})
-		goalLabel.Text = info.goal .. (if info.featured then "  (2X GIFTS!)" else "")
-		goalLabel.Visible = true
-		task.delay(8, function()
-			goalLabel.Visible = false
-		end)
+		hud.goal(info.goal .. (if info.featured then "  (2X GIFTS!)" else ""), 8)
 		task.spawn(function()
-			big.Visible = true
 			startToken += 1
 			local my = startToken
 			for i, t in { "3", "2", "1", "GO!" } do
 				if my ~= startToken then
 					return
 				end
-				big.Text = t
-				big.TextColor3 = if i == 4 then Color3.fromRGB(130, 255, 140) else Color3.fromRGB(255, 230, 90)
-				Ui.pop(big)
+				hud.count(t, if i == 4 then Color3.fromRGB(110, 240, 120) else Color3.fromRGB(255, 214, 70))
 				Sfx.play(if i == 4 then "levelUp" else "thud", { volume = 0.7, pitch = 0.9 + i * 0.1 })
 				task.wait(0.75)
 			end
-			big.Visible = false
+			hud.count(nil)
 		end)
 	elseif kind == "state" then
 		if info.hearts and info.hearts ~= heartCount then
@@ -1042,10 +998,7 @@ local function basic(kind: string, info: any)
 			bossPct.Text = string.format("%d%%", math.floor(done / maxHp * 100 + 0.5))
 			bossText.Text = string.format("%d / %d hits", done, maxHp)
 		end
-		timer.Text = string.format("Time left: %ds", math.max(0, math.ceil(info.timeLeft or 0)))
-		statLabel.Text = info.stat or ""
-		mineLabel.Text = info.mine or ""
-		setBoard(info.board or {})
+		hud.state(info)
 	elseif kind == "warn" then
 		-- the shark's shadow grows under each warning circle until it lands
 		for _, pos in info.targets do
@@ -1385,14 +1338,12 @@ local function basic(kind: string, info: any)
 	elseif kind == "finish" then
 		Hud.notify(string.format("%s finished #%d (%.1fs)", info.name, info.place, info.time), Color3.fromRGB(255, 230, 90))
 	elseif kind == "out" then
-		statLabel.Text = "You're out - watch the rest!"
+		hud.stat("You're out - watch the rest!")
 	elseif kind == "ended" then
 		startToken += 1
-		big.Visible = false
-		panel.Visible = false
+		hud.hide()
 		bossBar.Visible = false
 		heartBar.Visible = false
-		goalLabel.Visible = false
 	elseif kind == "gift" then
 		for i, g in info.gifts do
 			task.delay((i - 1) * 0.6, giftChest, g, i)
@@ -1630,8 +1581,7 @@ local function onIntro(info: any)
 				onSkip = function()
 					remote:FireServer("skipIntro")
 					if #(info.players or {}) > 1 then
-						goalLabel.Text = "Waiting for the others..."
-						goalLabel.Visible = true
+						hud.goal("Waiting for the others...")
 					end
 				end,
 			})
@@ -1670,7 +1620,8 @@ local function onFinale(info: any)
 		k.fx.combo(0)
 		k.fx.clearWords()
 	end
-	panel.Visible, bossBar.Visible, goalLabel.Visible = false, false, false
+	hud.hide()
+	bossBar.Visible = false
 	MiniShow.scene(info.game, info, {
 		act = acts[info.game] and acts[info.game].finale,
 		default = plainFinale,
@@ -1707,7 +1658,7 @@ local function onEnded(info: any)
 	basic("ended", info)
 end
 
--- the last ten seconds: a big number, a tick that climbs, a red pulse at the edges
+-- the last ten seconds: the clock beats, a tick that climbs, a red pulse at the edges
 task.spawn(function()
 	while true do
 		task.wait(0.05)
@@ -1718,15 +1669,15 @@ task.spawn(function()
 		end
 		local left = math.ceil(stop - os.clock())
 		if left <= 0 or left > 10 then
-			timer.TextColor3 = Ui.T.CREAM
+			if lastTick ~= 99 then
+				hud.hot(nil)
+			end
 			lastTick = 99
 		elseif left < lastTick then
 			lastTick = left
 			local hot = left <= 5
-			local red = if hot then Color3.fromRGB(255, 80, 80) else Color3.fromRGB(255, 190, 90)
-			timer.TextColor3 = red
-			Ui.pop(timer)
-			k.fx.score(left, red)
+			hud.time(left)
+			hud.hot(left)
 			Sfx.play("tick", { volume = if hot then 1.2 else 0.8, pitch = 0.85 + (10 - left) * 0.07 })
 			if k.fx.playing then
 				k.fx.vignette(Color3.fromRGB(255, 50, 60), if hot then 0.55 else 0.3, 0.8)
@@ -1794,6 +1745,16 @@ remote.OnClientEvent:Connect(function(kind: any, info: any)
 			run(kind .. " " .. id, handler, fx, info)
 		else
 			basic(kind, info)
+		end
+		if kind == "serpentbite" and id == myGame and info.id == player.UserId and act and act.caught then
+			-- it has you: watch it happen
+			hud.stat("The serpent got you!")
+			MiniShow.scene(id, { pos = info.pos, players = { player.UserId } }, { act = act.caught, seconds = info.seconds or 4, swoop = 0, keep = 0.6 })
+			task.delay((info.seconds or 4) + 0.5, function()
+				if myGame == id and endsAt then -- the others still race: back to watching
+					MiniShow.stop(0)
+				end
+			end)
 		end
 		if kind == "out" then
 			fx.playing = false -- watching from now on
