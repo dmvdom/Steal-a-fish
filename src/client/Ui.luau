@@ -2,6 +2,7 @@
 -- frosted teal glass panels with coral trim, warm cream text, deep plum outlines.
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Look = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Look"))
@@ -89,6 +90,21 @@ function Ui.shadow(parent: Instance, props: { [string]: any }): Instance?
 	return if ok then shadow else nil
 end
 
+-- The dark side of a thing in this colour (what you see of it under the edge).
+function Ui.shade(color: Color3): Color3
+	local h, s, v = color:ToHSV()
+	return Color3.fromHSV(h, math.min(s * 1.12, 1), v * 0.46)
+end
+
+-- Makes something look thick: `depth` pixels of side in its own colour under the edge, outlined.
+-- `outline` = the thickness of its UIStroke. The side is the shadow "Lip", its outline "Rim".
+function Ui.thick(g: Instance, color: Color3, depth: number, outline: number?)
+	local line = outline or 3
+	local down = UDim2.fromOffset(0, line + depth)
+	Ui.shadow(g, { Name = "Rim", Color = Ui.T.INK, Offset = down, Spread = UDim2.fromOffset(line - 1, line - 1), ZIndex = -2 })
+	Ui.shadow(g, { Name = "Lip", Color = Ui.shade(color), Offset = down, ZIndex = -1 })
+end
+
 -- A bright sheen that sweeps across `g` once (new goal, window opening, banner).
 function Ui.shine(g: GuiObject, radius: number?, seconds: number?, strength: number?)
 	local f = Ui.new("Frame", { Name = "Shine", BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = g.ZIndex + 1, Parent = g })
@@ -155,6 +171,10 @@ local function paint(b: any, color: Color3)
 	b.BackgroundColor3 = Color3.fromHSV(h, s * 0.86, math.min(v * 1.16, 1))
 	local g = b:FindFirstChildOfClass("UIGradient") or Ui.new("UIGradient", { Rotation = 90, Parent = b })
 	g.Color = GLOSS
+	local lip = b:FindFirstChild("Lip")
+	if lip then
+		lip.Color = Ui.shade(color)
+	end
 end
 
 -- Springy hover / press for a button. `tilt` (degrees) leans it a little as well; only use that
@@ -166,8 +186,18 @@ function Ui.spring(b: GuiButton, hover: number?, press: number?, tilt: number?)
 	local up, down, lean = hover or 1.05, press or 0.92, tilt or 0
 	local scale = b:FindFirstChildOfClass("UIScale") or Ui.new("UIScale", { Parent = b })
 	local over = false
+	-- a thick button goes down into its side when it is pressed
+	local rest: UDim2? = nil
 	local function to(info: TweenInfo, size: number, turn: number)
 		TweenService:Create(scale, info, { Scale = size }):Play()
+		-- (looked up here: the HUD tiles swap theirs after they are made)
+		local lip, rim = b:FindFirstChild("Lip") :: any, b:FindFirstChild("Rim") :: any
+		if lip and rim then
+			rest = rest or lip.Offset
+			local at = if size < 1 then UDim2.fromOffset(0, 3) else rest
+			TweenService:Create(lip, info, { Offset = at }):Play()
+			TweenService:Create(rim, info, { Offset = at }):Play()
+		end
 		if lean ~= 0 then
 			TweenService:Create(b, info, { Rotation = turn }):Play()
 		end
@@ -215,8 +245,10 @@ function Ui.button(props: { [string]: any }, color: Color3, onClick: (() -> ())?
 	Ui.stroke(3).Parent = b
 	paint(b, color)
 	if RICH then
-		Ui.shadow(b, { Name = "Lip", Color = rgb(44, 18, 40), Transparency = 0.1, Offset = UDim2.fromOffset(0, 4), Spread = UDim2.fromOffset(3, 3) })
-		Ui.shadow(b, { Name = "Gloss", Inset = true, Color = Color3.new(1, 1, 1), Transparency = 0.55, Offset = UDim2.fromOffset(0, 3) })
+		local size = props.Size :: UDim2?
+		local tall = if size and size.Y.Scale == 0 then size.Y.Offset else 50
+		Ui.thick(b, color, if tall <= 34 then 3 elseif tall <= 48 then 4 else 6)
+		Ui.shadow(b, { Name = "Gloss", Inset = true, Color = Color3.new(1, 1, 1), Transparency = 0.45, Offset = UDim2.fromOffset(0, 3) })
 	end
 	local pad = Ui.new("UIPadding", {
 		PaddingTop = UDim.new(0.15, 0),
@@ -265,7 +297,10 @@ function Ui.panel(props: { [string]: any }, color: Color3?): Frame
 		Parent = f,
 	})
 	if not small then
-		Ui.shadow(f, { Name = "Drop", Color = rgb(20, 8, 30), Transparency = 0.5, BlurRadius = UDim.new(0, 24), Offset = UDim2.fromOffset(0, 10) })
+		Ui.shadow(f, { Name = "Drop", Color = rgb(20, 8, 30), Transparency = 0.45, BlurRadius = UDim.new(0, 26), Offset = UDim2.fromOffset(0, 18), ZIndex = -3 })
+		Ui.thick(f, Ui.T.GLASS, 7, 4)
+	elseif RICH then
+		Ui.shadow(f, { Name = "Lip", Color = Ui.shade(base), Offset = UDim2.fromOffset(0, 5) })
 	end
 	if RICH then
 		-- a bright rim along the top edge, like light catching glass
@@ -440,7 +475,7 @@ end
 
 -- A card for a grid: dark glass with a coloured border and a glow along its top half.
 function Ui.card(props: { [string]: any }, accent: Color3): Frame
-	local f = Ui.new("Frame", { BackgroundColor3 = Ui.T.GLASS_DEEP, BorderSizePixel = 0 })
+	local f = Ui.new("Frame", { BackgroundColor3 = rgb(222, 226, 232), BorderSizePixel = 0 })
 	for k, v in props do
 		(f :: any)[k] = v
 	end
@@ -448,8 +483,8 @@ function Ui.card(props: { [string]: any }, accent: Color3): Frame
 	Ui.new("UIStroke", { Name = "Border", Thickness = 3, Color = accent, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = f })
 	Ui.new("UIGradient", {
 		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, accent:Lerp(Ui.T.GLASS_DEEP, 0.3)),
-			ColorSequenceKeypoint.new(0.55, accent:Lerp(Ui.T.GLASS_DEEP, 0.78)),
+			ColorSequenceKeypoint.new(0, accent:Lerp(Ui.T.GLASS_DEEP, 0.36)),
+			ColorSequenceKeypoint.new(0.55, accent:Lerp(Ui.T.GLASS_DEEP, 0.74)),
 			ColorSequenceKeypoint.new(1, Ui.T.GLASS_DEEP:Lerp(Color3.new(0, 0, 0), 0.2)),
 		}),
 		Rotation = 90,
@@ -457,6 +492,7 @@ function Ui.card(props: { [string]: any }, accent: Color3): Frame
 	})
 	if RICH then
 		-- the accent colour glows in from the edges
+		Ui.shadow(f, { Name = "Lip", Color = Ui.shade(accent), Offset = UDim2.fromOffset(0, 8) })
 		Ui.shadow(f, { Name = "Inner", Inset = true, Color = accent:Lerp(Color3.new(1, 1, 1), 0.35), Transparency = 0.6, BlurRadius = UDim.new(0, 14), Spread = UDim2.fromOffset(2, 2) })
 	end
 	return f
@@ -525,7 +561,7 @@ function Ui.tabs(parent: Instance, props: { [string]: any }, defs: { any }, onSe
 		Ui.corner(12).Parent = b
 		Ui.new("UIStroke", { Name = "Border", Thickness = 3, Color = Ui.T.INK, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = b })
 		paint(b, color)
-		Ui.shadow(b, { Name = "Lip", Color = rgb(44, 18, 40), Transparency = 0.15, Offset = UDim2.fromOffset(0, 4), Spread = UDim2.fromOffset(3, 3) })
+		Ui.thick(b, color, 5)
 		Ui.shadow(b, { Name = "Gloss", Inset = true, Color = Color3.new(1, 1, 1), Transparency = 0.6, Offset = UDim2.fromOffset(0, 3) })
 		Ui.icon({ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0), Size = UDim2.new(0.7, 0, 0.7, 0), SizeConstraint = Enum.SizeConstraint.RelativeYY, Parent = b }, glyph)
 		local l = Ui.label({ Position = UDim2.new(0, 46, 0.18, 0), Size = UDim2.new(1, -54, 0.64, 0), Text = text, TextXAlignment = Enum.TextXAlignment.Left, Parent = b })
@@ -556,6 +592,7 @@ end
 --   viewport in it with win.setArt), open(), close(), isOpen().
 -- Windows share the middle of the screen: opening one closes any other that is open.
 local HEADER_H = 74
+local EDGE_X, EDGE_Y = 48, 46 -- the banner, the medal and the thick side stick out this much in all
 local windows: { any } = {}
 function Ui.window(gui: Instance, opts: { [string]: any }): any
 	local size: Vector2 = opts.size or Vector2.new(780, 520)
@@ -586,9 +623,18 @@ function Ui.window(gui: Instance, opts: { [string]: any }): any
 	win.frame = frame
 	Ui.corner(20).Parent = frame
 	Ui.stroke(4, Ui.T.INK).Parent = frame
-	Ui.shadow(frame, { Name = "Drop", Color = rgb(14, 6, 28), Transparency = 0.35, BlurRadius = UDim.new(0, 44), Offset = UDim2.fromOffset(0, 16), ZIndex = -2 })
-	Ui.shadow(frame, { Name = "Lip", Color = rgb(44, 18, 40), Offset = UDim2.fromOffset(0, 7), Spread = UDim2.fromOffset(4, 4), ZIndex = -1 })
-	Ui.new("UIGradient", { Color = ColorSequence.new(rgb(44, 138, 148), rgb(16, 60, 92)), Rotation = 90, Parent = frame })
+	Ui.shadow(frame, { Name = "Drop", Color = rgb(14, 6, 28), Transparency = 0.3, BlurRadius = UDim.new(0, 48), Offset = UDim2.fromOffset(0, 26), ZIndex = -3 })
+	Ui.thick(frame, accent, 9, 4)
+	Ui.new("UIGradient", { Color = ColorSequence.new(rgb(46, 132, 160), rgb(14, 50, 88)), Rotation = 90, Parent = frame })
+	-- light falling through the water: wide soft beams that sway while the window is open
+	local beams = Ui.new("Frame", { Name = "Beams", BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6), Parent = frame })
+	Ui.corner(17).Parent = beams
+	local bk = {}
+	for i = 0, 14 do
+		table.insert(bk, NumberSequenceKeypoint.new(i / 14, if i % 4 == 2 then 0.86 elseif i % 4 == 0 then 1 else 0.96))
+	end
+	local beamGrad = Ui.new("UIGradient", { Transparency = NumberSequence.new(bk), Rotation = 24, Offset = Vector2.new(-0.07, 0), Parent = beams })
+	local sway = TweenService:Create(beamGrad, TweenInfo.new(4.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Offset = Vector2.new(0.07, 0) })
 	-- inner coral trim, inset from the plum outline
 	local trim = Ui.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -8), Parent = frame })
 	Ui.corner(17).Parent = trim
@@ -600,28 +646,33 @@ function Ui.window(gui: Instance, opts: { [string]: any }): any
 		Ui.new("UIStroke", { Thickness = 2, Color = Ui.T.CREAM, Transparency = 0.82, Parent = bubble })
 	end
 
-	-- scalloped shell trim peeking out under the banner (made first so the banner covers its top half)
-	local scallops = Ui.new("Frame", { Position = UDim2.new(0, 8, 0, HEADER_H - 11), Size = UDim2.new(1, -16, 0, 22), BackgroundTransparency = 1, Parent = frame })
-	Ui.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 0), Parent = scallops })
-	local trimColor = accent:Lerp(Ui.T.INK, 0.3)
-	for _ = 1, math.floor((size.X - 16) / 24) do
-		local sc = Ui.new("Frame", { Size = UDim2.fromOffset(24, 22), BackgroundColor3 = trimColor, BorderSizePixel = 0, Parent = scallops })
-		Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = sc })
-	end
-
-	-- header banner: sunset strip with diagonal sheen stripes
+	-- header banner, a thick plate hanging over the window's edges: sunset strip with diagonal sheen stripes
 	local h, s, v = accent:ToHSV()
 	local bannerColor = ColorSequence.new({
 		ColorSequenceKeypoint.new(0, Color3.fromHSV(h, s * 0.8, math.min(v * 1.15, 1))),
 		ColorSequenceKeypoint.new(0.6, accent),
 		ColorSequenceKeypoint.new(1, Color3.fromHSV((h + 0.04) % 1, s, v * 0.85)),
 	})
-	local header = Ui.new("Frame", { Name = "Header", Size = UDim2.new(1, 0, 0, HEADER_H), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Parent = frame })
+	local header = Ui.new("Frame", { Name = "Header", Position = UDim2.fromOffset(-12, -12), Size = UDim2.new(1, 24, 0, HEADER_H + 6), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Parent = frame })
 	Ui.corner(20).Parent = header
+	Ui.stroke(4, Ui.T.INK).Parent = header
 	Ui.new("UIGradient", { Color = bannerColor, Parent = header })
-	-- square off the banner's bottom corners
-	local edge = Ui.new("Frame", { Position = UDim2.new(0, 0, 1, -20), Size = UDim2.new(1, 0, 0, 20), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Parent = header })
-	Ui.new("UIGradient", { Color = bannerColor, Parent = edge })
+	Ui.shadow(header, { Name = "Drop", Color = rgb(8, 10, 34), Transparency = 0.45, BlurRadius = UDim.new(0, 16), Offset = UDim2.fromOffset(0, 17), ZIndex = -3 })
+	Ui.thick(header, accent, 6, 4)
+	Ui.shadow(header, { Name = "Gloss", Inset = true, Color = Color3.new(1, 1, 1), Transparency = 0.35, Offset = UDim2.fromOffset(0, 4) })
+	-- the top half shines
+	local sheen = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Parent = header })
+	Ui.corner(20).Parent = sheen
+	Ui.new("UIGradient", {
+		Rotation = 90,
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.66),
+			NumberSequenceKeypoint.new(0.47, 0.84),
+			NumberSequenceKeypoint.new(0.5, 1),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+		Parent = sheen,
+	})
 	local stripes = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Parent = header })
 	Ui.corner(20).Parent = stripes
 	local tk = {}
@@ -629,15 +680,13 @@ function Ui.window(gui: Instance, opts: { [string]: any }): any
 		table.insert(tk, NumberSequenceKeypoint.new(i / 18, if i % 2 == 0 then 0.88 else 1))
 	end
 	Ui.new("UIGradient", { Transparency = NumberSequence.new(tk), Rotation = 25, Parent = stripes })
-	-- a thin plum line under the banner
-	Ui.new("Frame", { Position = UDim2.new(0, 0, 1, -2), Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = Ui.T.INK, BorderSizePixel = 0, Parent = header })
 
 	-- icon medallion overlapping the banner's left end
 	local medal = Ui.new("Frame", {
 		Name = "Medal",
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 14, 0, HEADER_H * 0.5 - 2),
-		Size = UDim2.fromOffset(78, 78),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(32, HEADER_H * 0.5 - 8),
+		Size = UDim2.fromOffset(98, 98),
 		BackgroundColor3 = Ui.T.CREAM,
 		BorderSizePixel = 0,
 		ZIndex = 3,
@@ -646,6 +695,9 @@ function Ui.window(gui: Instance, opts: { [string]: any }): any
 	Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = medal })
 	Ui.stroke(4, Ui.T.INK).Parent = medal
 	Ui.new("UIGradient", { Color = ColorSequence.new(Ui.T.CREAM, accent:Lerp(Ui.T.SAND, 0.6)), Rotation = 90, Parent = medal })
+	Ui.thick(medal, accent:Lerp(Ui.T.SAND, 0.4), 5, 4)
+	Ui.shadow(medal, { Name = "Gloss", Inset = true, Color = Color3.new(1, 1, 1), Transparency = 0.1, Offset = UDim2.fromOffset(0, 4) })
+	local medalScale = Ui.new("UIScale", { Parent = medal })
 	local ring = Ui.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -10, 1, -10), BackgroundTransparency = 1, ZIndex = 3, Parent = medal })
 	Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = ring })
 	Ui.new("UIStroke", { Thickness = 2, Color = accent, Transparency = 0.2, Parent = ring })
@@ -666,10 +718,15 @@ function Ui.window(gui: Instance, opts: { [string]: any }): any
 		end
 	end
 
-	win.title = Ui.label({ Name = "Title", Position = UDim2.fromOffset(104, 8), Size = UDim2.new(1, -190, 0, 38), Text = opts.title or "", TextXAlignment = Enum.TextXAlignment.Left, StrokeThickness = 3, ZIndex = 2, Parent = frame })
-	win.subtitle = Ui.label({ Name = "Subtitle", Position = UDim2.fromOffset(106, 44), Size = UDim2.new(1, -190, 0, 20), Text = opts.subtitle or "", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Ui.T.CREAM, StrokeThickness = 2, ZIndex = 2, Parent = frame })
+	win.title = Ui.label({ Name = "Title", Position = UDim2.fromOffset(98, 0), Size = UDim2.new(1, -178, 0, 38), Text = opts.title or "", TextXAlignment = Enum.TextXAlignment.Left, StrokeThickness = 3, ZIndex = 3, Parent = frame })
+	-- the letters are thick too: the same word in plum, a little lower
+	local deep = Ui.label({ Name = "TitleSide", Position = UDim2.fromOffset(98, 4), Size = UDim2.new(1, -178, 0, 38), Text = win.title.Text, TextColor3 = Ui.T.INK, TextXAlignment = Enum.TextXAlignment.Left, StrokeThickness = 3, ZIndex = 2, Parent = frame })
+	win.title:GetPropertyChangedSignal("Text"):Connect(function()
+		deep.Text = win.title.Text
+	end)
+	win.subtitle = Ui.label({ Name = "Subtitle", Position = UDim2.fromOffset(100, 41), Size = UDim2.new(1, -180, 0, 20), Text = opts.subtitle or "", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Ui.T.CREAM, StrokeThickness = 2, ZIndex = 2, Parent = frame })
 
-	local close = Ui.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0, HEADER_H * 0.5 - 4), Size = UDim2.fromOffset(52, 52), Text = "X", ZIndex = 3 }, Ui.T.RED, function()
+	local close = Ui.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 2, 0, HEADER_H * 0.5 - 11), Size = UDim2.fromOffset(56, 56), Text = "X", ZIndex = 3 }, Ui.T.RED, function()
 		if opts.onClose then
 			opts.onClose()
 		else
@@ -683,6 +740,11 @@ function Ui.window(gui: Instance, opts: { [string]: any }): any
 	-- the window fades in and out through this sheet of glass laid over it
 	local veil = Ui.new("Frame", { Name = "Veil", BackgroundColor3 = rgb(30, 104, 122), BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 60, Visible = false, Parent = frame })
 	Ui.corner(20).Parent = veil
+	local headVeil = Ui.new("Frame", { Name = "Veil", BackgroundColor3 = rgb(30, 104, 122), BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 60, Parent = header })
+	Ui.corner(20).Parent = headVeil
+	veil:GetPropertyChangedSignal("BackgroundTransparency"):Connect(function()
+		headVeil.BackgroundTransparency = veil.BackgroundTransparency
+	end)
 
 	win.body = Ui.new("Frame", { Name = "Body", BackgroundTransparency = 1, Position = UDim2.fromOffset(16, HEADER_H + 14), Size = UDim2.new(1, -32, 1, -HEADER_H - 28), Parent = frame })
 
@@ -697,8 +759,8 @@ function Ui.window(gui: Instance, opts: { [string]: any }): any
 		-- short (phone) screens: let the window get shorter, down to minH, instead of shrinking
 		-- everything; the scrolling content takes up the difference
 		local minH = math.min(opts.minHeight or 440, size.Y)
-		local sc = math.clamp(math.min((area.Y - 16) / minH, (area.X - 16) / size.X, 1), 0.35, 1)
-		frame.Size = UDim2.fromOffset(size.X, math.clamp(math.floor((area.Y - 16) / sc), minH, size.Y))
+		local sc = math.clamp(math.min((area.Y - EDGE_Y) / minH, (area.X - EDGE_X) / size.X, 1), 0.35, 1)
+		frame.Size = UDim2.fromOffset(size.X, math.clamp(math.floor((area.Y - EDGE_Y) / sc), minH, size.Y))
 		return sc
 	end
 	local function refit()
@@ -735,6 +797,14 @@ function Ui.window(gui: Instance, opts: { [string]: any }): any
 		veil.BackgroundTransparency = 0
 		openTween = TweenService:Create(fit, TweenInfo.new(0.38, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = target })
 		openTween:Play()
+		-- the medal swings in a moment later
+		medalScale.Scale = 0.3
+		medal.Rotation = -50
+		TweenService:Create(medalScale, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.1), { Scale = 1 }):Play()
+		TweenService:Create(medal, TweenInfo.new(0.7, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out, 0, false, 0.1), { Rotation = 0 }):Play()
+		if not GuiService.ReducedMotionEnabled then
+			sway:Play()
+		end
 		TweenService:Create(frame, TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
 		TweenService:Create(scrim, TweenInfo.new(0.25), { BackgroundTransparency = 0.6 }):Play()
 		TweenService:Create(veil, TweenInfo.new(0.24, Enum.EasingStyle.Sine), { BackgroundTransparency = 1 }):Play()
@@ -765,6 +835,7 @@ function Ui.window(gui: Instance, opts: { [string]: any }): any
 		task.delay(0.15, function()
 			if my == token then
 				frame.Visible = false
+				sway:Pause()
 				scrim.Visible = false
 				veil.Visible = false
 			end
@@ -846,6 +917,9 @@ function Ui.well(props: { [string]: any }): Frame
 	end
 	Ui.corner(14).Parent = f
 	Ui.new("UIStroke", { Thickness = 2, Color = Ui.T.INK, Transparency = 0.3, Parent = f })
+	-- sunk into the window: dark under its top edge, a bright line below it
+	Ui.shadow(f, { Name = "Sunk", Inset = true, Color = rgb(4, 14, 34), Transparency = 0.35, BlurRadius = UDim.new(0, 12), Offset = UDim2.fromOffset(0, 7) })
+	Ui.shadow(f, { Name = "Ledge", Color = rgb(130, 220, 235), Transparency = 0.72, Offset = UDim2.fromOffset(0, 4) })
 	return f
 end
 
@@ -858,6 +932,10 @@ function Ui.medal(props: { [string]: any }, glyph: string, color: Color3): Frame
 	Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = f })
 	Ui.stroke(3).Parent = f
 	Ui.gradient(color:Lerp(Color3.new(1, 1, 1), 0.45), color:Lerp(Ui.T.INK, 0.15)).Parent = f
+	if RICH then
+		Ui.shadow(f, { Name = "Lip", Color = Ui.shade(color), Offset = UDim2.fromOffset(0, 6) })
+		Ui.shadow(f, { Name = "Gloss", Inset = true, Color = Color3.new(1, 1, 1), Transparency = 0.4, Offset = UDim2.fromOffset(0, 3) })
+	end
 	Ui.icon({ Name = "Glyph", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromScale(0.66, 0.66), ZIndex = f.ZIndex + 1, Parent = f }, glyph)
 	return f
 end
@@ -872,7 +950,8 @@ function Ui.section(props: { [string]: any }, glyph: string, text: string, color
 	Ui.stroke(2).Parent = f
 	Ui.new("UIGradient", { Color = ColorSequence.new(color, color:Lerp(Ui.T.GLASS_DEEP, 0.75)), Parent = f })
 	if RICH then
-		Ui.shadow(f, { Name = "Gloss", Inset = true, Color = Color3.new(1, 1, 1), Transparency = 0.7, Offset = UDim2.fromOffset(0, 2) })
+		Ui.shadow(f, { Name = "Lip", Color = Ui.shade(color), Offset = UDim2.fromOffset(0, 5) })
+		Ui.shadow(f, { Name = "Gloss", Inset = true, Color = Color3.new(1, 1, 1), Transparency = 0.55, Offset = UDim2.fromOffset(0, 3) })
 	end
 	Ui.icon({ Position = UDim2.fromOffset(8, 4), Size = UDim2.fromOffset(28, 28), Parent = f }, glyph)
 	local l = Ui.label({ Position = UDim2.fromOffset(44, 5), Size = UDim2.new(1, -52, 1, -10), Text = text, TextXAlignment = Enum.TextXAlignment.Left, Parent = f })
@@ -887,6 +966,9 @@ function Ui.progress(props: { [string]: any }, color: Color3): (Frame, (number) 
 	end
 	Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = back })
 	Ui.stroke(2).Parent = back
+	if RICH then
+		Ui.shadow(back, { Name = "Sunk", Inset = true, Color = rgb(2, 8, 24), Transparency = 0.3, BlurRadius = UDim.new(0, 5), Offset = UDim2.fromOffset(0, 3) })
+	end
 	local fill = Ui.new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Parent = back })
 	Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = fill })
 	Ui.gradient(color:Lerp(Color3.new(1, 1, 1), 0.4), color).Parent = fill
@@ -937,19 +1019,27 @@ function Ui.menuIcon(b: TextButton, art: string, caption: string?)
 		Name = "MenuIcon",
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.42),
+		Position = UDim2.fromScale(0.5, 0.37), -- it stands out over the top of the tile
+		ZIndex = 2,
 		Parent = b,
 	}
 	if string.sub(art, 1, 13) == "rbxassetid://" then
 		place.Image = art
 		place.ScaleType = Enum.ScaleType.Fit
-		place.Size = UDim2.fromScale(0.68, 0.68)
-		Ui.new("ImageLabel", place)
+		place.Size = UDim2.fromScale(0.82, 0.82)
+		local icon = Ui.new("ImageLabel", place)
+		local under = icon:Clone()
+		under.Name = "IconShadow"
+		under.ImageColor3 = Ui.shade(b.BackgroundColor3)
+		under.ImageTransparency = 0.35
+		under.Position = UDim2.new(0.5, 0, 0.37, 5)
+		under.ZIndex = 1
+		under.Parent = b
 	else
 		place.Text = art
 		place.TextScaled = true
 		place.TextColor3 = Color3.new(1, 1, 1)
-		place.Size = UDim2.fromScale(0.62, 0.62)
+		place.Size = UDim2.fromScale(0.72, 0.72)
 		Ui.new("TextLabel", place)
 	end
 	Ui.label({

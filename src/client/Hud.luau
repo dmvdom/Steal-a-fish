@@ -67,7 +67,8 @@ local function coin(props: { [string]: any }, color: Color3, art: string, artCol
 	round(f)
 	Ui.stroke(3).Parent = f
 	Ui.gradient(color:Lerp(WHITE, 0.55), color:Lerp(T.INK, 0.12)).Parent = f
-	Ui.shadow(f, { Name = "Lip", Color = LIP, Offset = UDim2.fromOffset(0, 3), Spread = UDim2.fromOffset(3, 3) })
+	Ui.thick(f, color, 3)
+	Ui.shadow(f, { Name = "Gloss", Inset = true, Color = WHITE, Transparency = 0.35, Offset = UDim2.fromOffset(0, 3) })
 	local ring = Ui.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -9, 1, -9), BackgroundTransparency = 1, ZIndex = f.ZIndex, Parent = f })
 	round(ring)
 	Ui.new("UIStroke", { Thickness = 2, Color = color:Lerp(WHITE, 0.7), Transparency = 0.15, Parent = ring })
@@ -94,8 +95,9 @@ local function glass(props: { [string]: any }, radius: number, rim: Color3?): Fr
 	Ui.corner(radius).Parent = f
 	Ui.stroke(3, rim).Parent = f
 	Ui.gradient(rgb(30, 92, 116), rgb(12, 38, 66)).Parent = f
-	Ui.shadow(f, { Name = "Drop", Color = LIP, Transparency = 0.35, Offset = UDim2.fromOffset(0, 4), Spread = UDim2.fromOffset(2, 2), BlurRadius = UDim.new(0, 3) })
-	Ui.shadow(f, { Name = "Gloss", Inset = true, Color = WHITE, Transparency = 0.7, Offset = UDim2.fromOffset(0, 2) })
+	Ui.shadow(f, { Name = "Drop", Color = rgb(10, 6, 26), Transparency = 0.5, Offset = UDim2.fromOffset(0, 11), BlurRadius = UDim.new(0, 12), ZIndex = -3 })
+	Ui.thick(f, rgb(30, 92, 116), 4)
+	Ui.shadow(f, { Name = "Gloss", Inset = true, Color = WHITE, Transparency = 0.5, Offset = UDim2.fromOffset(0, 3) })
 	return f
 end
 
@@ -325,7 +327,7 @@ end)
 local function tile(name: string, text: string, color: Color3, order: number, parent: Instance, onClick: (() -> ())?): TextButton
 	local b = Ui.button({ Name = name, LayoutOrder = order, Size = UDim2.fromOffset(TILE, TILE), Text = text, Parent = parent }, color, onClick, 4)
 	for _, c in b:GetChildren() do
-		if c:IsA("UIPadding") or c.Name == "Lip" or c.Name == "Gloss" then
+		if c:IsA("UIPadding") or c.Name == "Lip" or c.Name == "Rim" or c.Name == "Gloss" then
 			c:Destroy() -- the tile has its own, a size bigger and in its own colour
 		end
 	end
@@ -334,8 +336,8 @@ local function tile(name: string, text: string, color: Color3, order: number, pa
 		corner.CornerRadius = UDim.new(0, 23)
 	end
 	local h, s, v = color:ToHSV()
-	Ui.shadow(b, { Name = "Lip", Color = Color3.fromHSV(h, math.min(s * 1.1, 1), v * 0.42), Offset = UDim2.fromOffset(0, 5), Spread = UDim2.fromOffset(3, 3) })
-	Ui.shadow(b, { Name = "Halo", Color = Color3.fromHSV(h, s, v * 0.8), Transparency = 0.45, Offset = UDim2.fromOffset(0, 9), BlurRadius = UDim.new(0, 14), ZIndex = -2 })
+	Ui.thick(b, color, 5)
+	Ui.shadow(b, { Name = "Halo", Color = Color3.fromHSV(h, s, v * 0.8), Transparency = 0.45, Offset = UDim2.fromOffset(0, 13), BlurRadius = UDim.new(0, 14), ZIndex = -3 })
 	Ui.shadow(b, { Name = "Gloss", Inset = true, Color = WHITE, Transparency = 0.45, Offset = UDim2.fromOffset(0, 4), BlurRadius = UDim.new(0, 4) })
 	return b
 end

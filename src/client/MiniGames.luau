@@ -44,7 +44,7 @@ local gui = Ui.new("ScreenGui", { Name = "MiniGames", ResetOnSpawn = false, Disp
 -- Our own button (works with either HUD layout): bottom-right corner, out of the way. Key G.
 -- (its own low ScreenGui so the Shop and other panels draw over it)
 local buttonGui = Ui.new("ScreenGui", { Name = "MiniGamesButton", ResetOnSpawn = false, DisplayOrder = 1, IgnoreGuiInset = false, Parent = player:WaitForChild("PlayerGui") })
-local gamesHolder = Ui.new("Frame", { Name = "GamesHolder", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -20), Size = UDim2.fromOffset(84, 70), Parent = buttonGui })
+local gamesHolder = Ui.new("Frame", { Name = "GamesHolder", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -20), Size = UDim2.fromOffset(84, 80), Parent = buttonGui })
 local gamesButton = Ui.button({
 	Name = "GamesButton",
 	Size = UDim2.fromScale(1, 1),
@@ -53,8 +53,7 @@ local gamesButton = Ui.button({
 }, Color3.fromRGB(255, 90, 140), function()
 	Store.request("MiniGames")
 end)
-Ui.label({ Position = UDim2.new(0, 0, 0, 2), Size = UDim2.new(1, 0, 0, 34), Text = "🎮", Parent = gamesButton })
-Ui.label({ Position = UDim2.new(0, 0, 0, 38), Size = UDim2.new(1, 0, 0, 18), Text = "Mini-Games", Parent = gamesButton })
+Ui.menuIcon(gamesButton, "🎮", "Mini-Games")
 local UserInputService = game:GetService("UserInputService")
 UserInputService.InputBegan:Connect(function(input, processed)
 	if not processed and input.KeyCode == Enum.KeyCode.G and not player:GetAttribute("InTitle") then

@@ -328,10 +328,11 @@ local function buildEmotes()
 		end
 		order += 1
 		local color = if locked then T.GREY else T.CORAL
-		local b = Ui.new("TextButton", { LayoutOrder = order, Text = "", AutoButtonColor = false, BackgroundColor3 = T.GLASS_DEEP, BorderSizePixel = 0, Parent = emoteGrid })
+		local b = Ui.new("TextButton", { LayoutOrder = order, Text = "", AutoButtonColor = false, BackgroundColor3 = rgb(222, 226, 232), BorderSizePixel = 0, Parent = emoteGrid })
 		Ui.corner(14).Parent = b
 		Ui.new("UIStroke", { Thickness = 3, Color = color, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = b })
-		Ui.new("UIGradient", { Color = ColorSequence.new(color:Lerp(T.GLASS_DEEP, 0.4), T.GLASS_DEEP), Rotation = 90, Parent = b })
+		Ui.new("UIGradient", { Color = ColorSequence.new(color:Lerp(T.GLASS_DEEP, 0.36), T.GLASS_DEEP), Rotation = 90, Parent = b })
+		Ui.thick(b, color, 4)
 		local icon = Ui.icon({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(56, 56), Parent = b }, EMOTE_GLYPH[name] or "🙂")
 		if locked then
 			icon.TextTransparency = 0.5

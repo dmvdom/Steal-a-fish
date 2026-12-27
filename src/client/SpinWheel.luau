@@ -414,6 +414,8 @@ local function buildSide(stage: Frame)
 	local odds = Ui.new("Frame", { Name = "Odds", Position = UDim2.fromOffset(0, 104), Size = UDim2.new(1, 0, 0, 262), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 2, Parent = side })
 	Ui.corner(18).Parent = odds
 	Ui.stroke(4).Parent = odds
+	Ui.thick(odds, rgb(40, 122, 134), 7, 4)
+	Ui.shadow(odds, { Name = "Gloss", Inset = true, Color = WHITE, Transparency = 0.55, Offset = UDim2.fromOffset(0, 3) })
 	Ui.gradient(rgb(40, 122, 134), rgb(18, 66, 94)).Parent = odds
 	ui.oddsTitle = Ui.label({ Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -32, 0, 24), Text = "", TextColor3 = T.SAND, TextXAlignment = Enum.TextXAlignment.Left, StrokeThickness = 2, Parent = odds })
 	ui.odds = {}
