@@ -12,6 +12,7 @@ local Format = require(ReplicatedStorage.Shared.Format)
 local HubLayout = require(ReplicatedStorage.Shared.HubLayout)
 local Util = require(script.Parent.Util)
 local Models = require(script.Parent.Models)
+local Boards = require(script.Parent.Boards)
 local FishermanStall = require(script.Parent.FishermanStall)
 local RivetStand = require(script.Parent.RivetStand)
 local ShopHut = require(script.Parent.ShopHut)
@@ -111,50 +112,24 @@ local function spot(f: Instance, name: string, cf: CFrame, size: Vector2, label:
 	m.Parent = f
 end
 
--- A tall board on two posts with a title and ROWS text rows; LobbyService fills the rows.
--- The screen faces the fountain (cf looks at it).
-local ROWS = 9
-Plaza.boardRows = ROWS
-local function board(f: Instance, name: string, cf: CFrame, title: string, color: Color3, y: number): Model
+-- A tall board on the kit's frame (or two posts); Map/Boards draws the screen and the
+-- decorations, LobbyService fills it in. The screen faces the fountain (cf looks at it).
+local function board(f: Instance, name: string, cf: CFrame, y: number): Model
 	local m = Instance.new("Model")
 	m.Name = name
 	local base = cf + Vector3.new(0, y, 0)
 	local spec = if name == "WhatsOn" then PlazaModels.WhatsOnBoard else PlazaModels.Leaderboard
-	local screen: BasePart
-	if kit(spec.model, base, m, color) then
-		screen = kitScreen(m, base, spec.screen)
-	else
+	local color = Boards.SPECS[name].color
+	if not kit(spec.model, base, m, color) then
+		local h = spec.size[2]
 		for _, side in { -1, 1 } do
-			P({ Name = "BoardPost", Size = Vector3.new(0.9, 14, 0.9), CFrame = base * CFrame.new(side * 4.9, 7, 0.4), Color = WOOD_D, Material = Enum.Material.Wood, Parent = m })
+			P({ Name = "BoardPost", Size = Vector3.new(0.9, h, 0.9), CFrame = base * CFrame.new(side * 4.9, h / 2, 0.4), Color = WOOD_D, Material = Enum.Material.Wood, Parent = m })
 		end
-		P({ Name = "BoardFrame", Size = Vector3.new(10.4, 11.4, 0.6), CFrame = base * CFrame.new(0, 8.3, 0.25), Color = color, Parent = m })
-		screen = P({ Name = "Screen", Size = Vector3.new(9.6, 10.6, 0.3), CFrame = base * CFrame.new(0, 8.3, -0.2), Color = rgb(20, 28, 50), Parent = m })
+		P({ Name = "BoardFrame", Size = Vector3.new(10.4, h - 1.5, 0.6), CFrame = base * CFrame.new(0, h / 2, 0.25), Color = color, Parent = m })
 	end
-	local gui = Instance.new("SurfaceGui")
-	gui.Name = "Gui"
-	gui.Face = Enum.NormalId.Front
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 40
-	gui.LightInfluence = 0
-	local function label(n: string, pos: number, h: number, text: string, c: Color3)
-		local t = Instance.new("TextLabel")
-		t.Name = n
-		t.BackgroundTransparency = 1
-		t.Position = UDim2.new(0.04, 0, pos, 0)
-		t.Size = UDim2.new(0.92, 0, h, 0)
-		t.Font = Enum.Font.FredokaOne
-		t.TextScaled = true
-		t.TextColor3 = c
-		t.TextStrokeTransparency = 0
-		t.TextXAlignment = Enum.TextXAlignment.Left
-		t.Text = text
-		t.Parent = gui
-	end
-	label("Title", 0.02, 0.13, title, color:Lerp(Color3.new(1, 1, 1), 0.35))
-	for i = 1, ROWS do
-		label("Row" .. i, 0.17 + (i - 1) * 0.09, 0.08, "", Color3.new(1, 1, 1))
-	end
-	gui.Parent = screen
+	local screen = kitScreen(m, base, spec.screen)
+	Boards.screen(screen, name)
+	Boards.dress(m, name, base, screen, spec.size[2])
 	m:SetAttribute("Board", name)
 	m.Parent = f
 	return m
@@ -428,29 +403,17 @@ function Plaza.ensure(map: Instance): Folder
 	-- marked spots for what later steps build
 	local spots = HubLayout.spots
 	local labels = {
-		LeaderThieves = "TOP THIEVES (soon)",
-		LeaderRich = "RICHEST (soon)",
-		LeaderFast = "FASTEST (soon)",
-		WhatsOn = "WHAT'S ON (soon)",
 		OddsWall = "EGG ODDS WALL (soon)",
 		GemHut = "SEASHELL SHOP",
 		DecorHut = "DECOR SHOP",
 		RebirthStatue = "REBIRTH STATUE",
 	}
 	local sizes = { OddsWall = Vector2.new(12, 3), GemHut = Vector2.new(8, 7), DecorHut = Vector2.new(8, 7), RebirthStatue = Vector2.new(6, 6) }
-	-- the boards (step 2): LobbyService writes their rows
-	local BOARDS = {
-		LeaderThieves = { "TOP THIEVES", rgb(255, 120, 80) },
-		LeaderRich = { "RICHEST ($/s)", rgb(110, 220, 110) },
-		LeaderFast = { "FASTEST (Speed)", rgb(255, 210, 70) },
-		WhatsOn = { "WHAT'S ON", rgb(120, 200, 255) },
-		LeaderTank = { "FANCIEST TANK", rgb(200, 140, 255) },
-	}
 	for name, cf in spots do
-		if BOARDS[name] then
-			board(f, name, cf, BOARDS[name][1], BOARDS[name][2], y)
-		elseif name == "FishermanStall" or name == "RivetStand" then
-			continue -- built by FishermanStall / RivetStand.ensure below
+		if Boards.SPECS[name] then
+			board(f, name, cf, y)
+		elseif name == "FishermanStall" or name == "RivetStand" or name == "VipCabana" then
+			continue -- built by FishermanStall / RivetStand.ensure below, and VipCabana by init.server
 		elseif name == "OddsWall" then
 			oddsWall(f, cf, y)
 		else

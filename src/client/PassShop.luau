@@ -1,6 +1,6 @@
 -- Robux store panel + the client side of the store perks (store chat):
 --   the Lagoon Store panel (game passes, gem packs, fireworks) in the sea-glass style,
---   the VIP chat tag, the VIP Cabana gate, the emote wheel, the Lagoon Radio and fireworks.
+--   the VIP chat tag, the emote wheel, the Lagoon Radio and fireworks.
 -- Purchases: the server shows Roblox's prompt (Request "StorePrompt") and grants on its callbacks.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -444,37 +444,6 @@ TextChatService.OnIncomingMessage = function(message: TextChatMessage)
 	end
 	return props
 end
-
----------------------------------------------------------------------------
--- VIP Cabana gate: solid for everyone, open (on this client) for VIP owners
----------------------------------------------------------------------------
-local function refreshGate()
-	local map = workspace:FindFirstChild("Map")
-	local cabana = map and map:FindFirstChild("VipCabana", true)
-	if not cabana then
-		return
-	end
-	local vip = player:GetAttribute("Pass_VIP") == true
-	for _, d in cabana:GetDescendants() do
-		if d:IsA("BasePart") and d.Name == "VipGate" then
-			d.CanCollide = not vip
-			d.Transparency = if vip then 0.85 else 0.35
-		end
-	end
-end
-player:GetAttributeChangedSignal("Pass_VIP"):Connect(refreshGate)
-task.spawn(function()
-	-- the cabana may stream in later
-	for _ = 1, 30 do
-		refreshGate()
-		task.wait(2)
-	end
-end)
-workspace.DescendantAdded:Connect(function(d)
-	if d.Name == "VipGate" then
-		task.defer(refreshGate)
-	end
-end)
 
 ---------------------------------------------------------------------------
 -- Emote wheel (free emotes for everyone + the Emote Pack's)

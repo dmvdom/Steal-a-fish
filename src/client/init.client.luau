@@ -42,6 +42,7 @@ require(script.Moments) -- grab / wake / chase / escape / caught moments, cash a
 require(script.Keybinds) -- on-screen keybind list, ⌨ button / K to toggle
 require(script.Settings) -- settings window: sound, calm mode, keybind list, tips
 require(script.Ambience) -- palms sway, signs bob, fountain spray, gulls, buoys, jumping fish (lively world chat)
+require(script.ShowPieces) -- moving parts of the leaderboards and the VIP Cabana, and its gate
 require(script.LostSeaFx) -- The Lost Dimension: spores, snow, wisps, embers, lightning, planets, and its portal's progress sign
 require(script.MysticPortal) -- the dragon gate: galaxy whirlpool, rune tablets that light up zone by zone, rings, mist
 require(script.Dimension) -- The Lost Dimension: the gate opens (cutscene + gift), the arrival flight

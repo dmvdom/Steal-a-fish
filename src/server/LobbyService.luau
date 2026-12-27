@@ -4,7 +4,7 @@
 --   * RICHEST: cash per second, FASTEST: Speed (players in this server)
 --   * WHAT'S ON: the next boss, the featured mini-game, the Loch Ness Monster's lair eggs
 --   * the server's top thief wears the pearl-and-coral crown
--- The boards are built by Map/Plaza.luau; this only writes their rows.
+-- The boards are built by Map/Plaza.luau + Map/Boards.luau; this only says who is on them.
 local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,6 +17,7 @@ local DataService = require(script.Parent.DataService)
 local ClamService = require(script.Parent.ClamService)
 local Net = require(script.Parent.Net)
 local MiniGameService = require(script.Parent.MiniGameService)
+local Boards = require(script.Parent.Map.Boards)
 
 local LobbyService = {}
 
@@ -39,42 +40,11 @@ end
 ---------------------------------------------------------------------------
 -- board rows
 ---------------------------------------------------------------------------
-local function rowsOf(name: string): { TextLabel }?
-	local map = workspace:FindFirstChild("Map")
-	local sq = map and map:FindFirstChild("ShellSquare")
-	local b = sq and sq:FindFirstChild(name)
-	local screen = b and b:FindFirstChild("Screen")
-	local gui = screen and screen:FindFirstChild("Gui")
-	if not gui then
-		return nil
-	end
-	local rows = {}
-	local i = 1
-	while gui:FindFirstChild("Row" .. i) do
-		table.insert(rows, gui:FindFirstChild("Row" .. i) :: TextLabel)
-		i += 1
-	end
-	return rows
-end
-
-local HEADER = Color3.fromRGB(150, 210, 255)
 local GOLD = Color3.fromRGB(255, 215, 90)
 local WHITE = Color3.new(1, 1, 1)
 
-local function write(name: string, lines: { { string | Color3 } })
-	local rows = rowsOf(name)
-	if not rows then
-		return
-	end
-	for i, row in rows do
-		local l = lines[i]
-		row.Text = if l then l[1] :: string else ""
-		row.TextColor3 = if l and l[2] then l[2] :: Color3 else WHITE
-	end
-end
-
 -- top `n` players by `value(p)`, formatted
-local function top(n: number, value: (Player) -> number, fmt: (number) -> string): { { string | Color3 } }
+local function top(n: number, value: (Player) -> number, fmt: (number) -> string): { Boards.Entry }
 	local list = {}
 	for _, p in Players:GetPlayers() do
 		if DataService.get(p) then
@@ -86,18 +56,20 @@ local function top(n: number, value: (Player) -> number, fmt: (number) -> string
 	end)
 	local out = {}
 	for i = 1, math.min(n, #list) do
-		table.insert(out, { string.format("%d. %s   %s", i, list[i].p.DisplayName, fmt(list[i].v)), if i == 1 then GOLD else WHITE })
-	end
-	if #out == 0 then
-		table.insert(out, { "Nobody yet!", WHITE })
+		table.insert(out, { id = list[i].p.UserId, name = list[i].p.DisplayName, value = fmt(list[i].v) })
 	end
 	return out
+end
+
+local function eggs(v: number): string
+	return Format.short(v) .. (if v == 1 then " egg" else " eggs")
 end
 
 ---------------------------------------------------------------------------
 -- all-time thieves (OrderedDataStore; quietly off when saving isn't available)
 ---------------------------------------------------------------------------
-local allTime: { { string | Color3 } } = { { "(loading...)", WHITE } }
+local allTime: { Boards.Entry } = {}
+local allTimeNote: string? = "Loading..." -- shown when there is no list
 local store: OrderedDataStore? = nil
 pcall(function()
 	store = DataStoreService:GetOrderedDataStore("StolenAllTime_v1")
@@ -107,7 +79,7 @@ local names: { [number]: string } = {}
 
 local function refreshAllTime()
 	if not store then
-		allTime = { { "(saving is off here)", WHITE } }
+		allTimeNote = "Back soon!" -- no saving here (Studio), or Roblox is having trouble; an older list stays up
 		return
 	end
 	for _, p in Players:GetPlayers() do
@@ -124,14 +96,14 @@ local function refreshAllTime()
 		end
 	end
 	local ok, pages = pcall(function()
-		return (store :: OrderedDataStore):GetSortedAsync(false, 4)
+		return (store :: OrderedDataStore):GetSortedAsync(false, 3)
 	end)
 	if not ok then
-		allTime = { { "(saving is off here)", WHITE } }
+		allTimeNote = "Back soon!" -- no saving here (Studio), or Roblox is having trouble; an older list stays up
 		return
 	end
 	local out = {}
-	for i, entry in (pages :: DataStorePages):GetCurrentPage() do
+	for _, entry in (pages :: DataStorePages):GetCurrentPage() do
 		local id = tonumber(entry.key) or 0
 		if not names[id] then
 			local okName, nm = pcall(function()
@@ -139,9 +111,9 @@ local function refreshAllTime()
 			end)
 			names[id] = if okName then nm else "?"
 		end
-		table.insert(out, { string.format("%d. %s   %d eggs", i, names[id], entry.value), if i == 1 then GOLD else WHITE })
+		table.insert(out, { id = id, name = names[id], value = eggs(entry.value) })
 	end
-	allTime = if #out > 0 then out else { { "Be the first thief!", WHITE } }
+	allTime, allTimeNote = out, nil
 end
 
 ---------------------------------------------------------------------------
@@ -276,7 +248,7 @@ local function lairEggs(): number
 	return n
 end
 
-local function whatsOn(): { { string | Color3 } }
+local function whatsOn(): { { any } }
 	local s = MiniGameService.status()
 	local boss
 	if s.boss == "running" then
@@ -290,14 +262,9 @@ local function whatsOn(): { { string | Color3 } }
 	local eggs = lairEggs()
 	local lair = if eggs > 0 then string.format("%d Mythic/Secret egg%s waiting!", eggs, if eggs == 1 then "" else "s") else "All taken - they come back soon"
 	return {
-		{ "BOSS LAGOON", HEADER },
-		{ boss, GOLD },
-		{ "MINI-GAME ISLAND", HEADER },
-		{ featured, WHITE },
-		{ "LOCH NESS LAIR (Abyssal Trench)", HEADER },
-		{ lair, WHITE },
-		{ "", WHITE },
-		{ "Press G or Mini-Games to play!", Color3.fromRGB(255, 160, 200) },
+		{ "👑", "BOSS LAGOON", boss, GOLD },
+		{ "🎮", "MINI-GAME ISLAND", featured, WHITE },
+		{ "🥚", "LOCH NESS LAIR (Abyssal Trench)", lair, WHITE },
 	}
 end
 
@@ -519,42 +486,31 @@ task.spawn(function()
 				lastAllTime = os.clock()
 				refreshAllTime()
 			end
-			local server = top(4, sessionStolen, function(v)
-				return v .. (if v == 1 then " egg" else " eggs")
-			end)
-			local thieves = { { "THIS SERVER", HEADER } }
-			for _, l in server do
-				table.insert(thieves, l)
-			end
-			table.insert(thieves, { "ALL-TIME", HEADER })
-			for _, l in allTime do
-				table.insert(thieves, l)
-			end
-			write("LeaderThieves", thieves)
-			write("LeaderRich", top(8, function(p)
+			Boards.fill("LeaderThieves", top(3, sessionStolen, eggs), 1, 3)
+			Boards.fill("LeaderThieves", allTime, 4, 3, allTimeNote)
+			Boards.fill("LeaderRich", top(6, function(p)
 				local profile = DataService.get(p)
 				return if profile then Net.totalIncome(profile) else 0
 			end, function(v)
 				return Format.cash(v) .. "/s"
-			end))
-			write("LeaderFast", top(8, function(p)
+			end), 1, 6)
+			Boards.fill("LeaderFast", top(6, function(p)
 				local profile = DataService.get(p)
 				return if profile then profile.speed else 0
-			end, Format.short))
-			write("WhatsOn", whatsOn())
+			end, function(v)
+				return Format.short(v) .. " Speed"
+			end), 1, 6)
+			Boards.cards("WhatsOn", whatsOn())
 			-- Fanciest Tank (Big Tank skins): best skin shine, then skins owned
 			local svc = script.Parent:FindFirstChild("TankSkinService")
 			if svc then
 				local Skins = require(ReplicatedStorage.Shared.TankSkins)
-				local lines = {}
-				for i, r in require(svc).ranking(8) do
+				local list = {}
+				for _, r in require(svc).ranking(6) do
 					local skin = Skins[r.skin]
-					table.insert(lines, { string.format("%d. %s   %s", i, r.name, if skin then skin.name else r.skin), if i == 1 then GOLD else WHITE })
+					table.insert(list, { id = r.id, name = r.name, value = if skin then skin.name else r.skin })
 				end
-				if #lines == 0 then
-					lines = { { "Nobody yet!", WHITE } }
-				end
-				write("LeaderTank", lines)
+				Boards.fill("LeaderTank", list, 1, 6)
 			end
 			-- hat for the top thief in this server (needs at least one steal)
 			local best, bestN = nil, 0

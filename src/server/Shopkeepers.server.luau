@@ -151,7 +151,7 @@ task.spawn(function()
 	-- beside the open front (the spot's -Z looks at Shell Square)
 	local vip = map:WaitForChild("VipCabana", 30)
 	if vip and vip:IsA("Model") then
-		local at = HubLayout.spots.VipCabana * CFrame.new(11.5, 0, -6) * CFrame.Angles(0, math.pi, 0)
+		local at = HubLayout.spots.VipCabana * CFrame.new(8.6, 0, -15) * CFrame.Angles(0, math.pi, 0)
 		place("VipKeeper", at, vip, "🎩 Sir Blubberton")
 		desk(at, vip, 4.4, 2.5, 3.2, rgb(90, 40, 70), rgb(225, 165, 50), "VIP GUEST LIST")
 	end

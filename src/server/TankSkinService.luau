@@ -121,7 +121,7 @@ local function findBoards()
 	end
 end
 
-function TankSkinService.ranking(n: number?): { { name: string, skin: string, shine: number, owned: number } }
+function TankSkinService.ranking(n: number?): { { id: number, name: string, skin: string, shine: number, owned: number } }
 	local list = {}
 	for player in shownOn do
 		local profile = DataService.get(player)
@@ -131,7 +131,7 @@ function TankSkinService.ranking(n: number?): { { name: string, skin: string, sh
 				owned += 1
 			end
 			local skin = if TankSkins[profile.tankSkin] then profile.tankSkin else cfg.DEFAULT
-			table.insert(list, { name = player.DisplayName, skin = skin, shine = cfg.Shine[skin] or 0, owned = owned })
+			table.insert(list, { id = player.UserId, name = player.DisplayName, skin = skin, shine = cfg.Shine[skin] or 0, owned = owned })
 		end
 	end
 	table.sort(list, function(a, b)

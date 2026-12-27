@@ -93,6 +93,29 @@ function Util.surfaceText(part: BasePart, face: Enum.NormalId, text: string, col
 	return t
 end
 
+-- A copy of a model that is already in the place (ReplicatedStorage or ServerStorage, `folder`), scaled so
+-- its widest side is `width` studs, as pure decoration. nil when the model is not there.
+function Util.prop(folder: string, name: string, width: number, cf: CFrame, parent: Instance, as: string?): Model?
+	local f = game:GetService("ReplicatedStorage"):FindFirstChild(folder) or game:GetService("ServerStorage"):FindFirstChild(folder)
+	local tpl = f and f:FindFirstChild(name)
+	if not (tpl and tpl:IsA("Model")) then
+		return nil
+	end
+	Util.breathe()
+	local m = tpl:Clone()
+	local _, size = m:GetBoundingBox()
+	m:ScaleTo(m:GetScale() * width / math.max(size.X, size.Z))
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		end
+	end
+	m.Name = as or name
+	m:PivotTo(cf)
+	m.Parent = parent
+	return m
+end
+
 function Util.folder(name: string, parent: Instance): Folder
 	local f = Instance.new("Folder")
 	f.Name = name
