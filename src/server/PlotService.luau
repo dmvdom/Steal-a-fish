@@ -1346,4 +1346,6 @@ for _, plot in plotsFolder:GetChildren() do
 	end
 end
 
+StoreService.redrawHatchery = PlotService.renderAll
+
 return PlotService

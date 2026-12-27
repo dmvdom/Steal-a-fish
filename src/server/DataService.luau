@@ -63,6 +63,7 @@ local function defaultProfile()
 		dimension = 0, -- The Lost Dimension's opening show: 1 = saw the gate open, 2 = saw the arrival (DimensionService)
 		lastOnline = 0,
 		passes = {}, -- [passKey] = true (Config.Store; refreshed from MarketplaceService on join)
+		passGifts = {}, -- [passKey] = true: the one-time Seashells of a pass were given
 		gemsBought = 0, -- how many of `gems` came from Robux (cosmetics only; see Net.spendGems)
 		receipts = {}, -- [PurchaseId] = unix time granted (developer products, kept 60 days)
 		hatchTier = 1, -- hatchery tier: eggs from zones up to this tier hatch at normal speed

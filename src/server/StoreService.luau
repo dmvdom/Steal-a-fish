@@ -157,6 +157,12 @@ end
 ---------------------------------------------------------------------------
 local function applyPass(player: Player, profile, key: string)
 	player:SetAttribute("Pass_" .. key, true) -- other clients read this (VIP chat tag, cabana)
+	local gift = S.Passes[key].gems
+	if gift and not profile.passGifts[key] then
+		profile.passGifts[key] = true
+		profile.gems += gift
+		profile.gemsBought = (profile.gemsBought or 0) + gift
+	end
 	if key == "TideSkins" then
 		local ok, TankSkins = pcall(require, ReplicatedStorage.Shared.TankSkins)
 		for _, id in S.TideSkins do
@@ -276,6 +282,80 @@ local function runFireworks()
 end
 
 ---------------------------------------------------------------------------
+-- Hatch Everything, Seashell Shower and Giant Parade (developer products)
+---------------------------------------------------------------------------
+-- PlotService sets this (it requires this file): draws a player's hatcheries again.
+StoreService.redrawHatchery = nil :: ((Player) -> ())?
+
+-- Eggs still hatching: { entry = seconds left }
+local function slowEggs(profile): { [any]: number }
+	local list = {}
+	for _, entry in profile.tankContent do
+		if entry.kind == "clam" then
+			local left = Net.hatchEnd(profile, entry) - os.time()
+			if left > 0 then
+				list[entry] = left
+			end
+		end
+	end
+	return list
+end
+
+local function giveBought(profile, n: number)
+	profile.gems += n
+	profile.gemsBought = (profile.gemsBought or 0) + n
+end
+
+local function takeBought(profile, n: number)
+	profile.gems = math.max(0, profile.gems - n)
+	profile.gemsBought = math.min(math.max(0, (profile.gemsBought or 0) - n), profile.gems)
+end
+
+-- After the buyer's save: everyone else on the server gets their share.
+local function shower(buyer: Player)
+	for _, other in Players:GetPlayers() do
+		local profile = other ~= buyer and DataService.get(other)
+		if profile then
+			giveBought(profile, S.SHOWER_OTHERS)
+			Net.notify(other, buyer.DisplayName .. " gave you " .. S.SHOWER_OTHERS .. " Seashells!", Color3.fromRGB(200, 140, 255), "big")
+			Net.dirty(other)
+		end
+	end
+	Net.Fx:FireAllClients("shellshower")
+	Net.notifyAll(buyer.DisplayName .. " made it rain Seashells!", Color3.fromRGB(255, 190, 220), "global")
+end
+
+local lastParade = -math.huge
+local function parade(buyer: Player)
+	-- one at a time: a second buyer's parade starts when the first has swum off
+	local start = math.max(os.clock(), lastParade + S.PARADE_SECONDS)
+	lastParade = start
+	local name = buyer.DisplayName
+	task.delay(start - os.clock(), function()
+		Net.Fx:FireAllClients("parade", nil, name)
+		Net.notifyAll("Look up! " .. name .. "'s Giant Parade is swimming over the beach", Color3.fromRGB(120, 220, 255), "global")
+	end)
+end
+
+-- What everyone sees once the purchase is safely saved.
+local function afterProduct(player: Player, key: string)
+	if key == "Fireworks" then
+		table.insert(fireQueue, { player = player, name = player.DisplayName })
+		runFireworks()
+	elseif key == "HatchAll" then
+		if StoreService.redrawHatchery then
+			StoreService.redrawHatchery(player)
+		end
+		Net.notify(player, "Your eggs are ready. Go open them!", Color3.fromRGB(255, 205, 140), "big")
+	elseif key == "ShellShower" then
+		Net.notify(player, "+" .. S.SHOWER_YOU .. " Seashells! Thanks!", Color3.fromRGB(200, 140, 255), "big")
+		shower(player)
+	elseif key == "GiantParade" then
+		parade(player)
+	end
+end
+
+---------------------------------------------------------------------------
 -- Developer products
 ---------------------------------------------------------------------------
 -- Applies a product to the profile and returns an undo function (used if the save fails).
@@ -288,8 +368,29 @@ local function applyProduct(player: Player, profile, key: string): (() -> ())?
 			profile.gems = math.max(0, profile.gems - p.gems)
 			profile.gemsBought = math.min(math.max(0, (profile.gemsBought or 0) - p.gems), profile.gems)
 		end
-	elseif key == "Fireworks" then
+	elseif key == "Fireworks" or key == "GiantParade" then
 		return function() end -- nothing kept in the save; the show runs after the save
+	elseif key == "HatchAll" then
+		local eggs = slowEggs(profile)
+		if next(eggs) == nil then
+			giveBought(profile, S.HATCH_ALL_FALLBACK) -- they all finished meanwhile: never nothing for Robux
+			return function()
+				takeBought(profile, S.HATCH_ALL_FALLBACK)
+			end
+		end
+		for entry, left in eggs do
+			entry.skip = (entry.skip or 0) + left + 1
+		end
+		return function()
+			for entry, left in eggs do
+				entry.skip -= left + 1
+			end
+		end
+	elseif key == "ShellShower" then
+		giveBought(profile, S.SHOWER_YOU)
+		return function()
+			takeBought(profile, S.SHOWER_YOU)
+		end
 	end
 	return nil
 end
@@ -326,9 +427,8 @@ MarketplaceService.ProcessReceipt = function(info)
 	local p = S.Products[key]
 	if p.gems then
 		Net.notify(player, "+" .. p.gems .. " Seashells! Thanks!", Color3.fromRGB(200, 140, 255), "big")
-	elseif key == "Fireworks" then
-		table.insert(fireQueue, { player = player, name = player.DisplayName })
-		runFireworks()
+	else
+		afterProduct(player, key)
 	end
 	Net.dirty(player)
 	return Enum.ProductPurchaseDecision.PurchaseGranted
@@ -403,6 +503,8 @@ function StoreService.prompt(player: Player, kind: any, key: any)
 		local p = S.Products[key]
 		if p.id == 0 then
 			Net.notify(player, p.name .. " is coming soon!", Color3.fromRGB(255, 220, 140))
+		elseif key == "HatchAll" and (not DataService.get(player) or next(slowEggs(DataService.get(player))) == nil) then
+			Net.notify(player, "You have no eggs hatching right now", Color3.fromRGB(255, 220, 140))
 		else
 			MarketplaceService:PromptProductPurchase(player, p.id)
 		end
@@ -438,9 +540,8 @@ function StoreService.debugProduct(player: Player, key: any)
 	if not profile then
 		return
 	end
-	if applyProduct(player, profile, key) and key == "Fireworks" then
-		table.insert(fireQueue, { player = player, name = player.DisplayName })
-		runFireworks()
+	if applyProduct(player, profile, key) then
+		afterProduct(player, key)
 	end
 	Net.dirty(player)
 end

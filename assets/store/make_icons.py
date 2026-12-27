@@ -221,6 +221,71 @@ def fireworks(d):
             d.ellipse((cx + math.cos(a) * s(r) - s(9), cy + math.sin(a) * s(r) - s(9), cx + math.cos(a) * s(r) + s(9), cy + math.sin(a) * s(r) + s(9)), fill=CREAM)
 
 
+def fish(d, cx, cy, l, col, belly=CREAM, left=False):
+    k = -1 if left else 1
+    d.polygon([(cx - k * l * 0.42, cy), (cx - k * l * 0.78, cy - l * 0.3), (cx - k * l * 0.66, cy), (cx - k * l * 0.78, cy + l * 0.3)], fill=col, outline=INK, width=s(9))
+    d.polygon([(cx - l * 0.12, cy - l * 0.24), (cx - k * l * 0.16, cy - l * 0.5), (cx + k * l * 0.16, cy - l * 0.24)], fill=col, outline=INK, width=s(9))
+    outlined(d, (cx - l * 0.52, cy - l * 0.28, cx + l * 0.52, cy + l * 0.28), "ellipse", col, 10)
+    d.chord((cx - l * 0.46, cy - l * 0.22, cx + l * 0.46, cy + l * 0.24), 20, 160, fill=belly)
+    ex = cx + k * l * 0.3
+    d.ellipse((ex - l * 0.06, cy - l * 0.12, ex + l * 0.06, cy), fill=INK)
+    d.ellipse((ex - l * 0.02, cy - l * 0.1, ex + l * 0.03, cy - l * 0.05), fill=(255, 255, 255))
+
+
+def shell(d, cx, cy, r, col=(255, 170, 190)):
+    pts = [(cx, cy + r * 0.8)]
+    for i in range(13):
+        a = math.pi + math.pi * i / 12
+        rr = r * (1.0 if i % 2 == 0 else 0.9)
+        pts.append((cx + math.cos(a) * rr, cy + math.sin(a) * rr))
+    d.polygon(pts, fill=col, outline=INK, width=s(9))
+    for i in range(1, 6):
+        a = math.pi + math.pi * i / 6
+        d.line([(cx, cy + r * 0.7), (cx + math.cos(a) * r * 0.82, cy + math.sin(a) * r * 0.82)], fill=CREAM, width=s(7))
+
+
+def starter_pack(d):
+    outlined(d, (s(150), s(200), s(362), s(350)), "rectangle", (255, 120, 90), 12)
+    outlined(d, (s(134), s(160), s(378), s(214)), "rectangle", (255, 150, 110), 12)
+    d.rectangle((s(238), s(166), s(274), s(344)), fill=GOLD)
+    d.ellipse((s(176), s(96), s(256), s(162)), outline=GOLD, width=s(20))
+    d.ellipse((s(256), s(96), s(336), s(162)), outline=GOLD, width=s(20))
+    shell(d, s(140), s(320), s(48))
+    shell(d, s(372), s(320), s(48))
+
+
+def boat_skins(d):
+    for (oy, hull, trim, sail) in ((0, (30, 28, 60), (90, 255, 220), (255, 90, 200)),):
+        d.polygon([(s(110), s(262)), (s(402), s(262)), (s(346), s(350)), (s(166), s(350))], fill=hull, outline=INK, width=s(12))
+        d.rectangle((s(122), s(262), s(390), s(282)), fill=trim)
+        d.rectangle((s(246), s(96), s(262), s(262)), fill=INK)
+        d.polygon([(s(270), s(104)), (s(270), s(246)), (s(378), s(246))], fill=GOLD, outline=INK, width=s(9))
+        d.polygon([(s(238), s(124)), (s(238), s(246)), (s(146), s(246))], fill=sail, outline=INK, width=s(9))
+    star(d, s(388), s(140), s(38), CREAM)
+    star(d, s(122), s(160), s(28), CREAM)
+
+
+def hatch_all(d):
+    for (x, y) in ((170, 270), (342, 270), (256, 220)):
+        egg(d, s(x), s(y), s(62), s(82))
+        z = [(x - 58, y), (x - 34, y - 20), (x - 12, y + 10), (x + 12, y - 16), (x + 36, y + 12), (x + 58, y - 6)]
+        d.line([(s(a), s(b)) for a, b in z], fill=INK, width=s(9))
+    star(d, s(256), s(96), s(46), GOLD)
+    star(d, s(150), s(150), s(30), CREAM)
+    star(d, s(364), s(150), s(30), CREAM)
+
+
+def shell_shower(d):
+    for (x, y, r, c) in ((256, 230, 92, (255, 150, 190)), (140, 170, 48, GOLD), (372, 170, 48, (150, 230, 230)), (150, 316, 44, (190, 150, 255)), (364, 316, 44, CORAL)):
+        shell(d, s(x), s(y), s(r), c)
+
+
+def giant_parade(d):
+    fish(d, s(270), s(180), s(220), (70, 120, 200))
+    fish(d, s(200), s(300), s(130), CORAL)
+    fish(d, s(350), s(306), s(110), GOLD)
+
+
 SET = [
     ("VIP", (255, 170, 90), (150, 60, 110), vip, "VIP"),
     ("FastHatch", (255, 160, 110), (170, 70, 110), fast_hatch, "2X HATCH"),
@@ -236,6 +301,11 @@ SET = [
     ("Gems1400", (180, 150, 255), (70, 50, 140), gems(3), "1,400"),
     ("Gems3600", (180, 150, 255), (70, 50, 140), gems(4), "3,600"),
     ("Fireworks", (110, 70, 150), (40, 30, 90), fireworks, "SHOW"),
+    ("StarterPack", (255, 200, 130), (200, 80, 100), starter_pack, "STARTER"),
+    ("BoatSkins", (110, 190, 240), (50, 50, 130), boat_skins, "BOATS"),
+    ("HatchAll", (255, 190, 120), (170, 80, 110), hatch_all, "HATCH ALL"),
+    ("ShellShower", (200, 160, 255), (90, 60, 160), shell_shower, "FOR ALL"),
+    ("GiantParade", (150, 220, 255), (40, 90, 170), giant_parade, "PARADE"),
 ]
 
 if __name__ == "__main__":

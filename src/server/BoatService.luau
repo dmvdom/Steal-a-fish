@@ -529,7 +529,7 @@ function BoatService.skin(player: Player, action: any, id: any)
 			return
 		end
 		if def.pass then
-			return Net.notify(player, def.name .. " comes with the Boat Skin Pack in the Lagoon Store", GOLD)
+			return Net.notify(player, def.name .. " comes with the " .. Config.Store.Passes[def.pass].name .. " in the Lagoon Store", GOLD)
 		end
 		local price = def.price
 		if not price then

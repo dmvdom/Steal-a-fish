@@ -19,6 +19,7 @@ local Hud = require(script.Parent.Hud)
 local Panels = require(script.Parent.Panels)
 local CharAnims = require(script.Parent.CharAnims)
 local EffectShow = require(script.Parent.EffectShow)
+local Parade = require(script.Parent.Parade)
 
 local S = Config.Store
 local player = Players.LocalPlayer
@@ -44,6 +45,10 @@ local LOOK = {
 	Gems1400 = { glyph = "🐚", color = rgb(255, 150, 140) },
 	Gems3600 = { glyph = "🐚", color = rgb(255, 150, 140) },
 	Fireworks = { glyph = "🎆", color = rgb(255, 120, 90) },
+	StarterPack = { glyph = "🎁", color = rgb(255, 130, 90) },
+	HatchAll = { glyph = "🐣", color = rgb(255, 205, 110) },
+	ShellShower = { glyph = Ui.SHELL, color = rgb(255, 150, 200) },
+	GiantParade = { glyph = "🐋", color = rgb(90, 180, 255) },
 }
 
 for id, def in EffectSets.Defs do
@@ -142,7 +147,9 @@ local function card(order: number, kind: string, key: string, item: any)
 		img.Image = id
 		img.Visible = true
 	end)
-	if key == "Gems3600" then
+	if key == "StarterPack" then
+		Ui.tag({ Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(98, 22), Parent = f }, "START HERE", T.RED)
+	elseif key == "Gems3600" then
 		Ui.tag({ Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(98, 22), Parent = f }, "BEST VALUE", T.RED)
 	end
 	Ui.label({ Position = UDim2.fromOffset(8, 124), Size = UDim2.new(1, -16, 0, 28), Text = item.name, Parent = f })
@@ -373,7 +380,7 @@ end
 tabs = Ui.tabs(body, { Size = UDim2.new(1, 0, 0, 50) }, {
 	{ "effects", "✨", "Effects", rgb(190, 120, 255) },
 	{ "passes", "⭐", "Passes", rgb(255, 186, 70) },
-	{ "extras", Ui.SHELL, "Seashells", T.SHELL },
+	{ "extras", Ui.SHELL, "Shells & Fun", T.SHELL },
 }, function(id)
 	tab = id
 	build()
@@ -730,9 +737,35 @@ local function fireworks(pos: Vector3, name: string)
 	end)
 end
 
+-- Seashell Shower: shells tumble down the screen for everyone
+local function shellRain()
+	local rng = Random.new()
+	for _ = 1, 34 do
+		local size = rng:NextInteger(34, 62)
+		local shell = Ui.icon({
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(rng:NextNumber(0.03, 0.97), 0, 0, -80),
+			Size = UDim2.fromOffset(size, size),
+			Rotation = rng:NextNumber(-60, 60),
+			ZIndex = 20,
+			Parent = gui,
+		}, Ui.SHELL)
+		local secs = rng:NextNumber(1.6, 2.8)
+		TweenService:Create(shell, TweenInfo.new(secs, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, rng:NextNumber(0, 1.6)), {
+			Position = UDim2.new(shell.Position.X.Scale + rng:NextNumber(-0.06, 0.06), 0, 1, 90),
+			Rotation = shell.Rotation + rng:NextNumber(-260, 260),
+		}):Play()
+		Debris:AddItem(shell, 5)
+	end
+end
+
 Store.Remotes:WaitForChild("Fx").OnClientEvent:Connect(function(kind, pos, name)
 	if kind == "fireworks" and typeof(pos) == "Vector3" then
 		fireworks(pos, tostring(name))
+	elseif kind == "parade" then
+		Parade.play(tostring(name))
+	elseif kind == "shellshower" then
+		shellRain()
 	end
 end)
 

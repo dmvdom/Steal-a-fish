@@ -1075,13 +1075,14 @@ end
 -- `price` = { cash = n } or { gems = n } (Seashells); `pass` = only with that Robux pass.
 Config.BoatSkins = {
 	DEFAULT = "Classic",
-	Order = { "Classic", "SunsetStripe", "SeaGlass", "CoralCandy", "PearlShell", "NeonLagoon", "GoldenGalleon" },
+	Order = { "Classic", "SunsetStripe", "SeaGlass", "CoralCandy", "PearlShell", "SunriseCaptain", "NeonLagoon", "GoldenGalleon" },
 	Defs = {
 		Classic = { name = "Classic", desc = "Each boat's own paint" },
 		SunsetStripe = { name = "Sunset Stripe", price = { cash = 25000 }, Hull = rgb(255, 176, 92), Trim = rgb(255, 104, 120), Accent = rgb(250, 236, 210) },
 		SeaGlass = { name = "Sea Glass", price = { cash = 400000 }, Hull = rgb(130, 225, 205), Trim = rgb(250, 250, 246), Accent = rgb(40, 180, 175), HullMaterial = "Glass" },
 		CoralCandy = { name = "Coral Candy", price = { gems = 150 }, Hull = rgb(255, 150, 190), Trim = rgb(255, 235, 245), Accent = rgb(120, 220, 255) },
 		PearlShell = { name = "Pearl Shell", price = { gems = 450 }, Hull = rgb(245, 238, 250), Trim = rgb(215, 190, 255), Accent = rgb(255, 210, 120), HullMaterial = "Foil" },
+		SunriseCaptain = { name = "Sunrise Captain", pass = "StarterPack", Hull = rgb(255, 128, 88), Trim = rgb(255, 222, 120), Accent = rgb(90, 215, 235), TrimMaterial = "Neon" },
 		NeonLagoon = { name = "Neon Lagoon", pass = "BoatSkins", Hull = rgb(30, 28, 60), Trim = rgb(90, 255, 220), Accent = rgb(255, 90, 200), TrimMaterial = "Neon", AccentMaterial = "Neon" },
 		GoldenGalleon = { name = "Golden Galleon", pass = "BoatSkins", Hull = rgb(120, 70, 40), Trim = rgb(255, 205, 70), Accent = rgb(255, 245, 200), TrimMaterial = "Metal" },
 	},
@@ -1095,38 +1096,42 @@ Config.BoatSkins = {
 -- soon and never prompts a purchase. Prices are what to set on the dashboard (shown in the panel).
 ---------------------------------------------------------------------------
 Config.Store = {
-	PassOrder = { "VIP", "FastHatch", "AutoCollect", "ExtraHatcheries", "BigBackpack", "Radio", "Emotes", "TideSkins", "SunsetDecor", "BoatSkins" },
+	PassOrder = { "StarterPack", "VIP", "FastHatch", "AutoCollect", "ExtraHatcheries", "BigBackpack", "Radio", "Emotes", "TideSkins", "SunsetDecor", "BoatSkins" },
 	Passes = {
+		StarterPack = { id = 2134284267, price = 99, name = "Starter Pack", desc = "400 Seashells and the Sunrise Captain boat skin", gems = 400 }, -- the shells come once (profile.passGifts)
 		VIP = { id = 2110611227, price = 249, name = "VIP", desc = "VIP chat tag, gold base sign, the VIP Cabana in Shell Square and +10% cash" },
 		FastHatch = { id = 2110241307, price = 149, name = "Fast Hatch", desc = "Eggs hatch 2x faster" },
 		AutoCollect = { id = 2109486283, price = 199, name = "Auto-Collect", desc = "Your cash collects itself, no walk to the pad" },
 		ExtraHatcheries = { id = 2111299186, price = 249, name = "+2 Hatcheries", desc = "Two extra hatchery spots at your base (14 total)" },
 		BigBackpack = { id = 2111095191, price = 99, name = "Big Backpack", desc = "+30 inventory slots for fish kept aside" },
-		Radio = { id = 0, price = 99, name = "Lagoon Radio", desc = "A shell radio at your base with beach tunes" }, -- created as 2110893190 but off sale until it has music: set the id then
+		Radio = { id = 2110893190, price = 99, name = "Lagoon Radio", desc = "A shell radio at your base with beach tunes" },
 		Emotes = { id = 2108323287, price = 79, name = "Emote Pack", desc = "4 extra emotes on the emote wheel" },
 		TideSkins = { id = 2108323288, price = 299, name = "Tide Glass Skins", desc = "3 Big Tank skins you can only get here" },
 		SunsetDecor = { id = 2107945238, price = 199, name = "Sunset Decor Pack", desc = "6 glowing decor pieces you can only get here" },
-		BoatSkins = { id = 0, price = 199, name = "Boat Skin Pack", desc = "2 glowing boat skins you can only get here: Neon Lagoon and Golden Galleon" }, -- boats chat: create on the Dashboard, then set the id
+		BoatSkins = { id = 2133823616, price = 199, name = "Boat Skin Pack", desc = "2 glowing boat skins you can only get here: Neon Lagoon and Golden Galleon" },
 		-- effect sets (shared/EffectSets): aura + trail + burst, looks only. Key = "Fx" .. set id
-		FxVault = { id = 0, price = 999, name = "Effects Vault", desc = "Every effect set, all 10. Swap any time" },
-		FxDragon = { id = 0, price = 449, name = "Sea Dragon", desc = "A glowing dragon swims round you" },
-		FxWings = { id = 0, price = 349, name = "Manta Wings", desc = "Huge ray wings that really beat" },
-		FxKraken = { id = 0, price = 299, name = "Kraken's Grasp", desc = "Tentacles rise from a dark pool" },
-		FxGalaxy = { id = 0, price = 249, name = "Galaxy Drift", desc = "Stars, planets and a comet orbit you" },
-		FxTreasure = { id = 0, price = 199, name = "Treasure King", desc = "A floating crown and flying gold" },
-		FxStorm = { id = 0, price = 149, name = "Storm Caller", desc = "Your own thundercloud and lightning" },
-		FxJelly = { id = 0, price = 149, name = "Jelly Rave", desc = "Dancing jellies that change colour" },
-		FxMagma = { id = 0, price = 129, name = "Magma Core", desc = "A ring of fire and lava rocks" },
-		FxFrost = { id = 0, price = 99, name = "Frost Tide", desc = "A giant snowflake, ice and snow" },
-		FxBloom = { id = 0, price = 79, name = "Coral Bloom", desc = "Flowers open and petals swirl" },
+		FxVault = { id = 2134107240, price = 999, name = "Effects Vault", desc = "Every effect set, all 10. Swap any time" },
+		FxDragon = { id = 2133947321, price = 449, name = "Sea Dragon", desc = "A glowing dragon swims round you" },
+		FxWings = { id = 2134136993, price = 349, name = "Manta Wings", desc = "Huge ray wings that really beat" },
+		FxKraken = { id = 2133783786, price = 299, name = "Kraken's Grasp", desc = "Tentacles rise from a dark pool" },
+		FxGalaxy = { id = 2133568048, price = 249, name = "Galaxy Drift", desc = "Stars, planets and a comet orbit you" },
+		FxTreasure = { id = 2133675756, price = 199, name = "Treasure King", desc = "A floating crown and flying gold" },
+		FxStorm = { id = 2133943435, price = 149, name = "Storm Caller", desc = "Your own thundercloud and lightning" },
+		FxJelly = { id = 2133678088, price = 149, name = "Jelly Rave", desc = "Dancing jellies that change colour" },
+		FxMagma = { id = 2134039457, price = 129, name = "Magma Core", desc = "A ring of fire and lava rocks" },
+		FxFrost = { id = 2133915458, price = 99, name = "Frost Tide", desc = "A giant snowflake, ice and snow" },
+		FxBloom = { id = 2133664222, price = 79, name = "Coral Bloom", desc = "Flowers open and petals swirl" },
 	},
 	EffectOrder = { "FxVault", "FxDragon", "FxWings", "FxKraken", "FxGalaxy", "FxTreasure", "FxStorm", "FxJelly", "FxMagma", "FxFrost", "FxBloom" }, -- the store's Effects tab
-	ProductOrder = { "Gems150", "Gems650", "Gems1400", "Gems3600", "Fireworks" },
+	ProductOrder = { "Gems150", "Gems650", "Gems1400", "Gems3600", "HatchAll", "ShellShower", "GiantParade", "Fireworks" },
 	Products = {
 		Gems150 = { id = 3739693584, price = 49, name = "150 Seashells", gems = 150 },
 		Gems650 = { id = 3739693609, price = 199, name = "650 Seashells", gems = 650 },
 		Gems1400 = { id = 3739693637, price = 399, name = "1,400 Seashells", gems = 1400 },
 		Gems3600 = { id = 3739693669, price = 899, name = "3,600 Seashells", gems = 3600 },
+		HatchAll = { id = 3753691506, price = 39, name = "Hatch Everything", desc = "Every egg in your hatchery is ready right now" },
+		ShellShower = { id = 3753691534, price = 79, name = "Seashell Shower", desc = "150 Seashells for you, 50 for everyone else here" },
+		GiantParade = { id = 3753691565, price = 49, name = "Giant Parade", desc = "Giant fish swim over the beach under your name" },
 		Fireworks = { id = 3739693692, price = 25, name = "Sunset Fireworks", desc = "A fireworks show over your base, with your name in the sky" },
 	},
 	VIP_INCOME = 0.10, -- +10% cash income (a fifth of one rebirth's +50%)
@@ -1134,6 +1139,10 @@ Config.Store = {
 	BACKPACK_SLOTS = 30,
 	EXTRA_HATCHERIES = 2, -- hatchery spots 13 and 14 (MAX_TANKS + 1, + 2)
 	AUTO_COLLECT_EVERY = 10, -- seconds between automatic collects (with one quiet notification)
+	SHOWER_YOU = 150, -- Seashell Shower: the buyer, and everyone else on the server
+	SHOWER_OTHERS = 50,
+	HATCH_ALL_FALLBACK = 120, -- Seashells instead, if the last egg finished while they were paying
+	PARADE_SECONDS = 26, -- one Giant Parade at a time
 	FIREWORKS_COOLDOWN = 20, -- seconds between shows on one server (queued, never refused)
 	-- Bought gems spend only on cosmetics (decor, tank skins). Potions spend earned gems only.
 	-- Pass-only content: ids filled in when the models / clips exist (hidden until then).
@@ -1141,7 +1150,15 @@ Config.Store = {
 	SunsetDecor = { "LanternArch", "KoiPond", "PearlLamp", "SunsetGate", "JellyLamp", "GlowShellBench" },
 	FreeEmotes = { "Cheer", "Victory", "Flip" }, -- the emote wheel for everyone
 	PassEmotes = { "Dance", "Flex", "FishingCast", "BellyFlop" }, -- Emote Pack (clips from the assets chat)
-	RadioTracks = {} :: { { name: string, id: number } }, -- original tracks only; uploaded by you
+	RadioTracks = { -- songs from Roblox's own library, the same ones the game plays (shared/Sounds)
+		{ name = "Beach Party", id = 1837779005 },
+		{ name = "Cheerful Tropical House", id = 1836105254 },
+		{ name = "Poolside", id = 9046863253 },
+		{ name = "Beachwave", id = 9046863960 },
+		{ name = "Dreamy Tropical House", id = 1836105188 },
+		{ name = "Cute Be Bubbles", id = 9043433567 },
+		{ name = "Fun Arcade", id = 1843599021 },
+	} :: { { name: string, id: number } },
 }
 
 ---------------------------------------------------------------------------

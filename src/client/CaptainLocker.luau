@@ -145,7 +145,7 @@ local function paintCard(parent: Instance, order: number, id: string)
 		default = id == Config.BoatSkins.DEFAULT,
 		thumb = thumb,
 		info = sub,
-		sub = if def.pass then "Boat Skin Pack pass" elseif def.price then "Fits every boat" else (def.desc or ""),
+		sub = if def.pass then Config.Store.Passes[def.pass].name .. " pass" elseif def.price then "Fits every boat" else (def.desc or ""),
 		art = nil :: any,
 		btn = nil :: any,
 	}
