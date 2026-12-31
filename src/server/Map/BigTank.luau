@@ -494,7 +494,7 @@ function BigTank.applyTheme(plot: Model, theme: string?)
 	local fx = Instance.new("ParticleEmitter")
 	fx.Name = "ThemeFx"
 	fx.Color = ColorSequence.new(rgb(def.sparkle))
-	fx.LightEmission = 1
+	fx.LightEmission = 0.4 -- (at 1 they add up to white over pale fish)
 	fx.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(0.5, 0.35), NumberSequenceKeypoint.new(1, 0) })
 	fx.Transparency = NumberSequence.new(0.2)
 	fx.Lifetime = NumberRange.new(2, 4)

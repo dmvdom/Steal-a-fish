@@ -37,14 +37,14 @@ local function cube(size: number, color: Color3, transparency: number?): Part
 	return p
 end
 
-local function hueColor(t: number): Color3
-	return Color3.fromHSV(t % 1, 0.75, 1)
+local function hueColor(t: number, value: number?): Color3
+	return Color3.fromHSV(t % 1, 0.75, value or 1)
 end
 
 ---------------------------------------------------------------------------
 -- Auras: rings of glowing pixels orbiting special fish (tanks + followers)
 ---------------------------------------------------------------------------
-type Aura = { folder: Folder, cubes: { Part }, radius: number, tier: number, rainbow: boolean, beam: Part? }
+type Aura = { folder: Folder, cubes: { Part }, radius: number, tier: number, rainbow: boolean, beam: Part?, value: number }
 local auras: { [Model]: Aura } = {}
 local COUNTS = { 4, 6, 9, 14 }
 
@@ -68,8 +68,12 @@ local function addAura(model: Instance)
 		folder.Name = "Aura"
 		folder.Parent = fxFolder
 		local color = Config.gradeColor(rarity, mutation)
+		-- in the Big Tank many of them swim together: half the cubes, and dim enough not to bloom into one glare
+		local shared = CollectionService:HasTag(model, "SwimFish")
+		local value = if shared then 0.6 else 1
+		color = Color3.new(color.R * value, color.G * value, color.B * value)
 		local cubes = {}
-		for _ = 1, COUNTS[tier] do
+		for _ = 1, if shared then math.ceil(COUNTS[tier] / 2) else COUNTS[tier] do
 			local c = cube(if follower then 0.22 else 0.38, color)
 			c.Parent = folder
 			table.insert(cubes, c)
@@ -88,7 +92,7 @@ local function addAura(model: Instance)
 			beam = b
 		end
 		local radius = if follower then math.max(size.X, size.Z) * 0.55 + 0.6 else 3.1
-		auras[model :: Model] = { folder = folder, cubes = cubes, radius = radius, tier = tier, rainbow = mutation == "Rainbow", beam = beam }
+		auras[model :: Model] = { folder = folder, cubes = cubes, radius = radius, tier = tier, rainbow = mutation == "Rainbow", beam = beam, value = value }
 	end)
 end
 
@@ -124,7 +128,7 @@ local function updateAuras(t: number)
 			end
 			c.CFrame = CFrame.new(center + off) * CFrame.Angles(t * 2 + i, t * 3, 0)
 			if a.rainbow then
-				c.Color = hueColor(t * 0.3 + i / n)
+				c.Color = hueColor(t * 0.3 + i / n, a.value)
 			end
 		end
 		local b = a.beam

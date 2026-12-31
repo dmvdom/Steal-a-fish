@@ -16,8 +16,9 @@ local Animator = require(script.Parent.Animator)
 local BigTankView = {}
 
 local MAX_SHOWN = 45 -- per tank
-local MAX_GLOWS = 6 -- rarity lights per tank (lights stack into a white glare)
-local GLOW, GLOW_RANGE = 0.35, 9 -- a rarity light inside a tank: full strength (up to 1.75) bleached the fish white
+local MAX_GLOWS = 6 -- fish with a light of their own per tank (lights stack into a white glare)
+local GLOW, GLOW_RANGE = 0.35, 9 -- a fish's light inside a tank: full strength (up to 3) bleached the others white
+local NEON_MAX = 0.62 -- the brightest a glowing piece may be in here: over that it blooms into a white blob
 local RANGE = 170
 
 local folder = Instance.new("Folder")
@@ -164,12 +165,40 @@ local function randomPoint(room: Vector3, s: Swimmer): Vector3
 	return best
 end
 
+-- A fish is built to shine on its own; in a tank it has neighbours. One soft light at most (`sync` hands those
+-- out), sparkles that don't add up to white, and glowing pieces that keep their colour instead of blooming.
+local function calmGlow(model: Model)
+	local kept: PointLight? = model:FindFirstChild("RarityGlow", true) :: any
+	for _, d in model:GetDescendants() do
+		if d:IsA("PointLight") then
+			kept = kept or d
+			if d == kept then
+				d.Name = "TankGlow"
+				d.Brightness, d.Range = GLOW, GLOW_RANGE
+			else
+				d.Enabled = false
+			end
+		elseif d:IsA("ParticleEmitter") then
+			d.LightEmission = math.min(d.LightEmission, 0.25)
+			d.Rate = math.min(d.Rate, 4)
+		elseif d:IsA("BasePart") and d.Material == Enum.Material.Neon then
+			local c = d.Color
+			local top = math.max(c.R, c.G, c.B)
+			if top > NEON_MAX then
+				local k = NEON_MAX / top
+				d.Color = Color3.new(c.R * k, c.G * k, c.B * k)
+			end
+		end
+	end
+end
+
 local function makeSwimmer(water: BasePart, name: string, mutation: string, ratio: number?, look: number?, most: number): Swimmer?
 	local spec = Config.FishByName[name]
 	if not spec then
 		return nil
 	end
 	local model = FishBuilder.build(name, mutation, nil, { look = look, size = ratio, most = most })
+	calmGlow(model)
 	local _, size = model:GetBoundingBox()
 	-- its kind and its hatched size: the biggest ones fill nearly half the tank
 	local want = FishSize.tankStuds(name, ratio, FishSize.roomFor(size, water.Size, model:GetAttribute("TopView") == true, model:GetAttribute("FaceOn") == true))
@@ -305,17 +334,16 @@ local function sync(t: Tank)
 				t.fish[key] = s
 			end
 		end
-		-- the list comes richest first: only the top few keep their rarity light and bubbles, so a
+		-- the list comes richest first: only the top few keep their light and bubbles, so a
 		-- tank full of Mythics stays readable instead of blooming into one white glare
 		local s = t.fish[key]
 		if s then
 			table.insert(t.order, s)
 			local root = s.model.PrimaryPart
-			local glow = root and root:FindFirstChild("RarityGlow") :: PointLight?
+			local glow = root and root:FindFirstChild("TankGlow") :: PointLight?
 			local bubbles = root and root:FindFirstChild("RarityBubbles") :: ParticleEmitter?
 			if glow then
 				glow.Enabled = i <= MAX_GLOWS
-				glow.Brightness, glow.Range = GLOW, GLOW_RANGE
 			end
 			if bubbles then
 				bubbles.Enabled = i <= MAX_GLOWS

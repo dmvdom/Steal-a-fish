@@ -1,5 +1,5 @@
 -- The rare catch: the film a special fish gets between the egg and the growing reveal.
---   RareCatch.play(show)   Mythic and Secret. show = CatchStage.open(data); yields, returns when over or skipped
+--   RareCatch.play(show)   Mythic and Secret; the rarest end with a giant (giantFilm). show = CatchStage.open(data); yields, returns when over or skipped
 --   RareCatch.leap(show)   Legendary: three seconds, one leap out of the water with a slow moment beside it
 --                          (only the spare: Legendaries have their own moves in client/CatchMoves)
 -- Every Mythic and Secret has a scene of its own (an "act") in client/CatchActs: plain modules that return
@@ -14,6 +14,9 @@
 --   * Secret ~14 s, Mythic ~9 s (TIMES). Calm mode: fewer, slower shots, one sunset, no flash or shake.
 -- SizeUp starts from there: the fish hidden, you on your spot looking at the camera, no grey, nothing of
 -- this left (CatchKit.finish sees to that).
+local Shared = game:GetService("ReplicatedStorage").Shared
+local Config = require(Shared.Config)
+local FishSize = require(Shared.FishSize)
 local CatchKit = require(script.Parent.CatchKit)
 
 local RareCatch = {}
@@ -405,6 +408,200 @@ local function leapFilm(s: Scene)
 end
 
 ---------------------------------------------------------------------------
+-- The giant: after its film the fish towers over the whole beach for a moment, far bigger than it really is
+---------------------------------------------------------------------------
+-- Every Secret gets it, and a Mythic that is HUGE or bigger or has a rare quality. It is only a show: the
+-- giant shrinks into your hands, and SizeUp weighs the real one. Size, weight and tank never see this length.
+local GIANT = { Secret = 150, Mythic = 115 } -- studs; your base is about 60 wide
+local GIANT_LOW = 30 -- how high its belly hangs over the sea, clear of the palms and roofs
+
+local function isGiant(data: any): boolean
+	if data.rarity == "Secret" then
+		return true
+	end
+	return FishSize.tier(FishSize.clean(data.size) or 1).index >= 2 or Config.mutation(data.mutation or "Normal").tier >= 3
+end
+
+-- the mini-game islands hang in the sky right behind it: out of sight for you until the returned fn runs
+local function hideIslands(): () -> ()
+	local map = workspace:FindFirstChild("Map")
+	local islands = map and map:FindFirstChild("MiniGameIsland")
+	local hidden: { any } = {}
+	for _, d in islands and islands:GetDescendants() or {} do
+		if (d:IsA("BasePart") or d:IsA("Decal")) and d.LocalTransparencyModifier == 0 then
+			d.LocalTransparencyModifier = 1
+			table.insert(hidden, d)
+		end
+	end
+	return function()
+		for _, d in hidden do
+			d.LocalTransparencyModifier = 0
+		end
+		table.clear(hidden)
+	end
+end
+
+local function giantFilm(s: Scene)
+	local show, at, top, calm = s.show, s.at, s.top, s.calm
+	local secret = s.rarity == "Secret"
+	local full = GIANT[s.rarity] or GIANT.Mythic
+	local hot = s.paint.hot
+
+	-- which way it faces: nose to the left and a bit to you; measured once, for the height and the camera
+	local dir, lens = (at(1, 0.1, -0.5) - at(0, 0, 0)).Unit, at(0, 8, -80)
+	s.place(s.pose(at(0, 60, 60), dir, lens), 0, 0)
+	local shape = show.fish.measure(show.fish.at.Rotation)
+	s.hideFish()
+
+	local g = { len = 9, vel = 0, goal = 9, eye = 9, shrink = 0 }
+	local function lowest(L: number): number
+		return mix(top + 7, GIANT_LOW, smooth((L - 9) / 60))
+	end
+	local function middle(L: number): Vector3
+		return at(0, lowest(L) - shape.low * L, mix(30, 64, smooth((L - 9) / 90)))
+	end
+	local function rise()
+		s.swim(function(t, dt)
+			-- it grows on a spring, like in SizeUp: every jump goes too far and swings back
+			local steps = math.max(1, math.ceil(dt / 0.012))
+			local h = dt / steps
+			for _ = 1, steps do
+				g.vel += ((g.goal - g.len) * 150 - g.vel * 24.5 * (if calm then 1 else 0.42)) * h
+				g.len = math.clamp(g.len + g.vel * h, 4, full * 1.25)
+			end
+			g.eye += (g.len - g.eye) * (1 - math.exp(-dt * (if calm then 3 else 4)))
+			s.resize(g.len)
+			local pos = middle(g.len) + V(0, math.sin(t * 1.5) * g.len * 0.012, 0)
+			return s.pose(pos, dir, lens), 2.4, 0
+		end)
+	end
+	-- from the sea: all of it, and you tiny on the ring in front
+	local function wide(seconds: number, close: number)
+		s.shot(seconds, function(_, k)
+			local cam = workspace.CurrentCamera
+			local view = if cam then cam.ViewportSize else Vector2.new(16, 9)
+			local aspect = view.X / math.max(view.Y, 1)
+			local h = math.tan(math.rad(35))
+			local L = g.eye
+			local mid = middle(L)
+			local over = mid.Y + shape.high * L
+			local under = s.C.Y - 1
+			local d = math.max((over - under) / (2 * h * 0.7), (shape.right - shape.left) * L / (2 * h * aspect * 0.9), 26)
+			d = math.clamp(math.max(d, shape.near * L + 14) * close * mix(1.04, 0.97, k), 20, 230)
+			local pos = V(mid.X + mix(-0.05, 0.05, k) * d, s.C.Y + 5, math.min(mid.Z - d, s.C.Z + s.R - 9))
+			return CFrame.lookAt(s.dry(pos), V(mid.X, (over + under) / 2, mid.Z)), 70
+		end)
+	end
+	local function surge(goal: number, n: number)
+		g.goal = goal
+		if not calm then
+			g.vel += goal * 1.2
+		end
+		s.shake(0.8 + n * 0.8, 0.4 + n * 0.1)
+		s.kick(4 + n * 2, 0.5)
+		s.sound("impact", 0.7 + n * 0.1, 1.1 - n * 0.15)
+		s.sound("boom", 0.5 + n * 0.15, 1.15 - n * 0.15)
+		s.wave({ from = 28, to = 50 + n * 40, seconds = 0.9, height = 0.5 + n * 0.5, width = 1.5 + n })
+		for _, x in { 1, -1 } do
+			s.column(at(x * (26 + n * 12), 0, 14 + n * 4), 14 + n * 12, 3 + n * 1.4, 0.5)
+		end
+		s.puff(middle(goal), 24 + n * 8, { color = hot, size = 1.5 + n * 1.8, speed = goal * 0.8, reach = goal * 0.4, life = 1.2, pull = 6 })
+	end
+
+	-- 1  YOU, AND SOMETHING BEHIND YOU: it rises over your shoulder
+	s.stand()
+	s.act("stand", 0)
+	s.open(0.1)
+	s.sound("rumble", 1)
+	s.words("WAIT...", 1.1, { y = 470 })
+	local head = s.head()
+	rise()
+	s.cam(1.2, { from = V(head.X + 2, head.Y - 1.2, head.Z - 8), to = V(head.X + 1, head.Y - 1.6, head.Z - 10), look = head + V(0, 2.4, 0), fov = 62, sway = 0.8 })
+	if not s.beat(0.75) then
+		return
+	end
+	s.act("shock", 0.12)
+	s.face(at(0, 0, 80))
+	if not s.beat(0.45) then
+		return
+	end
+
+	-- 2  IT GROWS, AND GROWS, AND GROWS
+	s.lights(2.6, 2, 1.4, 0.3) -- (the lamps are made for a fish in your hands)
+	wide(2.4, 1)
+	s.quiet("rumble")
+	surge(full * 0.24, 1)
+	if not s.beat(0.7) then
+		return
+	end
+	surge(full * 0.52, 2)
+	if not s.beat(0.8) then
+		return
+	end
+	s.flash(nil, 0.7, 0.4)
+	surge(full, 3)
+	s.sound("thunder", 0.7, 0.8)
+	if not s.beat(0.25) then
+		return
+	end
+	s.words("WOAH!!!", 1.35, { size = 110, y = 425, style = "slam" })
+	if not s.beat(if secret then 1.45 else 1.2) then
+		return
+	end
+
+	-- 3  FROM WHERE YOU STAND: up past your head, it fills the sky
+	head = s.head()
+	s.sound("roar", 1, 0.7)
+	s.shake(2.4, 1)
+	s.cam(if secret then 1.7 else 1.3, {
+		from = V(head.X - 2.6, head.Y - 3.4, head.Z - 6.5),
+		to = V(head.X + 1.8, head.Y - 3.6, head.Z - 6),
+		look = function(k)
+			return head:Lerp(middle(full), mix(0.2, 0.5, k))
+		end,
+		fov = 84, fovTo = 90, sway = 1, fit = false,
+	})
+	if not s.beat(if secret then 1.7 else 1.3) then
+		return
+	end
+
+	-- 4  ITS EYE, as big as your house (Secrets)
+	if secret then
+		s.swim(nil)
+		s.eyeShot(1.2)
+		if not s.beat(1.2) then
+			return
+		end
+	end
+
+	-- 5  AND ALL OF THAT INTO YOUR HANDS
+	s.lights(1, 1, 1, 0.7)
+	s.act("hold", 0.3)
+	s.face(at(0, 0, -80))
+	local from, size = middle(full), full
+	s.sound("whoosh", 1, 0.7)
+	s.swim(function(t)
+		local k = smooth(t / 0.75)
+		s.resize(size * (4 / size) ^ k)
+		g.eye = s.length
+		local hands: Vector3 = show.actor.hands()
+		return s.pose(from:Lerp(hands + V(0, 2, 0), k), dir, lens), 9, 0
+	end)
+	s.shot(0.8, function(_, k)
+		local e = smooth(k)
+		return CFrame.lookAt(s.dry(at(0, mix(5, top + 4, e), mix(-78, s.R - 17, e))), at(0, mix(48, top + 5, e), s.R + 4)), mix(74, 58, e)
+	end)
+	if not s.beat(0.8) then
+		return
+	end
+	s.flash(nil, 0.8, 0.35)
+	s.puff(show.actor.hands(), 40, { color = hot, size = 0.9, speed = 26 })
+	s.sound("chime", 0.8, 1.2)
+	s.calmSea(1.2, "NOW, HOW BIG IS IT REALLY?")
+	s.beat(1.2)
+end
+
+---------------------------------------------------------------------------
 -- The acts
 ---------------------------------------------------------------------------
 local loaded: { [Instance]: any } = {}
@@ -465,7 +662,7 @@ local function run(s: Scene, fn: (Scene) -> ())
 	CatchKit.finish(s)
 end
 
-function RareCatch.play(show: any)
+local function playFilm(show: any)
 	if show.skipped or show.closed then
 		return
 	end
@@ -491,6 +688,20 @@ function RareCatch.play(show: any)
 	})
 	if s then
 		run(s, if s.calm then calmFilm else film)
+	end
+end
+
+function RareCatch.play(show: any)
+	playFilm(show)
+	if show.skipped or show.closed or not isGiant(show.data) then
+		return
+	end
+	local s = begin(show, {})
+	if s then
+		local back = hideIslands()
+		show.later(back) -- (when the stage closes in the middle)
+		run(s, giantFilm)
+		back()
 	end
 end
 

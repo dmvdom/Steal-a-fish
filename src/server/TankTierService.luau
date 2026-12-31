@@ -185,6 +185,10 @@ end
 ---------------------------------------------------------------------------
 -- effects added to both the template and the part-built version
 ---------------------------------------------------------------------------
+-- The lamps of one kind are one mesh, so their light shines from the middle of the water, right on the fish:
+-- keep them soft (1.6 and 2 burned the whole tank white at night).
+local LAMP, SPOT = 0.3, 0.4
+
 local function addEffects(m: Model, glow: Color3)
 	local lit = 0
 	for _, p in m:GetDescendants() do
@@ -209,14 +213,14 @@ local function addEffects(m: Model, glow: Color3)
 			local l = Instance.new("PointLight")
 			l.Color = glow
 			l.Range = 14
-			l.Brightness = 1.6
+			l.Brightness = LAMP
 			l.Parent = p
 		elseif p.Name == "Spot" then
 			local l = Instance.new("SpotLight")
 			l.Color = glow
 			l.Range = 40
 			l.Angle = 40
-			l.Brightness = 2
+			l.Brightness = SPOT
 			l.Face = Enum.NormalId.Front
 			l.Parent = p
 		elseif p.Name == "CrownGem" and not m:FindFirstChildWhichIsA("Sparkles", true) then

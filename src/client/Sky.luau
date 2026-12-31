@@ -689,7 +689,8 @@ local function findLamps(cp: Vector3)
 		if not SKIP[area.Name] then
 			for _, d in area:QueryDescendants("PointLight, SpotLight, SurfaceLight") do
 				local l = d :: Light
-				local p = if lamps[l] or handsOff[l] then nil else lampPos(l)
+				-- (a Big Tank's own lights stay as they are: brighter, they burn the fish out)
+				local p = if lamps[l] or handsOff[l] or l:FindFirstAncestor("BigTank") then nil else lampPos(l)
 				if p and (p - cp).Magnitude < LAMP_NEAR then
 					lamps[l] = { base = l.Brightness, range = (l :: any).Range, wrote = l.Brightness, k = 0, strikes = 0 }
 				end

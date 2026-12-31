@@ -2109,7 +2109,7 @@ local function rareScene(show: any, which: string, quick: boolean?)
 		end
 		over = true
 	end)
-	local untilT = os.clock() + 30
+	local untilT = os.clock() + 45 -- (a Secret: up to 18 s of its own, then 10 as a giant)
 	while not over and os.clock() < untilT do
 		if show.closed or show.skipped then
 			untilT = math.min(untilT, os.clock() + 1) -- it tidies up after itself, but not forever
